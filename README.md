@@ -5,8 +5,8 @@ interactive SVG diagram, saved as JSON, and converted to and from Markdown. The 
 framework-independent TypeScript, so that other applications can embed it.
 
 **Status:** in development. Ideas can be edited on the diagram by keyboard, pointer and
-toolbar, with undo. Files, Markdown and automatic recovery are not implemented yet, so closing the
-page loses the document. The name is a working name.
+toolbar, with undo. Documents are saved as JSON files, exchanged as Markdown and
+exported as SVG. There is no automatic saving; the page asks before unsaved changes are lost. The name is a working name.
 
 ## Requirements
 
@@ -33,9 +33,12 @@ needs no server of its own.
 
 - [Architecture](docs/architecture.md): responsibilities, dependency rules and design decisions
 - [Document engine](docs/core.md): commands, undo, events and limits
-- [Visual editor](docs/editor.md): embedding, controls and behavior
+- [Visual editor](docs/editor.md): embedding, controls, SVG export and behavior
+- [File formats](docs/formats.md): JSON structure, Markdown rules and warnings
 - [Development](docs/development.md): repository layout, tests and conventions
 
 ## License
 
-[MIT](LICENSE). The application has no runtime dependencies. Development dependencies are listed in `package.json`.
+[MIT](LICENSE). The application contains the Markdown parser markdown-it and the packages that it
+needs. The build writes their licenses to `dist/licenses.md`. Development dependencies are listed in
+`package.json`.

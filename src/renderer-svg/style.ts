@@ -18,8 +18,41 @@ export const NODE_STYLE = {
 
 export const DEFAULT_FONT_FAMILY = 'system-ui, sans-serif';
 
-/** Number of colors for the main branches; see `--bt-branch-*` below. */
-export const BRANCH_COLORS = 6;
+/** Each color for a light and a dark page. The names are those of the CSS variables. */
+const COLORS = {
+  text: ['#1d2430', '#e8ecf3'],
+  surface: ['#ffffff', '#232a36'],
+  root: ['#26324a', '#dfe6f5'],
+  'root-text': ['#ffffff', '#1a2130'],
+  focus: ['#1f5fd6', '#8ab4ff'],
+  error: ['#c2261d', '#ff8a80'],
+} as const;
+
+const BRANCH_PALETTE = [
+  ['#0b7a75', '#4fc9c1'],
+  ['#b4491f', '#f29a73'],
+  ['#6a4bbf', '#b7a0f5'],
+  ['#2f7d32', '#7fcf83'],
+  ['#b0306a', '#f08fb9'],
+  ['#8a6500', '#e0b94e'],
+] as const;
+
+/** Number of colors for the main branches. */
+export const BRANCH_COLORS = BRANCH_PALETTE.length;
+
+/** The color that a name has on a light page. */
+export const lightColor = (name: keyof typeof COLORS): string => COLORS[name][0];
+
+/** The color of a main branch on a light page; the root has its own. */
+export const lightBranchColor = (branch: number | undefined): string =>
+  branch === undefined ? lightColor('root') : (BRANCH_PALETTE[branch]?.[0] ?? lightColor('root'));
+
+const colorVariables = [
+  ...Object.entries(COLORS),
+  ...BRANCH_PALETTE.map((pair, index) => [`branch-${index}`, pair] as const),
+]
+  .map(([name, [light, dark]]) => `  --bt-${name}: light-dark(${light}, ${dark});`)
+  .join('\n');
 
 /**
  * The style is part of the SVG, so a diagram needs no style sheet from its host. `light-dark()`
@@ -27,18 +60,7 @@ export const BRANCH_COLORS = 6;
  */
 export const DIAGRAM_CSS = `
 .bt-diagram {
-  --bt-text: light-dark(#1d2430, #e8ecf3);
-  --bt-surface: light-dark(#ffffff, #232a36);
-  --bt-root: light-dark(#26324a, #dfe6f5);
-  --bt-root-text: light-dark(#ffffff, #1a2130);
-  --bt-focus: light-dark(#1f5fd6, #8ab4ff);
-  --bt-error: light-dark(#c2261d, #ff8a80);
-  --bt-branch-0: light-dark(#0b7a75, #4fc9c1);
-  --bt-branch-1: light-dark(#b4491f, #f29a73);
-  --bt-branch-2: light-dark(#6a4bbf, #b7a0f5);
-  --bt-branch-3: light-dark(#2f7d32, #7fcf83);
-  --bt-branch-4: light-dark(#b0306a, #f08fb9);
-  --bt-branch-5: light-dark(#8a6500, #e0b94e);
+${colorVariables}
   display: block;
   width: 100%;
   height: 100%;

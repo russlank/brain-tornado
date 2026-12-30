@@ -136,20 +136,6 @@ test('the edit buttons work with the keyboard', async ({ page }) => {
   await expect(button(page, 'Delete')).toBeFocused();
 });
 
-test('starts a new document and the sample, and asks before discarding', async ({ page }) => {
-  await button(page, 'New').click();
-  await expect(page.getByRole('treeitem')).toHaveCount(1);
-  await page.keyboard.press('Tab');
-  await page.keyboard.type('First');
-  await page.keyboard.press('Enter');
-  page.once('dialog', (dialog) => void dialog.dismiss());
-  await button(page, 'Sample').click();
-  await expect(node(page, 'First')).toBeVisible();
-  page.once('dialog', (dialog) => void dialog.accept());
-  await button(page, 'Sample').click();
-  await expect(page.getByRole('treeitem')).toHaveCount(23);
-});
-
 test('edits notes of the active idea, one undo step each', async ({ page }) => {
   await node(page, 'Herbs').click();
   await notes(page).fill('Basil\nMint');

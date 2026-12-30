@@ -21,7 +21,7 @@ export class NotesPanel {
     this.#field = field;
     this.#editor = editor;
     this.#onRejected = onRejected;
-    field.addEventListener('change', () => this.#commit());
+    field.addEventListener('change', () => this.commit());
     field.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.isComposing) return;
       field.value = this.#shown;
@@ -38,6 +38,23 @@ export class NotesPanel {
     this.#show();
   }
 
+  /** Applies the text that is being typed. Returns false when it was refused; it then stays. */
+  commit(): boolean {
+    const { session } = this.#editor;
+    const nodeId = this.#nodeId;
+    if (!this.#hasDraft || nodeId === undefined || !session.document.get(nodeId)) return true;
+    const notes = this.#field.value;
+    const previous = this.#shown;
+    // Before the edit, whose event would otherwise find a draft and commit it again.
+    this.#shown = notes;
+    const command = { type: 'update-node', nodeId, changes: { notes: notes || null } } as const;
+    const result = session.execute(command, { label: 'Edit notes' });
+    if (result.ok) return true;
+    this.#shown = previous;
+    this.#onRejected(result.error);
+    return false;
+  }
+
   get #hasDraft(): boolean {
     return this.#field.value !== this.#shown;
   }
@@ -47,7 +64,7 @@ export class NotesPanel {
     const { activeId } = this.#editor.view;
     if (this.#hasDraft) {
       if (activeId === this.#nodeId) return;
-      this.#commit();
+      this.commit();
     }
     this.#show();
   }
@@ -61,20 +78,5 @@ export class NotesPanel {
     this.#shown = this.#field.value;
     this.#field.disabled = node === undefined;
     this.#field.placeholder = node ? 'Write notes for this idea' : 'Select an idea';
-  }
-
-  #commit(): void {
-    const { session } = this.#editor;
-    const nodeId = this.#nodeId;
-    if (!this.#hasDraft || nodeId === undefined || !session.document.get(nodeId)) return;
-    const notes = this.#field.value;
-    const previous = this.#shown;
-    // Before the edit, whose event would otherwise find a draft and commit it again.
-    this.#shown = notes;
-    const command = { type: 'update-node', nodeId, changes: { notes: notes || null } } as const;
-    const result = session.execute(command, { label: 'Edit notes' });
-    if (result.ok) return;
-    this.#shown = previous;
-    this.#onRejected(result.error);
   }
 }

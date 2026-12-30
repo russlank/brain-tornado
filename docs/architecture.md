@@ -1,7 +1,6 @@
 # Architecture
 
-This document describes the intended structure and the decisions made so far. The document engine
-and the diagram exist; each part below is marked with its state.
+This document describes the structure and the decisions behind it.
 
 ## Principles
 
@@ -14,17 +13,17 @@ and the diagram exist; each part below is marked with its state.
 
 ## Parts
 
-| Part         | Folder              | Responsibility                                                          | State                                   |
-| ------------ | ------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
-| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md)        |
-| Geometry     | `src/geometry/`     | Points, sizes and rectangles                                            | Complete                                |
-| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; line breaking; no DOM | Complete                                |
-| View state   | `src/view/`         | Selection, collapsed branches and camera, for each view; no DOM         | Complete                                |
-| SVG renderer | `src/renderer-svg/` | Scene, text measurement, hit testing                                    | Complete, without export                |
-| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into actions                      | Complete                                |
-| Editor       | `src/editor/`       | Connects the parts; the embedding API                                   | Complete, see [editor.md](editor.md)    |
-| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Planned                                 |
-| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Editing; files and Markdown are missing |
+| Part         | Folder              | Responsibility                                                          | State                                  |
+| ------------ | ------------------- | ----------------------------------------------------------------------- | -------------------------------------- |
+| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md)       |
+| Geometry     | `src/geometry/`     | Points, sizes and rectangles                                            | Complete                               |
+| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; line breaking; no DOM | Complete                               |
+| View state   | `src/view/`         | Selection, collapsed branches and camera, for each view; no DOM         | Complete                               |
+| SVG renderer | `src/renderer-svg/` | Scene, text measurement, hit testing                                    | Complete, with SVG export              |
+| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into actions                      | Complete                               |
+| Editor       | `src/editor/`       | Connects the parts; the embedding API                                   | Complete, see [editor.md](editor.md)   |
+| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Complete, see [formats.md](formats.md) |
+| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Complete                               |
 
 ```mermaid
 flowchart TD
@@ -37,7 +36,8 @@ flowchart TD
     Renderer --> View
     View --> Core[Headless core]
     Layout --> Core
-    Formats[JSON and Markdown codecs, planned] --> Core
+    App --> Formats[JSON and Markdown codecs]
+    Formats --> Core
 ```
 
 An arrow means "may depend on". Every part may also use the core and, except for the application, the
@@ -183,12 +183,40 @@ alternative, joining history entries, would make the history of the core more co
 
 ### The application uses no UI framework
 
-The shell is a toolbar, a notes field and later some dialogs, in plain TypeScript and HTML. The
-diagram manages its own elements, so a framework would manage only a few buttons, and would be the
-only runtime dependency. This can change later without touching the editor, because the shell is just
-one host of its API.
+The shell is a toolbar, a notes field, a menu and a dialog, in plain TypeScript and HTML. The diagram
+manages its own elements, so a framework would manage only a few buttons and would be a large
+dependency for that. This can change later without touching the editor, because the shell is just one
+host of its API.
 
 ### Style inside the SVG
 
-The style sheet is part of the SVG element. A host needs no extra file, and an exported diagram can
-carry its own style. All class names start with `bt-` to stay out of the way of the page.
+The style sheet is part of the SVG element. A host needs no extra file. All class names start with `bt-` to stay out of the way of the page.
+
+### markdown-it as the Markdown parser
+
+Markdown has too many special cases for a parser of our own. Of three widely used parsers, markdown-it
+was the only one that read every tested input quickly or failed at once. A list with 1,000 levels took
+29 ms, against 1.3 s with marked and more than 12 s with mdast-util-from-markdown, which also needed more than 12 s for two of ten hostile inputs. It is the only runtime dependency, is used only in
+`src/formats/markdown`, and accounts for about two thirds of the application's script.
+
+### Notes keep their Markdown source
+
+Imported paragraphs, tables and code become notes exactly as they are written. Converting them to
+plain text would lose content, and there is no other place for it. Exported notes are block quotes,
+because any other form could be mistaken for ideas or titles when the file is read again.
+
+### Export draws from the same scene
+
+The live diagram and the SVG export share the layout, line breaks and colors in `scene.ts`,
+`title-sizer.ts` and `style.ts`, so they cannot drift apart. The export creates its own elements
+instead of copying the live ones and removing controls, because a forgotten removal would go
+unnoticed. It uses plain attributes and fixed light colors, which more programs understand than CSS
+variables. Each line states its measured width, so that text stays in its box when the font is missing.
+
+### Files are downloads
+
+Saving downloads a file, which works in every browser. Writing directly to the opened file needs an
+interface that not all browsers have, and can be added to `file-access.ts` later.
+
+A chosen file is read and checked before the user is asked about unsaved changes, so a wrong file never
+leads to that question. When several documents are requested, only the last request counts.

@@ -14,13 +14,13 @@ export default defineConfig({
     {
       // The production build, which scripts/browser-tests.sh makes first.
       name: 'app',
-      testMatch: 'app.spec.ts',
+      testMatch: 'app*.spec.ts',
       use: { ...devices['Desktop Chrome'], baseURL: appUrl },
     },
     {
       // Editors embedded in a bare page, served from the source files.
       name: 'editor',
-      testIgnore: 'app.spec.ts',
+      testIgnore: 'app*.spec.ts',
       use: { ...devices['Desktop Chrome'], baseURL: fixtureUrl },
     },
   ],

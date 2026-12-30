@@ -1,8 +1,8 @@
 import type { NodeId } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
-import { NODE_STYLE, TEXT_STYLE } from './style.ts';
+import { NODE_STYLE } from './style.ts';
 import { createSvg, setAttributes } from './svg.ts';
-import type { SizedTitle } from './title-sizer.ts';
+import { placeLines, type SizedTitle } from './title-sizer.ts';
 
 export interface NodeAppearance {
   readonly box: Rect;
@@ -85,13 +85,9 @@ export class NodeElement {
   #updateText(sizedTitle: SizedTitle): void {
     if (sizedTitle === this.#sizedTitle) return;
     this.#sizedTitle = sizedTitle;
-    const { fontSize, lineHeight } = TEXT_STYLE;
-    // Moves the baseline so that the letters are vertically centered in their line.
-    const firstBaseline = NODE_STYLE.paddingY + lineHeight / 2 + fontSize * 0.35;
     this.#text.replaceChildren(
-      ...sizedTitle.lines.map((line, index) => {
-        const x = sizedTitle.size.width / 2;
-        const span = createSvg('tspan', { x, y: firstBaseline + index * lineHeight });
+      ...placeLines(sizedTitle).map(({ line, x, y }) => {
+        const span = createSvg('tspan', { x, y });
         span.textContent = line;
         return span;
       }),

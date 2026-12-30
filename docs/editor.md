@@ -39,6 +39,17 @@ editor.describe('undo'); // "Undo (Ctrl+Z)", for a tooltip
 
 The names are in `src/editor/actions.ts`. The application's toolbar works exactly this way.
 
+## SVG export
+
+`editor.exportSvg()` returns `{ text, hiddenCount }`: the content of a file, and the number of ideas
+missing in it because their branch is collapsed. `exportSvg({ includeCollapsed: true })` includes them.
+The file shows the whole diagram whatever the zoom, always in light colors, without selection or
+controls. It contains no scripts, links or other resources. Titles are shortened as on the screen, and
+the full title is the tooltip. Notes are not included. Characters that XML does not allow are replaced.
+
+Call `editor.commitTitle()` before saving or exporting. It finishes a title that is being edited and
+returns false when the title is refused.
+
 ## Controls
 
 Keys work only while the diagram itself has the focus, so several editors and other fields on a page

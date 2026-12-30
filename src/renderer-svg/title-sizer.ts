@@ -52,6 +52,15 @@ export class TitleSizer {
   }
 }
 
+/** Position of each line within the node box: its horizontal center and its baseline. */
+export function placeLines({ lines, size }: SizedTitle) {
+  const { fontSize, lineHeight } = TEXT_STYLE;
+  // Moves the baseline so that the letters are vertically centered in their line.
+  const firstBaseline = NODE_STYLE.paddingY + lineHeight / 2 + fontSize * 0.35;
+  const x = size.width / 2;
+  return lines.map((line, index) => ({ line, x, y: firstBaseline + index * lineHeight }));
+}
+
 /** Measures with a canvas, which needs no layout work in the page. */
 export function createCanvasMeasure(fontFamily: string): MeasureWidth {
   const context = document.createElement('canvas').getContext('2d');

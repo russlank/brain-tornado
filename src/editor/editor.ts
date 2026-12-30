@@ -7,7 +7,14 @@ import {
   describeBinding,
   type KeyBinding,
 } from '../interaction/index.ts';
-import { SvgDiagram, TEXT_STYLE, type DiagramOptions } from '../renderer-svg/index.ts';
+import {
+  exportSvg,
+  SvgDiagram,
+  TEXT_STYLE,
+  type DiagramOptions,
+  type DiagramSource,
+  type SvgExport,
+} from '../renderer-svg/index.ts';
 import { fitCamera, panBy, revealRect, toScreen, ViewState, zoomAt } from '../view/index.ts';
 import { createActions, type Action, type ActionContext, type ActionName } from './actions.ts';
 import { BranchMove } from './branch-move.ts';
@@ -105,6 +112,17 @@ export class Editor {
     return binding ? `${label} (${describeBinding(binding, isMac)})` : label;
   }
 
+  /**
+   * Finishes a title that is being edited, for example before saving. Returns false when the title
+   * was refused; it then stays open.
+   */
+  commitTitle(): boolean {
+    if (this.#titleEditor.nodeId === undefined) return true;
+    if (!this.#titleEditor.commit()) return false;
+    this.focus();
+    return true;
+  }
+
   focus(): void {
     this.#diagram.svg.focus({ preventScroll: true });
   }
@@ -113,6 +131,20 @@ export class Editor {
   fitToView(): void {
     this.#fitIsPending = true;
     this.#frame.request();
+  }
+
+  /**
+   * The diagram as an SVG file that needs neither this page nor any other resource. Ideas in
+   * collapsed branches are left out unless requested.
+   */
+  exportSvg({ includeCollapsed = false } = {}): SvgExport {
+    const { document } = this.session;
+    const everything: DiagramSource = {
+      document,
+      isCollapsed: () => false,
+      visibleChildrenOf: (id) => document.get(id)?.children ?? [],
+    };
+    return exportSvg(includeCollapsed ? everything : this.view, this.#diagram.fontFamily);
   }
 
   /** Zooms at the center of the view. */

@@ -1,19 +1,13 @@
-import type { DocumentSnapshot, NodeId } from '../core/index.ts';
-import type { Point, Rect, Size } from '../geometry/index.ts';
-import { layoutTree, type DropPlace, type Edge, type TreeLayout } from '../layout/index.ts';
+import type { NodeId } from '../core/index.ts';
+import type { Rect, Size } from '../geometry/index.ts';
+import type { DropPlace, TreeLayout } from '../layout/index.ts';
 import type { Camera } from '../view/index.ts';
 import { drawDropPreview } from './drop-preview.ts';
 import { NodeElement } from './node-element.ts';
-import { BRANCH_COLORS, DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
+import { createScene, curve, type DiagramSource, type Place, type Scene } from './scene.ts';
+import { DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
 import { arrangeChildren, createSvg, setAttributes } from './svg.ts';
 import { createCanvasMeasure, TitleSizer } from './title-sizer.ts';
-
-/** What the diagram needs to know about the view it shows. */
-export interface DiagramSource {
-  readonly document: DocumentSnapshot;
-  isCollapsed(id: NodeId): boolean;
-  visibleChildrenOf(id: NodeId): readonly NodeId[];
-}
 
 export interface DiagramOptions {
   readonly label?: string;
@@ -97,17 +91,8 @@ export class SvgDiagram {
 
   /** Lays out the visible tree and updates the elements that differ. */
   render(source: DiagramSource): void {
-    const { document } = source;
-    this.#sizer.startPass();
-    const titleOf = (id: NodeId) => document.get(id)?.title ?? '';
-    const layout = layoutTree({
-      rootId: document.rootId,
-      childrenOf: (id) => source.visibleChildrenOf(id),
-      sizeOf: (id) => this.#sizer.measure(titleOf(id)).size,
-    });
+    const { layout, places } = createScene(source, this.#sizer);
     this.#layout = layout;
-
-    const places = placesOf(document.rootId, layout.edges);
     this.#updateNodes(source, layout, places);
     this.#updateEdges(layout, places);
     this.setSelection(this.#selectedIds);
@@ -152,7 +137,7 @@ export class SvgDiagram {
     return { nodeId, part: target.closest('.bt-toggle') ? 'toggle' : 'node' };
   }
 
-  #updateNodes(source: DiagramSource, layout: TreeLayout, places: Map<NodeId, Place>): void {
+  #updateNodes(source: DiagramSource, layout: TreeLayout, places: Scene['places']): void {
     const { document } = source;
     removeMissing(this.#nodes, layout.boxes, ({ group }) => group);
     for (const [id, box] of layout.boxes) {
@@ -164,8 +149,10 @@ export class SvgDiagram {
       const node = document.get(id);
       const title = node?.title ?? '';
       const collapsed = source.isCollapsed(id);
+      const { branch, ...position } = places.get(id) as Place;
       element.update({
-        ...(places.get(id) as Place),
+        ...position,
+        branchClass: branchClassOf(branch),
         box,
         title,
         hasNotes: Boolean(node?.notes),
@@ -181,7 +168,7 @@ export class SvgDiagram {
     );
   }
 
-  #updateEdges(layout: TreeLayout, places: Map<NodeId, Place>): void {
+  #updateEdges(layout: TreeLayout, places: Scene['places']): void {
     // An edge is identified by its child, because every child has exactly one.
     removeMissing(this.#edges, places, (path) => path);
     for (const { childId, start, end } of layout.edges) {
@@ -191,42 +178,14 @@ export class SvgDiagram {
         this.#edges.set(childId, path);
         this.#edgesLayer.append(path);
       }
-      const branchClass = places.get(childId)?.branchClass ?? '';
+      const branchClass = branchClassOf(places.get(childId)?.branch) ?? '';
       setAttributes(path, { class: `bt-edge ${branchClass}`, d: curve(start, end) });
     }
   }
 }
 
-interface Place {
-  readonly level: number;
-  readonly position: number;
-  readonly siblingCount: number;
-  readonly branchClass: string | undefined;
-}
-
-/** Position of every node in the hierarchy. Each main branch passes its color on. */
-function placesOf(rootId: NodeId, edges: readonly Edge[]): Map<NodeId, Place> {
-  const siblingCounts = new Map<NodeId, number>();
-  for (const { parentId } of edges) {
-    siblingCounts.set(parentId, (siblingCounts.get(parentId) ?? 0) + 1);
-  }
-  const places = new Map<NodeId, Place>([
-    [rootId, { level: 1, position: 1, siblingCount: 1, branchClass: undefined }],
-  ]);
-  const placed = new Map<NodeId, number>();
-  // Edges are listed from the root outwards, so a parent's place is always known.
-  for (const { parentId, childId } of edges) {
-    const parent = places.get(parentId) as Place;
-    const position = (placed.get(parentId) ?? 0) + 1;
-    placed.set(parentId, position);
-    places.set(childId, {
-      level: parent.level + 1,
-      position,
-      siblingCount: siblingCounts.get(parentId) as number,
-      branchClass: parent.branchClass ?? `bt-branch-${(position - 1) % BRANCH_COLORS}`,
-    });
-  }
-  return places;
+function branchClassOf(branch: number | undefined): string | undefined {
+  return branch === undefined ? undefined : `bt-branch-${branch}`;
 }
 
 function removeMissing<T>(
@@ -239,9 +198,4 @@ function removeMissing<T>(
     elementOf(value).remove();
     elements.delete(id);
   }
-}
-
-function curve(start: Point, end: Point): string {
-  const middle = (start.x + end.x) / 2;
-  return `M${start.x} ${start.y}C${middle} ${start.y} ${middle} ${end.y} ${end.x} ${end.y}`;
 }

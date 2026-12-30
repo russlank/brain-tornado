@@ -10,10 +10,18 @@
   <body>
     <header>
       <h1>BrainTornado</h1>
-      <span id="version"></span>
+      <span id="document-state">Unsaved changes</span>
       <div role="group" aria-label="Document">
         <button type="button" id="new">New</button>
         <button type="button" id="sample">Sample</button>
+        <button type="button" id="open">Open</button>
+        <button type="button" id="save">Save</button>
+        <button type="button" id="export" popovertarget="export-menu">Export</button>
+        <div id="export-menu" popover>
+          <button type="button" id="export-markdown">Markdown</button>
+          <button type="button" id="export-svg">SVG as shown</button>
+          <button type="button" id="export-svg-all">SVG with collapsed branches</button>
+        </div>
       </div>
       <div role="group" aria-label="Edit">
         <button type="button" data-action="undo">Undo</button>
@@ -38,8 +46,20 @@
       <aside>
         <label for="notes">Notes</label>
         <textarea id="notes"></textarea>
+        <span id="version"></span>
       </aside>
     </main>
-    <p id="status" role="status"></p>
+    <div id="message">
+      <p id="status" role="status"></p>
+      <button type="button" id="dismiss" aria-label="Dismiss message">×</button>
+    </div>
+    <dialog id="unsaved" aria-labelledby="unsaved-question">
+      <form method="dialog">
+        <p id="unsaved-question">Save the changes to the current document?</p>
+        <button value="save" autofocus>Save</button>
+        <button value="discard">Discard changes</button>
+        <button value="cancel">Cancel</button>
+      </form>
+    </dialog>
   </body>
 </html>
