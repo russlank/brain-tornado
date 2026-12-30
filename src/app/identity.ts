@@ -1,6 +1,6 @@
 const REPOSITORY = 'https://github.com/russlank/brain-tornado';
 
-/** What exactly is running, for example "0.2.1 (57ceaf5)". The commit is missing when it is unknown. */
+/** What exactly is running, for example "0.2.2 (57ceaf5)". The commit is missing when it is unknown. */
 export const IDENTITY = __APP_COMMIT__
   ? `${__APP_VERSION__} (${__APP_COMMIT__.slice(0, 7)})`
   : __APP_VERSION__;

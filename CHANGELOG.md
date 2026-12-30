@@ -3,7 +3,7 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## [Unreleased]
+## [0.2.2] - 2026-12-30
 
 ### Fixed
 
