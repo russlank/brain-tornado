@@ -9,14 +9,14 @@ The package is not in the npm registry. Download `brain-tornado-<version>.tgz` f
 [releases](https://github.com/russlank/brain-tornado/releases) and install the file:
 
 ```sh
-npm install ./brain-tornado-0.1.0.tgz
+npm install ./brain-tornado-<version>.tgz
 ```
 
 Or build the file yourself:
 
 ```sh
-npm pack                                         # in this repository; builds the library first
-npm install ../brain-tornado/brain-tornado-0.1.0.tgz   # in the other application
+npm pack                                                   # in this repository; builds the library first
+npm install ../brain-tornado/brain-tornado-<version>.tgz   # in the other application
 ```
 
 It consists of JavaScript modules with TypeScript types. Applications need a bundler, or an import map
@@ -34,6 +34,17 @@ const { session } = opened;
 // The container needs a width and height of its own.
 const editor = new Editor(document.querySelector('#diagram')!, session);
 ```
+
+A third argument has the options. All of them can be left out:
+
+| Option        | Purpose                                                                       |
+| ------------- | ----------------------------------------------------------------------------- |
+| `label`       | Name of the diagram for screen readers                                        |
+| `fontFamily`  | Font of the titles                                                            |
+| `onRejected`  | Gets the error when an edit was refused, to tell the user why                 |
+| `onShowNotes` | Opens your field for [notes](editor.md#notes)                                 |
+| `map`         | Shows a [small map](editor.md#map) while a part of the diagram is out of view |
+| `keys`        | Replaces the [keys](editor.md#controls)                                       |
 
 [examples/embedding](../examples/embedding/main.ts) is a complete page with two independent editors
 and buttons of its own. Run `npm run dev` and open `/examples/embedding/index.html`.

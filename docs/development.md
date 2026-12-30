@@ -362,11 +362,15 @@ files are in `dist/test-results/`.
 | Page                                                      | Question that it answers                          |
 | --------------------------------------------------------- | ------------------------------------------------- |
 | `README.md`                                               | What is this, and how do I start?                 |
+| `docs/user-guide.md`                                      | How do I work with the application?               |
+| `docs/deployment.md`                                      | How do I run it, for myself or for others?        |
 | `docs/how-it-works.md`                                    | What happens between a key press and the picture? |
 | `docs/architecture.md`                                    | Which parts are there, and which rules?           |
 | `docs/decisions.md`                                       | Why this way?                                     |
 | `docs/development.md`                                     | How do I change it?                               |
 | `docs/core.md`, `editor.md`, `formats.md`, `embedding.md` | How do I use it from my code?                     |
+| `docs/performance.md`                                     | How fast is it?                                   |
+| `deploy/dockerhub/README.md`                              | What is this image? Shown on Docker Hub           |
 
 **Quoted code cannot become outdated.** A comment before an excerpt names the file it comes from:
 
@@ -378,9 +382,11 @@ files are in `dist/test-results/`.
 breaks. Copy the new code, and check whether the text around it is still true. The same test checks
 links between the pages and to files.
 
-**Pictures** are taken from the running application by `tests/images/images.spec.ts`. After a visible
-change, run `npm run docs:images` and look at the results before you commit them. The layout picture is
-drawn from the real layout engine.
+**Pictures** are taken from the running application, those of the user guide by
+`tests/images/user-guide.spec.ts` and the others by `tests/images/images.spec.ts`. After a visible change, run
+`npm run docs:images` and look at the results before you commit them. Without a visible change, the files stay
+the same. The names beside the buttons are read from the real buttons, and the layout picture is drawn from the
+real layout engine.
 
 ## Continuous integration
 
@@ -408,6 +414,15 @@ Only Woodpecker checks the examples in `deploy/`. To check them yourself, run `s
 
 When the checks are green, [.woodpecker/publish.yaml](../.woodpecker/publish.yaml) builds the
 [container image](deployment.md#the-image):
+
+```mermaid
+flowchart LR
+    Branch[Push to a branch] --> Checks[All checks]
+    Tag[Release tag] --> Checks
+    Checks --> Build["Build once<br/>amd64 and arm64"]
+    Build --> Registry["Registry of the project<br/>registry.digixoil.se"]
+    Registry -->|"releases only: copy"| Hub["Docker Hub<br/>image and page"]
+```
 
 | Pushed                    | Tags of the image             | Where                                |
 | ------------------------- | ----------------------------- | ------------------------------------ |
@@ -443,9 +458,10 @@ To make a release:
    new features and changes of the API, and the third for corrections.
 2. Describe the changes in [CHANGELOG.md](../CHANGELOG.md) under a heading like `## [0.2.0] - 2027-01-31`.
    This section becomes the text of the release.
-3. Run `npm run docs:images`, because the pictures show the version. Then run `npm run check` and commit.
-4. Set the same version in `deploy/`: search for the old number there. `node scripts/check-release.ts v0.2.0`
+3. Set the same version in `deploy/`: search for the old number there. `node scripts/check-release.ts v0.2.0`
    tells whether everything fits together, and the pipeline refuses a tag for which it does not.
+4. Run `npm run docs:images`, because the picture of the document details shows the version. Then run
+   `npm run check` and commit.
 5. Push the commit to both servers and wait until the checks are green.
 6. Make the tag with `git tag -a v0.2.0 -m "BrainTornado 0.2.0"`, and push it to both servers.
    **This publishes the container image on Docker Hub** when the checks have passed.

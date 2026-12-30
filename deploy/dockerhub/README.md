@@ -4,24 +4,24 @@ account, no database, and no content that leaves your device.
 ![A tree of ideas about a community garden.](https://raw.githubusercontent.com/russlank/brain-tornado/v0.2.0/docs/images/application-light.png)
 
 [Source code](https://github.com/russlank/brain-tornado) ·
-[How to use it](https://github.com/russlank/brain-tornado/blob/v0.2.0/README.md#use) ·
+[User guide](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/user-guide.md) ·
 [Deployment](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/deployment.md) ·
 [Changelog](https://github.com/russlank/brain-tornado/blob/v0.2.0/CHANGELOG.md)
 
 ## Start
 
 ```sh
-docker run -d --name brain-tornado -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.0
+docker run --rm -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.0
 ```
 
-Open <http://localhost:8080>.
+Open <http://localhost:8080>. Ctrl+C stops it.
 
 The image only delivers the files of the application. Documents are opened and saved as files on the
 device of the user, so there are no volumes, no settings and nothing to back up. For other people, put it
 behind a proxy with HTTPS: the browser offers recovery after a crash only on secure pages. The server asks
 nobody for a password, so protect the address in the proxy if not everybody should open it.
 
-Examples for Docker Compose, Traefik and Kubernetes are in the
+How to keep it running, and examples for Docker Compose, Traefik and Kubernetes, are in the
 [deployment guide](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/deployment.md).
 
 ## The image

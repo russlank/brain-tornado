@@ -1,0 +1,271 @@
+# User guide
+
+This page shows how to work with the BrainTornado application, with pictures of each step. You need no
+technical knowledge. If the application is not open in front of you yet, see
+[how to run it](deployment.md#on-your-own-computer).
+
+On a Mac, use Cmd where this page says Ctrl.
+
+- [Your first tree](#your-first-tree)
+- [The window](#the-window)
+- [Add and change ideas](#add-and-change-ideas)
+- [Select](#select)
+- [Move and copy](#move-and-copy)
+- [Hide what you do not need now](#hide-what-you-do-not-need-now)
+- [Notes](#notes)
+- [Find](#find)
+- [Get around in a large tree](#get-around-in-a-large-tree)
+- [Undo](#undo)
+- [Files](#files)
+- [Unsaved work and recovery](#unsaved-work-and-recovery)
+- [Colors](#colors)
+- [Document details](#document-details)
+- [Work with the keyboard only](#work-with-the-keyboard-only)
+- [When something is not as expected](#when-something-is-not-as-expected)
+
+## Your first tree
+
+When you open the application, it shows a sample, the plan of a community garden. You can try everything on
+it, because no file is saved unless you ask for it. To start a tree of your own:
+
+1. Press Alt+N for a new document. It has one idea, the **root**, which is selected.
+2. Press F2, type `Summer party`, and press Enter. F2 renames the selected idea.
+3. Press Tab. This adds a **child**, an idea that belongs to the selected one. Type `Food`:
+
+   ![The idea Summer party, and beside it a text field with the word Food.](images/first-idea.png)
+
+4. Press Enter to finish the title, and Enter again to add a **sibling**, an idea on the same level. Type
+   `Music` and press Enter.
+5. Press the up arrow key to go back to _Food_, then Tab. Type `Ask who brings what` and press Enter.
+
+   ![Summer party has the children Food and Music. Food has the child Ask who brings what.](images/first-tree.png)
+
+6. Press Ctrl+S. The browser downloads your tree as the file `Summer party.json`.
+
+That is most of what you need: **Tab goes deeper, Enter stays on the level, arrow keys go around.** You never
+place anything by hand. The program arranges the ideas.
+
+## The window
+
+![The window with numbers from 1 to 5 beside its areas.](images/window.png)
+
+1. **Tools** for the document, for undo, and for changing and moving ideas
+2. **The diagram.** The blue frame around it means that keys work here
+3. **Find, notes, colors and help**
+4. **Where you are:** the way from the root to the selected idea. "Unsaved changes" appears before it when
+   there is something to save
+5. **Size of the document, zoom, map and details**
+
+These are the names of all buttons. A gray button has nothing to do at the moment: there is nothing to undo,
+for example, or the root is selected, which cannot be moved.
+
+![The buttons at the top with their names.](images/toolbar.png)
+
+![The buttons at the bottom right with their names.](images/view-bar.png)
+
+Point at a button to see its name and its key. **F1 shows all keys:**
+
+![The help lists all keys in groups.](images/help.png)
+
+"Open the sample" in the help brings the community garden back.
+
+## Add and change ideas
+
+| To                                     | Do this                             |
+| -------------------------------------- | ----------------------------------- |
+| Add a child to the selected idea       | Tab                                 |
+| Add a sibling after the selected idea  | Enter                               |
+| Rename an idea                         | F2, or double-click it              |
+| Finish the title                       | Enter, Tab, or click somewhere else |
+| Start a new line in the title          | Shift+Enter                         |
+| Keep the old title                     | Escape                              |
+| Delete an idea and everything below it | Delete                              |
+
+![A text field lies over the idea Herbs.](images/title-editor.png)
+
+A new idea that you leave without a title disappears again. The root cannot be deleted. With the root
+selected, Enter adds a child, because the root has no siblings.
+
+## Select
+
+Most actions apply to what is selected. Click an idea, or go to it with the arrow keys. To select several,
+click the others while you hold Ctrl or Shift, or hold Shift with the arrow keys.
+
+![Tomatoes, Pumpkins and Herbs have a blue frame. The one around Herbs is thicker.](images/selection.png)
+
+The idea with the **thicker** frame is the active one. New ideas are added there. Deleting, duplicating,
+copying and dragging apply to all selected ideas. Escape clears the selection.
+
+## Move and copy
+
+**With the mouse,** drag an idea. Everything below it comes along. The preview shows where it will land when
+you let go:
+
+| On the upper or lower edge: before or after                 | On the middle: as a child                                     | Red: not possible here                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ![A blue bar above the idea Money.](images/drop-before.png) | ![A blue frame around the idea Money.](images/drop-child.png) | ![A red frame around Beans, inside the branch.](images/drop-forbidden.png) |
+
+An idea cannot be moved into itself, which is what the last picture shows. To stop while you drag, press
+Escape.
+
+**With the keyboard,** hold Alt and press an arrow key:
+
+| Keys             | The selected idea moves                   |
+| ---------------- | ----------------------------------------- |
+| Alt+Up, Alt+Down | up or down among its siblings             |
+| Alt+Left         | out one level, to after its parent        |
+| Alt+Right        | into the idea above it, as the last child |
+
+**To copy,** press Ctrl+D for a duplicate right after the original. Or press Ctrl+C (Ctrl+X to cut), select
+another idea, and press Ctrl+V: the copy becomes a child of that idea. In other programs, such as a mail,
+the same copy arrives as an indented list.
+
+## Hide what you do not need now
+
+Click the small circle beside an idea, or press Space, to collapse its branch. The circle then tells how many
+ideas are hidden. The same click or key shows them again.
+
+![The branch What to grow is collapsed. The circle beside it says 6.](images/collapsed.png)
+
+Nothing is lost: hidden ideas are saved, found and moved along as always. Which branches are collapsed is not
+saved in the file, so it opens with everything visible.
+
+## Notes
+
+A title should be short. Everything longer belongs in the notes of an idea. Press Shift+F2, or click the notes
+button, and type:
+
+![The field for notes is open beside the diagram, with notes for Vegetables.](images/notes.png)
+
+The notes always belong to the selected idea, so you can leave the field open and go from idea to idea. Press
+Shift+F2 again to close it. Escape drops what you have just typed and goes back to the diagram.
+
+Ideas with notes have a round mark at the corner. **Point at it to read the notes, click it to edit them:**
+
+![A small window beside the mark shows the notes of Vegetables.](images/notes-preview.png)
+
+## Find
+
+Press Ctrl+F and type a part of a title or of the notes. Capital letters and accents make no difference.
+
+![The search field with the word plan. The idea Watering plan for the summer is selected.](images/find.png)
+
+Enter goes to the next match and Shift+Enter to the previous one, also into collapsed branches. Escape closes
+the field. Afterwards F3 and Shift+F3 go on with the same search.
+
+## Get around in a large tree
+
+| To                  | Mouse or trackpad                                    | Keyboard        |
+| ------------------- | ---------------------------------------------------- | --------------- |
+| Move the view       | Drag the background, or use the wheel or two fingers | Ctrl+arrow keys |
+| Zoom                | Ctrl with the wheel, or pinch on a trackpad          | + and −         |
+| See the whole tree  | The button "Fit"                                     | 0               |
+| Go back to the root | Click it                                             | Home            |
+
+As soon as a part of the tree is out of view, a small map appears in the corner. The blue frame in it is what
+you see now. Click or drag on the map to go somewhere else.
+
+![The diagram is enlarged. The map in the corner shows the whole tree with a frame.](images/map.png)
+
+Alt+M switches the map off and on. It is left out when the window is very small.
+
+## Undo
+
+Ctrl+Z takes back the last change, and Ctrl+Shift+Z or Ctrl+Y brings it back. This works for everything that
+changes the content: typing, moving, deleting, pasting and notes. At least the last change can always be
+undone, and normally the last 500.
+
+Undo does not cover zooming, selecting and collapsing. After you open another document, it starts anew.
+
+## Files
+
+| Format       | What for                                                              | Button |
+| ------------ | --------------------------------------------------------------------- | ------ |
+| **JSON**     | Your work. Only this format keeps everything                          | Save   |
+| **Markdown** | An outline as text, for other programs. Can be opened again           | Export |
+| **SVG**      | A picture for documents, slides and web pages. Cannot be opened again | Export |
+
+**Save** (Ctrl+S) downloads a file that is named after the root. The browser decides where it goes, usually
+into the folder "Downloads". Saving again makes another file, because a web page may not overwrite your
+files. Keep the newest one.
+
+**Open** (Ctrl+O) reads JSON and Markdown files. Two samples are in
+[examples/documents](../examples/documents).
+
+**Export** (Ctrl+E) opens a menu:
+
+![The menu has the entries Markdown, SVG as shown, and SVG with collapsed branches.](images/export-menu.png)
+
+"SVG as shown" leaves out what is collapsed, and tells how many ideas that are. The picture always has light
+colors and does not contain notes. It looks like this:
+
+![An exported picture of the community garden.](images/exported.svg)
+
+A Markdown file can contain things that a tree of ideas cannot, and the other way round. When something was
+changed or left out, a message says what:
+
+![A message says that weekend-trip.md was opened with changes, and lists three of them.](images/import-message.png)
+
+[File formats](formats.md) has all details.
+
+## Unsaved work and recovery
+
+If you open or start another document while there are unsaved changes, the application asks first:
+
+![Save the changes to the current document? Save, Discard changes, Cancel.](images/unsaved.png)
+
+While there are unsaved changes, the browser also keeps a copy of your work on your device. After a crash, or
+when the page was closed by mistake, open the application again at the same address:
+
+![Community garden has unsaved changes. Restore them? Restore, Discard, Ask again later.](images/recovery.png)
+
+This is a safety net and does not replace saving:
+
+- The copy is removed as soon as you save or discard.
+- It exists only in this browser, at this address, and only until you clear the data of the browser. A private
+  window forgets it when it is closed.
+- It is not encrypted. On a shared computer, save or discard your work before you leave.
+- It needs a page with HTTPS, or one on your own computer (`localhost`). For very large documents there may not
+  be enough room; a message then tells you.
+
+## Colors
+
+Alt+T, or the button beside the notes, goes from "as the system" to light, and then to dark. The browser
+remembers your choice.
+
+![The application in dark colors.](images/application-dark.png)
+
+## Document details
+
+Alt+I, or the last button at the bottom, shows what the program knows about the document:
+
+![A list with the number of ideas, the file size, the last change, the recovery copy and more.](images/details.png)
+
+The useful lines in daily work are "Undo", which says what Ctrl+Z would take back, and "Recovery copy", which
+says when your unsaved work was last stored. If you report a problem, please include "Version".
+
+## Work with the keyboard only
+
+Everything can be done without a mouse:
+
+- **F6** goes to the next area: the diagram, the search, the notes, the bar below, the bar above. Shift+F6 goes back.
+- **Arrow keys** go from button to button inside a bar, and Enter presses the button.
+- **Tab** adds an idea while something is selected in the diagram. To leave the diagram with Tab, press Escape
+  first, or use Shift+Tab.
+
+F1 lists all keys. The same list with more explanation is in [Visual editor](editor.md#controls).
+
+## When something is not as expected
+
+| What you see                                     | Why, and what helps                                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Keys do nothing                                  | The diagram does not have the focus. Click it, or press F6 until it has the blue frame     |
+| Tab leaves the diagram instead of adding an idea | Nothing is selected. Press an arrow key, or click an idea                                  |
+| The tree is gone from the view                   | Press 0 to see all of it                                                                   |
+| A title ends with "…"                            | It is longer than six lines. Point at it to read all of it, or put the rest in the notes   |
+| The map does not appear                          | The whole tree is visible, the window is small, or the map is switched off (Alt+M)         |
+| A file is not opened                             | The message says why, with the line if possible. The document that was open is still there |
+| Pasting text from another program does nothing   | Only ideas can be pasted. Save the text as a Markdown file and open that                   |
+| No question about unsaved work after a crash     | The address is another one, it has no HTTPS, or the last changes had been saved            |
+
+More limits are listed in the [README](../README.md#limitations).

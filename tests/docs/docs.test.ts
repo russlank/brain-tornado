@@ -30,6 +30,16 @@ function anchorsOf(page: string): string[] {
   );
 }
 
+/** Docker Hub shows this page, so its links lead to the files of the release on GitHub. */
+test('the page for Docker Hub links to existing files', () => {
+  const links = read('deploy/dockerhub/README.md').matchAll(
+    /russlank\/brain-tornado\/(?:blob\/)?v[\d.]+\/([\w./-]+)/g,
+  );
+  const files = [...links].map(([, file = '']) => file);
+  expect(files).toContain('docs/deployment.md');
+  expect(files.filter((file) => !existsSync(file))).toEqual([]);
+});
+
 describe.each(PAGES)('%s', (page) => {
   const text = read(page);
 

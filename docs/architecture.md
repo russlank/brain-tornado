@@ -412,6 +412,9 @@ flowchart TD
     Recovery --> Store["recovery-store<br/>one entry for each page"]
 ```
 
+Left out of the picture are two small helpers: `icons`, and `arrow-keys` for moving inside a bar and between
+the areas of the window.
+
 What the application adds to the actions of the editor, such as saving and finding, is one table of
 commands in `main.ts`. Each has a name, its keys and a function. Keys, tooltips, buttons and the help are
 all made from this table. The help lists the actions of the editor beside it, which it gets from

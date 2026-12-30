@@ -1,42 +1,129 @@
-# Deployment
+# Running and deploying
 
-BrainTornado is a set of static files. The server only delivers them; documents stay on the device of the
-user. An installation therefore needs no database, no volumes and no backup.
+There are several ways to run BrainTornado, on your own computer or on a server for other people. Whichever you
+choose, the server only delivers files. The application runs in the browser, and documents stay on the device
+of the user:
+
+```mermaid
+flowchart LR
+    Server["Any web server<br/>the container image, or your own"] -->|"files of the application"| Page
+    subgraph Device["Device of the user"]
+        Page["BrainTornado<br/>in the browser"] <-->|"save and open"| Files["Your documents<br/>as files"]
+        Page <-->|"unsaved work, colors"| Storage["Storage of<br/>the browser"]
+    end
+```
+
+An installation therefore needs no database, no volumes and no backup.
 
 - [Which way to choose](#which-way-to-choose)
-- [What to know first](#what-to-know-first)
-- [Docker](#docker)
+- [On your own computer](#on-your-own-computer)
+- [For other people](#for-other-people)
 - [Docker Compose](#docker-compose)
 - [Kubernetes](#kubernetes)
 - [Any web host](#any-web-host)
 - [The image](#the-image)
+- [When something does not work](#when-something-does-not-work)
 
 ## Which way to choose
 
-| You have                         | Use                                                    |
-| -------------------------------- | ------------------------------------------------------ |
-| Docker on your own computer      | [Docker](#docker) or [Docker Compose](#docker-compose) |
-| A server with Docker and Traefik | [Docker Compose with Traefik](#behind-traefik)         |
-| A Kubernetes cluster             | [Kubernetes](#kubernetes)                              |
-| Web space, or a web server       | [Any web host](#any-web-host)                          |
+| You have                                       | Use                                                        | Address                 |
+| ---------------------------------------------- | ---------------------------------------------------------- | ----------------------- |
+| Docker on your computer                        | [The finished image](#with-the-finished-image)             | <http://localhost:8080> |
+| Docker and the source, or your own changes     | [An image from the source](#with-an-image-from-the-source) | <http://localhost:8080> |
+| Node.js and the source                         | [The source](#from-the-source-without-docker)              | <http://localhost:5173> |
+| Python, or another small web server            | [The downloaded files](#with-the-downloaded-files)         | <http://localhost:8080> |
+| A computer or server that should always run it | [Docker Compose](#docker-compose)                          | yours                   |
+| A server with Traefik                          | [Docker Compose behind Traefik](#behind-traefik)           | yours                   |
+| A Kubernetes cluster                           | [Kubernetes](#kubernetes)                                  | yours                   |
+| Web space, or a web server                     | [Any web host](#any-web-host)                              | yours                   |
+
+## On your own computer
+
+### With the finished image
 
 The image is [russlank/brain-tornado](https://hub.docker.com/r/russlank/brain-tornado) on Docker Hub. **The
-first version there is 0.2.0.** Until it is published, [build the image yourself](#built-from-the-source).
-
-## What to know first
-
-- **Use HTTPS** as soon as other computers open the page. Browsers offer
-  [recovery after a crash](../README.md#files) only on HTTPS pages and localhost.
-- **There is no login.** Everybody who reaches the address can use the application, but nobody can see the
-  documents of others. If only some people should open it, let your proxy ask for a password.
-
-## Docker
+first version there is 0.2.0.** Until it is published, [build the image yourself](#with-an-image-from-the-source).
 
 ```sh
-docker run -d --name brain-tornado -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.0
+docker run --rm -p 127.0.0.1:8080:8080 russlank/brain-tornado
 ```
 
-Open <http://localhost:8080>. `127.0.0.1` means that only this computer reaches it.
+Open <http://localhost:8080>. Ctrl+C in the terminal stops it, and nothing is left behind. `127.0.0.1` means that
+only this computer reaches it.
+
+To keep it running in the background instead:
+
+```sh
+docker run -d --name brain-tornado -p 127.0.0.1:8080:8080 russlank/brain-tornado
+docker stop brain-tornado     # and later: docker start brain-tornado
+docker rm -f brain-tornado    # remove it; your saved files are not affected
+```
+
+Docker keeps using the image that it has once downloaded. `docker pull russlank/brain-tornado` gets the newest
+one; then remove the container and start it again.
+
+### With an image from the source
+
+This needs only Docker and Git. Node.js runs inside the build.
+
+```sh
+git clone https://github.com/russlank/brain-tornado.git
+cd brain-tornado
+docker build -f deploy/docker/Dockerfile -t brain-tornado:local .
+docker run --rm -p 127.0.0.1:8080:8080 brain-tornado:local
+```
+
+Open <http://localhost:8080>. After a change of the source, run the last two commands again.
+
+### From the source, without Docker
+
+This needs Node.js 24, or 26 and later.
+
+```sh
+git clone https://github.com/russlank/brain-tornado.git
+cd brain-tornado
+npm ci
+npm run dev
+```
+
+Open the address that it prints, normally <http://localhost:5173>. The page follows every change of the source,
+which is made for development. To run the finished application, exactly as it is delivered to users:
+
+```sh
+npm run build      # writes it to dist/app/
+npm run preview    # serves it at http://localhost:4173
+```
+
+`npm run dev -- --port 8090` and `npm run preview -- --port 8090` use another port. The
+[developer guide](development.md) goes on from here.
+
+### With the downloaded files
+
+Download `brain-tornado-app-<version>.tar.gz` from the
+[releases](https://github.com/russlank/brain-tornado/releases). Any web server will do, for example the one in
+Python:
+
+```sh
+tar xzf brain-tornado-app-<version>.tar.gz
+python3 -m http.server 8080 --bind 127.0.0.1 --directory brain-tornado-app-<version>
+```
+
+Open <http://localhost:8080>. Do not open `index.html` directly from the disk: Chrome and similar browsers refuse
+to load the program from there, and show only empty bars.
+
+### One address, one memory
+
+The browser keeps [unsaved work](user-guide.md#unsaved-work-and-recovery) and your choice of colors separately
+for each address, and another port is another address. Save your work before you change from one way to
+another. Files that you saved can be opened everywhere.
+
+## For other people
+
+- **Use HTTPS.** Browsers offer [recovery after a crash](user-guide.md#unsaved-work-and-recovery) only on HTTPS
+  pages and localhost.
+- **There is no login.** Everybody who reaches the address can use the application, but nobody can see the
+  documents of others. If only some people should open it, let your proxy ask for a password.
+- **Name the version**, as the examples below do. Then you decide when it changes.
 
 ## Docker Compose
 
@@ -49,8 +136,15 @@ cp .env.example .env
 docker compose up -d
 ```
 
-All settings are in `.env`, and the file explains each. To upgrade or to go back, change
-`BRAIN_TORNADO_VERSION` and run `docker compose up -d` again.
+Open <http://localhost:8080>. All settings are in `.env`, and the file explains each: the version, the port, and
+who can reach it.
+
+| To                  | Do this                                                               |
+| ------------------- | --------------------------------------------------------------------- |
+| See whether it runs | `docker compose ps`, which should say "healthy"                       |
+| Read the log        | `docker compose logs`                                                 |
+| Upgrade, or go back | Change `BRAIN_TORNADO_VERSION` in `.env`, then `docker compose up -d` |
+| Remove it           | `docker compose down`                                                 |
 
 ### Behind Traefik
 
@@ -62,8 +156,15 @@ COMPOSE_FILE=compose.yaml:compose.traefik.yaml
 BRAIN_TORNADO_HOST=ideas.example.com
 ```
 
+```mermaid
+flowchart LR
+    Browser -->|"HTTPS<br/>your host name"| Traefik["Traefik<br/>certificate"]
+    subgraph Network["Docker network of Traefik"]
+        Traefik -->|port 8080| App["BrainTornado<br/>no port of its own"]
+    end
+```
+
 The names of the network, the entry point and the certificate resolver have to be those of your Traefik.
-The application then has no port of its own.
 
 ### Built from the source
 
@@ -113,8 +214,8 @@ freely, because the pods share nothing.
 ## Any web host
 
 Download `brain-tornado-app-<version>.tar.gz` from the
-[releases](https://github.com/russlank/brain-tornado/releases), unpack it and copy the content of the folder. It
-works from any path. Two rules are worth setting:
+[releases](https://github.com/russlank/brain-tornado/releases), unpack it and copy the content of the folder, or
+build the same files with `npm run build` and copy `dist/app/`. It works from any path. Two rules are worth setting:
 
 | Path       | Header                                               | Why                                                    |
 | ---------- | ---------------------------------------------------- | ------------------------------------------------------ |
@@ -134,3 +235,15 @@ Policy that forbids the page to load or run anything from elsewhere.
 
 `npm run test:image` builds the image, starts it with the Compose example and runs the browser tests of the
 application against it.
+
+## When something does not work
+
+| What you see                                  | What helps                                                                                                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "port is already allocated"                   | Another program uses the port. Take another one, such as `-p 127.0.0.1:8090:8080`; in Compose, set `BRAIN_TORNADO_PORT`                                       |
+| Docker does not find `russlank/brain-tornado` | It is not published before version 0.2.0. [Build the image](#with-an-image-from-the-source)                                                                   |
+| Other computers cannot open the page          | `127.0.0.1` keeps them out on purpose. Read [For other people](#for-other-people), then set `BRAIN_TORNADO_BIND` in Compose, or better use a proxy with HTTPS |
+| Only empty bars, or an empty page             | `index.html` was opened from the disk, or files are missing on the web host. The console of the browser names them                                            |
+| The old version after an upgrade              | Reload the page. If that does not help, the web host sends the wrong [headers](#any-web-host)                                                                 |
+| `npm ci` complains about the engine           | Node.js is too old. `node --version` should say 24, or 26 and later                                                                                           |
+| No question about unsaved work after a crash  | The page has no HTTPS, or it is [another address](#one-address-one-memory)                                                                                    |

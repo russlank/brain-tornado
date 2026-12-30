@@ -1,5 +1,8 @@
 # Visual editor
 
+This page is for developers who put the editor into a page of their own. How to work with the finished
+application is in the [user guide](user-guide.md).
+
 `Editor` shows a [session](core.md) as an interactive SVG diagram inside any element of a page. It
 needs no framework, style sheet or server. The user edits on the diagram, and the diagram also
 follows every change made through the session.
@@ -69,12 +72,16 @@ new Editor(container, session, { onShowNotes: (id) => openMyNotesField(id) });
 
 Without the option, the mark is still there and a click on it selects the idea.
 
+![A small window beside the mark shows the notes of Vegetables.](images/notes-preview.png)
+
 ## Map
 
 With the option `map: true`, a small map of the whole diagram appears in the corner while a part of the
 diagram is out of view. A frame shows the visible part. Click or drag on the map to go somewhere else.
 `editor.setMapShown(false)` switches it off and `editor.isMapShown` tells its state. The map is left out
 when the diagram is smaller than 480 × 320 pixels.
+
+![The diagram is enlarged. The map in the corner shows the whole tree with a frame.](images/map.png)
 
 ## SVG export
 

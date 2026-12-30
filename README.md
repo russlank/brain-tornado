@@ -70,37 +70,38 @@ WebKit. They run on every change that is pushed to the main branch, together wit
 package and this documentation. The reasons for each important choice, and what it costs, are written down
 in [Design decisions](docs/decisions.md).
 
-**The state.** Version 0.1.0 is the first one; the [changelog](CHANGELOG.md) lists what it can do. The API may
-still change, and BrainTornado is a working name. It is made for one person at a time on a desktop computer: there is no
+**The state.** All of this works today; the [changelog](CHANGELOG.md) lists what each version brought. The API may
+still change before version 1.0.0, and BrainTornado is a working name. It is made for one person at a time on a desktop computer: there is no
 shared editing, and touch screens are not tested. See [Limitations](#limitations).
 
 ## Start
 
-**With Docker,** from version 0.2.0 on:
+**With Docker.** The image exists from version 0.2.0 on.
 
 ```sh
-docker run -d -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.0    # then open http://localhost:8080
+docker run --rm -p 127.0.0.1:8080:8080 russlank/brain-tornado    # then open http://localhost:8080
 ```
 
-[Deployment](docs/deployment.md) has examples for Docker Compose, Traefik and Kubernetes.
-
-**On a web host.** Download `brain-tornado-app-<version>.tar.gz` from the
-[releases](https://github.com/russlank/brain-tornado/releases), unpack it, and copy the content of the
-folder.
-
-**Or run it from the source:**
-
-Node.js 24, or 26 and later, is required.
+**From the source,** with Node.js 24, or 26 and later:
 
 ```sh
+git clone https://github.com/russlank/brain-tornado.git
+cd brain-tornado
 npm ci         # install the locked dependencies
 npm run dev    # start the development server and open the address that it prints
 ```
 
-To deliver the application, run `npm run build` and copy `dist/app/` to any static web host. It works from
-any path. `npm run preview` serves the result locally.
+**For other people,** put the files on any web host, or use the examples for Docker Compose, Traefik and
+Kubernetes. The files are `brain-tornado-app-<version>.tar.gz` in the
+[releases](https://github.com/russlank/brain-tornado/releases).
+
+[Running and deploying](docs/deployment.md) describes each way step by step, also how to build the image
+yourself.
 
 ## Use
+
+The **[user guide](docs/user-guide.md)** explains everything with pictures, starting with a first tree in a few
+minutes. In short:
 
 | To                 | Do this                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------- |
@@ -118,13 +119,15 @@ any path. `npm run preview` serves the result locally.
 | Leave the diagram  | Shift+Tab, or Escape and then Tab                                                           |
 | See all keys       | F1                                                                                          |
 
-The icons offer the same actions; point at one to see its name and key. The status bar tells where you
-are, and its last button shows details of the document, such as its size, what undo would do and whether
-a copy for recovery exists. All controls of the diagram are listed in [docs/editor.md](docs/editor.md#controls).
+The icons offer the same actions; point at one to see its name and key.
 
 | Drag above an idea                                                            | Drag onto an idea                                                          | Rename in place                                                   |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | ![A blue bar above an idea shows the new place.](docs/images/drop-before.png) | ![A frame shows the new parent of the branch.](docs/images/drop-child.png) | ![A text field lies over the idea.](docs/images/title-editor.png) |
+
+| Read notes by pointing at the mark                                           | Find in titles and notes                                                | Collapse a branch                                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| ![A small window shows the notes of an idea.](docs/images/notes-preview.png) | ![The search field, and the idea that was found.](docs/images/find.png) | ![A circle tells that 6 ideas are hidden.](docs/images/collapsed.png) |
 
 ### Files
 
@@ -195,8 +198,8 @@ are described there.
 
 | You want to                          | Read                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------- |
-| use the editor                       | [Use](#use) above, then [all controls](docs/editor.md#controls)                 |
-| install the application for others   | [Deployment](docs/deployment.md)                                                |
+| use the application                  | [User guide](docs/user-guide.md)                                                |
+| run it, or install it for others     | [Running and deploying](docs/deployment.md)                                     |
 | put the editor into your application | [Embedding](docs/embedding.md), then [Visual editor](docs/editor.md)            |
 | work with documents in code          | [Document engine](docs/core.md) and [File formats](docs/formats.md)             |
 | understand how it works              | [How it works](docs/how-it-works.md), then [Architecture](docs/architecture.md) |

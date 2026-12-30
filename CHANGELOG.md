@@ -30,7 +30,12 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 ### Installing
 
 - A container image for Docker, `russlank/brain-tornado`, with examples for Docker Compose, Traefik and
-  Kubernetes. See the [deployment guide](docs/deployment.md).
+  Kubernetes. See [Running and deploying](docs/deployment.md), which also has every way to run it on your own
+  computer.
+
+### Documentation
+
+- A [user guide](docs/user-guide.md) with pictures of every part of the application.
 
 ## [0.1.0] - 2026-12-30
 

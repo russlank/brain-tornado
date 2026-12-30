@@ -1,0 +1,206 @@
+import { expect, test, type Page } from '@playwright/test';
+import { boxOf, IMAGES, node } from './helpers.ts';
+
+/** The pictures of docs/user-guide.md. Times in them are fixed, so that only real changes show. */
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime('2027-01-15T10:30:00');
+  await page.goto('/');
+});
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** The part of the page around an element. */
+async function clipAround(page: Page, selector: string, margin: number) {
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`${selector} is not visible.`);
+  const view = page.viewportSize() ?? { width: 0, height: 0 };
+  const x = Math.max(0, box.x - margin);
+  const y = Math.max(0, box.y - margin);
+  const width = Math.min(view.width, box.x + box.width + margin) - x;
+  const height = Math.min(view.height, box.y + box.height + margin) - y;
+  return { x, y, width, height };
+}
+
+/** Puts a number beside each area of the window, as the list below the picture has them. */
+async function addNumbers(page: Page, places: readonly (readonly [x: number, y: number])[]) {
+  await page.evaluate((all) => {
+    for (const [index, [x, y]] of all.entries()) {
+      const badge = document.createElement('div');
+      badge.textContent = String(index + 1);
+      badge.style.cssText = `position: fixed; left: ${x - 13}px; top: ${y - 13}px; width: 26px;
+        height: 26px; border-radius: 50%; background: #c2255c; color: #fff; z-index: 9;
+        font: 600 15px/26px system-ui, sans-serif; text-align: center;`;
+      document.body.append(badge);
+    }
+  }, places);
+}
+
+/** Writes the name of every button of a bar beside it. The names are those of the real buttons. */
+async function addNames(page: Page, bar: string, side: 'above' | 'below') {
+  await page.evaluate(
+    ([selector, where]) => {
+      document.querySelector('#workspace')?.setAttribute('style', 'visibility: hidden');
+      for (const element of document.querySelectorAll(`${selector} button`)) {
+        const { left, width, top, bottom } = element.getBoundingClientRect();
+        const name = document.createElement('div');
+        name.textContent = element.getAttribute('aria-label');
+        const middle = left + width / 2;
+        // Below, a name starts at its button. Above, it ends there, because the bar is at the right.
+        const place =
+          where === 'below'
+            ? `left: ${middle - 8}px; top: ${bottom + 8}px; transform-origin: 8px 10px;`
+            : `right: ${innerWidth - middle - 8}px; top: ${top - 30}px;
+               transform-origin: calc(100% - 8px) 10px;`;
+        name.style.cssText = `position: fixed; ${place} transform: rotate(50deg); z-index: 9;
+          white-space: nowrap; font: 13px/20px system-ui, sans-serif;`;
+        document.body.append(name);
+      }
+    },
+    [bar, side] as const,
+  );
+}
+
+test('window', async ({ page }) => {
+  await node(page, 'Herbs').click();
+  await addNumbers(page, [
+    [735, 20],
+    [40, 75],
+    [942, 20],
+    [262, 624],
+    [775, 624],
+  ]);
+  await page.screenshot({ path: `${IMAGES}/window.png` });
+});
+
+test('names of the buttons', async ({ page }) => {
+  await addNames(page, '#toolbar', 'below');
+  const top = { x: 0, y: 0, width: 1100, height: 125 };
+  await page.screenshot({ path: `${IMAGES}/toolbar.png`, clip: top });
+  await page.reload();
+  await addNames(page, '#view-bar', 'above');
+  const bottom = { x: 640, y: 505, width: 460, height: 135 };
+  await page.screenshot({ path: `${IMAGES}/view-bar.png`, clip: bottom });
+});
+
+test('first tree', async ({ page }) => {
+  const screenshotOfTree = async (name: string) => {
+    const { x, y } = await boxOf(page, 'Summer party');
+    const clip = { x: x - 20, y: y - 45, width: 480, height: 130 };
+    await page.screenshot({ path: `${IMAGES}/${name}.png`, clip });
+  };
+  await button(page, 'New').click();
+  await page.keyboard.press('F2');
+  await page.keyboard.type('Summer party');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Food');
+  await screenshotOfTree('first-idea');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Music');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Ask who brings what');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('treeitem')).toHaveCount(4);
+  await page.keyboard.press('0');
+  await screenshotOfTree('first-tree');
+});
+
+test('several selected ideas', async ({ page }) => {
+  await node(page, 'Tomatoes').click();
+  await node(page, 'Pumpkins').click({ modifiers: ['Control'] });
+  await node(page, 'Herbs').click({ modifiers: ['Control'] });
+  const { x, y } = await boxOf(page, 'What to grow');
+  const clip = { x: x - 20, y: y - 100, width: 400, height: 190 };
+  await page.screenshot({ path: `${IMAGES}/selection.png`, clip });
+});
+
+test('notes', async ({ page }) => {
+  await node(page, 'Vegetables').click();
+  await page.keyboard.press('Shift+F2');
+  await page.keyboard.type(
+    'Start with what is easy to grow.\n\n- Tomatoes need the sunny side\n- Pumpkins need room',
+  );
+  await page.screenshot({ path: `${IMAGES}/notes.png` });
+  await button(page, 'Close notes').click();
+  await node(page, 'Vegetables').locator('.bt-notes').hover();
+  await expect(page.locator('.bt-notes-preview')).toBeVisible();
+  const { x, y } = await boxOf(page, 'Vegetables');
+  const clip = { x: x - 130, y: y - 60, width: 460, height: 190 };
+  await page.screenshot({ path: `${IMAGES}/notes-preview.png`, clip });
+});
+
+test('find', async ({ page }) => {
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('plan');
+  await page.keyboard.press('Enter');
+  const clip = { x: 500, y: 0, width: 600, height: 310 };
+  await page.screenshot({ path: `${IMAGES}/find.png`, clip });
+});
+
+test('map', async ({ page }) => {
+  await node(page, 'Vegetables').click();
+  for (let step = 0; step < 4; step += 1) await page.keyboard.press('+');
+  await expect(page.locator('.bt-map')).toBeVisible();
+  await page.screenshot({ path: `${IMAGES}/map.png` });
+});
+
+test('export menu', async ({ page }) => {
+  await page.keyboard.press('Control+e');
+  const clip = { x: 0, y: 0, width: 460, height: 190 };
+  await page.screenshot({ path: `${IMAGES}/export-menu.png`, clip });
+});
+
+test('messages and details of an opened file', async ({ page }) => {
+  const open = async (file: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await button(page, 'Open').click();
+    await (await chooser).setFiles(`examples/documents/${file}`);
+  };
+  await open('weekend-trip.md');
+  await expect(page.locator('#status')).toContainText('was opened with changes');
+  await page.screenshot({
+    path: `${IMAGES}/import-message.png`,
+    clip: await clipAround(page, '#message', 16),
+  });
+
+  await open('product-launch.json');
+  await expect(node(page, 'Goals')).toBeVisible();
+  await node(page, 'Goals').click();
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.waitForTimeout(1_500); // until the recovery copy is stored
+  await page.keyboard.press('Alt+i');
+  await page.screenshot({
+    path: `${IMAGES}/details.png`,
+    clip: await clipAround(page, '#details', 40),
+  });
+});
+
+test('questions about unsaved work', async ({ page, context }) => {
+  await node(page, 'Herbs').click();
+  await button(page, 'Add child').click();
+  await page.keyboard.type('Mint');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => localStorage.length)).toBeGreaterThan(0);
+  await button(page, 'New').click();
+  await page.screenshot({
+    path: `${IMAGES}/unsaved.png`,
+    clip: await clipAround(page, '#unsaved', 24),
+  });
+  await page.close();
+
+  const next = await context.newPage();
+  await next.goto('/');
+  await expect(next.locator('#recovery')).toBeVisible();
+  await next.screenshot({
+    path: `${IMAGES}/recovery.png`,
+    clip: await clipAround(next, '#recovery', 24),
+  });
+});
+
+test('help', async ({ page }) => {
+  await page.keyboard.press('F1');
+  await page.screenshot({ path: `${IMAGES}/help.png` });
+});
