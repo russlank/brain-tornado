@@ -155,15 +155,18 @@ test('edits notes of the active idea, one undo step each', async ({ page }) => {
   await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
 });
 
-test('shows why an edit was refused', async ({ page }) => {
-  await button(page, 'Rename').click();
-  await titleField(page).fill('x'.repeat(10_001));
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).not.toBeEmpty();
-  await titleField(page).fill('Garden');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toBeEmpty();
-});
+for (const action of ['Rename', 'Add child']) {
+  test(`shows why an edit was refused: ${action}`, async ({ page }) => {
+    await button(page, action).click();
+    await titleField(page).fill('x'.repeat(10_001));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).not.toBeEmpty();
+    await titleField(page).fill('Garden');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toBeEmpty();
+    await expect(node(page, 'Garden')).toBeVisible();
+  });
+}
 
 test('fits a small screen', async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 700 });

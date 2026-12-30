@@ -48,7 +48,7 @@ export class NodeElement {
     this.#updateClasses();
     setAttributes(this.group, {
       transform: `translate(${box.x} ${box.y})`,
-      'aria-label': title,
+      'aria-label': title.trim() || 'Untitled',
       'aria-level': appearance.level,
       'aria-posinset': appearance.position,
       'aria-setsize': appearance.siblingCount,

@@ -40,6 +40,16 @@
         <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" id="fit">Fit</button>
       </div>
+      <div role="search">
+        <input
+          type="search"
+          id="search"
+          aria-label="Find ideas"
+          placeholder="Find ideas"
+          title="Enter: next match, Shift+Enter: previous match"
+        />
+        <span id="search-result" aria-live="polite"></span>
+      </div>
     </header>
     <main>
       <div id="workspace"></div>
@@ -59,6 +69,14 @@
         <button value="save" autofocus>Save</button>
         <button value="discard">Discard changes</button>
         <button value="cancel">Cancel</button>
+      </form>
+    </dialog>
+    <dialog id="recovery" aria-labelledby="recovery-question">
+      <form method="dialog">
+        <p id="recovery-question"></p>
+        <button value="restore" autofocus>Restore</button>
+        <button value="discard">Discard</button>
+        <button value="cancel">Ask again later</button>
       </form>
     </dialog>
   </body>

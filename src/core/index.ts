@@ -7,6 +7,7 @@ export type { JsonObject, JsonPrimitive, JsonValue } from './model/json.ts';
 export type { BranchData, DocumentData, IdeaNode, NodeId } from './model/node.ts';
 export type { DocumentSnapshot } from './model/snapshot.ts';
 export { readDocument } from './model/read.ts';
+export { findNodes } from './model/search.ts';
 export { preorder, type Checked } from './model/tree.ts';
 export type { ErrorCode, Failure, Issue, IssueCode, OperationError } from './result.ts';
 export type { DocumentEvent, DocumentListener, EditEvent, LoadEvent } from './session/events.ts';
@@ -17,6 +18,7 @@ export {
   type DocumentSession,
   type ExecuteOptions,
   type ExecuteSuccess,
+  type LoadOptions,
   type LoadSuccess,
   type PendingSave,
   type SessionOptions,

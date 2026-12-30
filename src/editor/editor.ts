@@ -80,7 +80,7 @@ export class Editor {
     const context: ActionContext = {
       session,
       view: this.view,
-      execute: (command, label) => this.#execute(command, label),
+      execute: (command, label, restore) => this.#execute(command, label, restore),
       editTitle: (edit) => this.#editTitle(edit),
     };
     this.#actions = createActions(context);
@@ -125,6 +125,13 @@ export class Editor {
 
   focus(): void {
     this.#diagram.svg.focus({ preventScroll: true });
+  }
+
+  /** Selects an idea and brings it into view. Expands the branches around it if necessary. */
+  show(id: NodeId): void {
+    if (!this.#titleEditor.commit()) return;
+    this.view.select(id);
+    this.#requestReveal();
   }
 
   /** Shows the whole diagram. */
@@ -227,12 +234,13 @@ export class Editor {
     document.fonts.addEventListener('loading', measureWhenLoaded, { signal });
   }
 
-  #execute(command: DocumentCommand, label: string) {
+  #execute(command: DocumentCommand, label: string, restore?: () => void) {
     const result = this.session.execute(command, { label });
     if (result.ok) {
       this.#requestReveal();
       return result;
     }
+    restore?.();
     this.#options.onRejected?.(result.error);
     return undefined;
   }

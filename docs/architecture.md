@@ -23,7 +23,7 @@ This document describes the structure and the decisions behind it.
 | Interaction  | `src/interaction/`  | Pointer and keyboard input translated into actions                      | Complete                               |
 | Editor       | `src/editor/`       | Connects the parts; the embedding API                                   | Complete, see [editor.md](editor.md)   |
 | Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Complete, see [formats.md](formats.md) |
-| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Complete                               |
+| Application  | `src/app/`          | Shell, menus, dialogs, search field, files, recovery                    | Complete                               |
 
 ```mermaid
 flowchart TD
@@ -220,6 +220,18 @@ The live diagram and the SVG export share the layout, line breaks and colors in 
 instead of copying the live ones and removing controls, because a forgotten removal would go
 unnoticed. It uses plain attributes and fixed light colors, which more programs understand than CSS
 variables. Each line states its measured width, so that text stays in its box when the font is missing.
+
+### Recovery is not saving
+
+While a document has unsaved changes, the application keeps a copy in the local storage of the browser
+and offers it when the page is opened again. The copy is removed when the document is saved or given
+up, and restored work still counts as unsaved. A file therefore remains the only thing that the user
+has to look after.
+
+Every page has its own entry and holds a [Web Lock](https://www.w3.org/TR/web-locks/) with its name.
+The browser releases the lock however the page ends, so an entry without a lock was left behind. A
+time stamp that open pages renew would need a guess when a page counts as gone. Without locks, which
+browsers offer only on secure pages (HTTPS or localhost), there is no recovery.
 
 ### Files are downloads
 

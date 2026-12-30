@@ -286,6 +286,17 @@ describe('saved state', () => {
     expect(session.hasUnsavedChanges).toBe(false);
   });
 
+  test('loaded content can count as unsaved until it is saved', () => {
+    const session = open();
+    session.load(sample(), { unsaved: true });
+    expect(session.hasUnsavedChanges).toBe(true);
+    session.execute(rename('A'));
+    session.undo();
+    expect(session.hasUnsavedChanges).toBe(true);
+    session.prepareSave().confirm();
+    expect(session.hasUnsavedChanges).toBe(false);
+  });
+
   test('a save that ends after another document was loaded is ignored', () => {
     const session = open();
     session.execute(rename('A'));

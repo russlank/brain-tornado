@@ -26,6 +26,11 @@ export interface ChangeOptions {
   readonly origin?: string;
 }
 
+export interface LoadOptions extends ChangeOptions {
+  /** The data was never saved, for example because it was recovered after a crash. */
+  readonly unsaved?: boolean;
+}
+
 export interface ExecuteOptions extends ChangeOptions {
   /** Describes the edit, for example for an undo menu. */
   readonly label?: string;
@@ -84,7 +89,8 @@ export class DocumentSession {
   // Each content that an edit or load produces gets a number; undo and redo return to old numbers.
   #lastState = 0;
   #state = 0;
-  #savedState = 0;
+  /** Undefined when no content that this session has had is saved. */
+  #savedState: number | undefined = 0;
   #loadCount = 0;
 
   /** Use `createSession`. */
@@ -185,13 +191,14 @@ export class DocumentSession {
   }
 
   /** Replaces the document and starts a new history. Invalid data changes nothing. */
-  load(data: DocumentData, { origin }: ChangeOptions = {}): LoadSuccess | Failure {
+  load(data: DocumentData, { origin, unsaved = false }: LoadOptions = {}): LoadSuccess | Failure {
     const { value: document, issues } = readDocument(data, this.#limits);
     if (issues) return invalidDocument(issues);
     this.#history.clear();
     this.#loadCount += 1;
-    this.#savedState = ++this.#lastState;
-    this.#commit(document, this.#savedState, { type: 'load', origin });
+    const state = ++this.#lastState;
+    this.#savedState = unsaved ? undefined : state;
+    this.#commit(document, state, { type: 'load', origin });
     return { ok: true, revision: this.#revision };
   }
 

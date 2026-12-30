@@ -94,6 +94,29 @@ button:not([aria-disabled='true']):hover {
   background: light-dark(#edf1f7, #2a3342);
 }
 
+[role='search'] {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#search {
+  width: 9rem;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  color: inherit;
+  background: light-dark(#f8fafc, #171c25);
+  border: 1px solid light-dark(#b9c2d0, #465265);
+  border-radius: 0.4rem;
+}
+
+/* The space is reserved, so that the page does not move while the user types. */
+#search-result {
+  min-width: 5rem;
+  font-size: 0.8rem;
+}
+
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 17rem;

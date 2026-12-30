@@ -31,6 +31,7 @@ record of the hierarchy; parents are derived from it.
 
 `session.document` is an immutable snapshot with queries such as `get`, `parentOf`, `childrenOf`,
 `ancestorsOf` and `descendantsOf`. A change creates a new snapshot, so an old one stays valid.
+`findNodes(document, text)` finds ideas by title and notes, without regard to case and accents.
 `toData()` returns plain data for saving, always in the same order for the same content.
 
 Data from outside is checked and copied before use. Every rule of the tree is verified, and unknown
@@ -70,7 +71,8 @@ steps that could be redone; a rejected or ineffective command does not. The hist
 last 500 edits, and fewer when they changed more than 200,000 nodes in total. The latest edit can
 always be undone.
 
-Loading a document starts a new history. Saving is not an edit.
+Loading a document starts a new history. With `load(data, { unsaved: true })` it counts as unsaved,
+for example after a crash. Saving is not an edit.
 
 ## Events
 

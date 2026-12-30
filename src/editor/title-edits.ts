@@ -52,11 +52,11 @@ export function newIdeaEdit(context: ActionContext, command: AddCommand): TitleE
       }
       if (!isLastEdit()) return rename.commit(title);
       session.undo();
-      const result = execute({ ...command, node: { ...command.node, id: nodeId, title } }, label);
-      if (!result) {
+      const titled = { ...command, node: { ...command.node, id: nodeId, title } };
+      const result = execute(titled, label, () => {
         session.redo();
         revision = session.revision;
-      }
+      });
       view.select(nodeId);
       return result !== undefined;
     },

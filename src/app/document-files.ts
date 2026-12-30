@@ -8,8 +8,8 @@ import {
   type EncodeResult,
 } from '../formats/index.ts';
 import { chooseFile, downloadText, readText, type FileFormat } from './file-access.ts';
+import type { QuestionDialog } from './question-dialog.ts';
 import { createSampleDocument } from './sample-document.ts';
-import type { UnsavedDialog } from './unsaved-dialog.ts';
 
 const JSON_FILE: FileFormat = { mimeType: 'application/json', extension: '.json' };
 const MARKDOWN_FILE: FileFormat = { mimeType: 'text/markdown', extension: '.md' };
@@ -30,7 +30,7 @@ const MAX_SHOWN_PROBLEMS = 5;
 export class DocumentFiles {
   readonly #editor: Editor;
   readonly #session: DocumentSession;
-  readonly #unsavedDialog: UnsavedDialog;
+  readonly #unsavedDialog: QuestionDialog<'save' | 'discard'>;
   /** Applies text that is being typed. Returns false when that was refused and reported. */
   readonly #commitText: () => boolean;
   readonly #showMessage: (message: string) => void;
@@ -39,13 +39,13 @@ export class DocumentFiles {
 
   constructor(
     editor: Editor,
-    dialog: UnsavedDialog,
+    unsavedDialog: QuestionDialog<'save' | 'discard'>,
     commitText: () => boolean,
     showMessage: (message: string) => void,
   ) {
     this.#editor = editor;
     this.#session = editor.session;
-    this.#unsavedDialog = dialog;
+    this.#unsavedDialog = unsavedDialog;
     this.#commitText = commitText;
     this.#showMessage = showMessage;
   }

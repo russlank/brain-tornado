@@ -13,8 +13,15 @@ import { neighborOf, type Direction, type ViewState } from '../view/index.ts';
 export interface ActionContext {
   readonly session: DocumentSession;
   readonly view: ViewState;
-  /** Runs a command and reports a rejection to the user; undefined when it was rejected. */
-  execute(command: DocumentCommand, label: string): ExecuteSuccess | undefined;
+  /**
+   * Runs a command and reports a rejection to the user; undefined when it was rejected. `restore` is
+   * called before the report, which a host may drop at the next change of the document.
+   */
+  execute(
+    command: DocumentCommand,
+    label: string,
+    restore?: () => void,
+  ): ExecuteSuccess | undefined;
   editTitle(edit: TitleEdit): void;
 }
 

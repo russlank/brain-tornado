@@ -40,6 +40,9 @@ editor.describe('undo'); // "Undo (Ctrl+Z)", for a tooltip
 
 The names are in `src/editor/actions.ts`. The application's toolbar works exactly this way.
 
+`editor.show(id)` selects an idea and brings it into view, also when its branch is collapsed. Together
+with `findNodes` from the core it makes a search, as in `src/app/search-box.ts`.
+
 ## SVG export
 
 `editor.exportSvg()` returns `{ text, hiddenCount }`: the content of a file, and the number of ideas
@@ -143,6 +146,8 @@ elsewhere leave the document as it is. A move is one undo step, however many bra
 
 ## Limitations
 
+- Checked against the automatic accessibility rules of WCAG 2.2 (A and AA), but not tried with a screen
+  reader.
 - Pasting plain text from other programs does nothing.
 - The view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
 - On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but the zoom buttons of the
