@@ -1,4 +1,4 @@
-import type { Limits } from '../limits.ts';
+import { DEFAULT_LIMITS, type Limits } from '../limits.ts';
 import type { Issue } from '../result.ts';
 import { copyJsonObject, idProblem, textProblem } from './content.ts';
 import { isRecord } from './json.ts';
@@ -14,7 +14,10 @@ const NODE_FIELDS = ['id', 'title', 'notes', 'metadata', 'children'];
 const MAX_ISSUES = 100;
 
 /** Checks untrusted document data and copies it into a snapshot. */
-export function readDocument(input: unknown, limits: Limits): Checked<DocumentSnapshot> {
+export function readDocument(
+  input: unknown,
+  limits: Limits = DEFAULT_LIMITS,
+): Checked<DocumentSnapshot> {
   if (!isRecord(input)) return notAnObject('document');
   const issues = unknownFields(input, DOCUMENT_FIELDS);
 

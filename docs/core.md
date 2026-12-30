@@ -34,6 +34,7 @@ record of the hierarchy; parents are derived from it.
 
 Data from outside is checked and copied before use. Every rule of the tree is verified, and unknown
 fields are rejected rather than silently dropped. A failure lists up to 100 issues with their nodes.
+`readDocument` does this without opening a session.
 
 ## Commands
 

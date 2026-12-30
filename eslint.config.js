@@ -14,12 +14,13 @@ function coreLayer(files, forbiddenLayers) {
 }
 
 /** A folder of `src` may import only its own files and the index of the parts listed here. */
-function part(name, allowed) {
+function part(name, allowed, packages = []) {
   const own =
-    '\\./|\\.\\./(?!\\.\\./)(?!(?:core|geometry|layout|view|renderer-svg|interaction|editor|app)/)';
-  const others = allowed.length > 0 ? `|\\.\\./(?:${allowed.join('|')})/index\\.ts$` : '';
+    '\\./|\\.\\./(?!\\.\\./)(?!(?:core|formats|geometry|layout|view|renderer-svg|interaction|editor|app)/)';
+  const others = allowed.length > 0 ? `|(?:\\.\\./)+(?:${allowed.join('|')})/index\\.ts$` : '';
+  const external = packages.length > 0 ? `|(?:${packages.join('|')})$` : '';
   const message = `src/${name} may import only its own files and the index of: ${allowed.join(', ') || 'nothing'}.`;
-  const patterns = [{ regex: `^(?!${own}${others})`, message }];
+  const patterns = [{ regex: `^(?!${own}${others}${external})`, message }];
   return {
     files: [`src/${name}/**/*.ts`],
     rules: { 'no-restricted-imports': ['error', { patterns }] },
@@ -37,11 +38,12 @@ export default tseslint.config(
   coreLayer('src/core/**/*.ts', []),
   coreLayer('src/core/commands/**/*.ts', ['session']),
   coreLayer('src/core/model/**/*.ts', ['commands', 'session']),
+  part('formats', ['core'], ['markdown-it']),
   part('geometry', []),
   part('layout', ['core', 'geometry']),
   part('view', ['core', 'geometry']),
   part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
   part('interaction', ['core', 'geometry', 'view']),
   part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
-  part('app', ['core', 'editor']),
+  part('app', ['core', 'editor', 'formats']),
 );
