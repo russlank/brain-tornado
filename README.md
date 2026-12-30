@@ -17,7 +17,53 @@ applications can embed.
 - **Yours.** Nothing leaves your device.
 - **Embeddable.** The editor needs no framework, and the document engine also works without a browser.
 
-BrainTornado is a working name. There is no released version yet.
+## Executive summary
+
+**The idea.** Brainstorming starts with loose thoughts that need an order. A list hides how they relate,
+and a drawing program makes you spend time on boxes and arrows. BrainTornado keeps the thoughts in a
+tree: you type and move ideas, and the program does the drawing. Your content stays yours, in files that
+you can read and on your own device.
+
+**The product.** There are two things in one repository:
+
+- an **application** for the browser, which is a set of static files and needs no server program
+- a **library** that puts the same editor into other applications, or works with documents without
+  showing anything
+
+**The implementation.** Everything is written in TypeScript and drawn as SVG, the picture format of the
+web. There is no UI framework. The application uses one outside package, the Markdown
+parser markdown-it, with the few packages that it needs. The code is divided into small parts with one task each. Tools check which part may use which, so
+the document engine cannot come to depend on the browser or the user interface.
+
+**The inside.** The document is the only source of truth, and the picture is calculated from it:
+
+```mermaid
+flowchart LR
+    Input[Key, pointer, button] -->|action| Command[Command]
+    Command -->|checked and applied| Document[(Document)]
+    Document -->|event| Layout[Layout]
+    Layout -->|only what differs| SVG[SVG]
+    Document <-->|codecs| Files[JSON, Markdown]
+```
+
+1. Every key, click or drag becomes a **command**, such as "move this branch there".
+2. The **engine** checks the command. It is carried out completely or not at all.
+3. The engine remembers what changed. That record is all that **undo** needs, whatever the command was.
+4. The **layout** calculates the place of every idea, and the **renderer** updates only the parts of the
+   picture that differ.
+
+Opening a file or a change from another application leads to the same last step, so neither needs drawing
+code of its own.
+[How it works](docs/how-it-works.md) follows one idea from the data to the picture and back.
+
+**The quality.** Automatic tests cover the engine without a browser and the editor in Chromium, Firefox and
+WebKit. They run on every change that is pushed to the main branch, together with checks of the code, the
+package and this documentation. The reasons for each important choice, and what it costs, are written down
+in [Design decisions](docs/decisions.md).
+
+**The state.** All planned features of the first version work, but no version has been released.
+BrainTornado is a working name. It is made for one person at a time on a desktop computer: there is no
+shared editing, and touch screens are not tested. See [Limitations](#limitations).
 
 ## Start
 
@@ -65,24 +111,6 @@ Saving downloads a file; nothing is saved without being asked. While there are u
 browser keeps a copy on this device and offers it after a crash or a closed page. The copy is
 removed when the document is saved or given up. It is stored unencrypted, so save or discard your work
 before you leave a shared computer.
-
-## How it works
-
-The diagram is calculated from the document. Every input becomes a command that changes the document,
-and the picture follows:
-
-```mermaid
-flowchart LR
-    Input[Key, pointer, button] -->|action| Command[Command]
-    Command -->|checked and applied| Document[(Document)]
-    Document -->|event| Layout[Layout]
-    Layout -->|only what differs| SVG[SVG]
-    Document <-->|codecs| Files[JSON, Markdown]
-```
-
-That is why undo, files and changes from a host application need no drawing code of their own, and why
-the engine can be tested without a browser. [How it works](docs/how-it-works.md) follows one idea all
-the way from the data to the SVG element and back.
 
 ## Embed
 
