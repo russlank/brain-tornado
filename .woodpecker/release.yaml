@@ -1,0 +1,27 @@
+# For a tag such as v0.1.0: builds the files and creates a draft release on GitHub. It is not public
+# until someone publishes the draft there.
+# Needs the secret brain_tornado_release_token: a fine-grained token for only this repository on GitHub, with
+# the permission "Contents: read and write".
+when:
+  - event: tag
+    ref: refs/tags/v*
+
+# Only when all checks in ci.yaml have passed.
+depends_on: [ci]
+
+steps:
+  build:
+    image: node:24.19.0-slim
+    commands:
+      - npm ci
+      - npm run release:build -- "$${CI_COMMIT_TAG}"
+
+  draft:
+    image: node:24.19.0-slim
+    depends_on: [build]
+    environment:
+      GITHUB_REPOSITORY: russlank/brain-tornado
+      GITHUB_TOKEN:
+        from_secret: brain_tornado_release_token
+    commands:
+      - npm run release:draft -- "$${CI_COMMIT_TAG}" "$${CI_COMMIT_SHA}"

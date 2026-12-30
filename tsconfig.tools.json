@@ -8,6 +8,6 @@
     "tsBuildInfoFile": "node_modules/.tmp/tools.tsbuildinfo"
   },
   "exclude": ["tests/browser", "tests/measure", "tests/images"],
-  "include": ["tests", "*.config.ts", "package.json"],
+  "include": ["tests", "scripts", "*.config.ts", "package.json"],
   "references": [{ "path": "./tsconfig.core.json" }, { "path": "./tsconfig.headless.json" }]
 }

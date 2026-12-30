@@ -61,11 +61,17 @@ WebKit. They run on every change that is pushed to the main branch, together wit
 package and this documentation. The reasons for each important choice, and what it costs, are written down
 in [Design decisions](docs/decisions.md).
 
-**The state.** All planned features of the first version work, but no version has been released.
-BrainTornado is a working name. It is made for one person at a time on a desktop computer: there is no
+**The state.** Version 0.1.0 is the first one; the [changelog](CHANGELOG.md) lists what it can do. The API may
+still change, and BrainTornado is a working name. It is made for one person at a time on a desktop computer: there is no
 shared editing, and touch screens are not tested. See [Limitations](#limitations).
 
 ## Start
+
+**Host the finished application.** Download `brain-tornado-app-<version>.tar.gz` from the
+[releases](https://github.com/russlank/brain-tornado/releases), unpack it, and copy the content of the
+folder to any static web host.
+
+**Or run it from the source:**
 
 Node.js 24, or 26 and later, is required.
 

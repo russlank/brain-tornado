@@ -1,0 +1,36 @@
+# Changelog
+
+What changed in each version, for people who use or embed BrainTornado. Versions follow
+[Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
+
+## [0.1.0] - 2026-12-30
+
+The first version.
+
+### The application
+
+- Build a tree of ideas with the keyboard, the pointer or the toolbar, with undo and redo for every edit.
+- Move branches by dragging them, with a preview of the place where they will land.
+- Copy, cut, paste, duplicate, collapse and search. Write notes for each idea.
+- Save and open JSON files. Import and export Markdown. Export the diagram as SVG.
+- Get unsaved work back after a crash.
+- Light and dark colors.
+
+### The library
+
+- `Editor` puts the diagram into any page, without a framework.
+- The document engine and the file formats also work in Node.js.
+
+### Known limitations
+
+- Tested in the desktop versions of Chromium, Firefox and WebKit on Linux. Safari on a Mac, touch screens
+  and screen readers have not been tried.
+- One person at a time: there is no shared editing.
+- The API may still change.
+
+### Installing
+
+- **Application:** unpack `brain-tornado-app-0.1.0.tar.gz` and copy the content of the folder to any static
+  web host. It does not work when `index.html` is opened directly from the disk.
+- **Library:** `npm install ./brain-tornado-0.1.0.tgz`. It is not in the npm registry.
+- `sha256sum --check SHA256SUMS` tells whether the downloads are intact.

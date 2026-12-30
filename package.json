@@ -1,6 +1,6 @@
 {
   "name": "brain-tornado",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Local-first visual brainstorming editor with a reusable, headless TypeScript document engine.",
   "license": "MIT",
@@ -34,6 +34,8 @@
     "test:browser": "scripts/browser-tests.sh",
     "measure": "scripts/browser-tests.sh --config playwright.measure.config.ts",
     "docs:images": "scripts/browser-tests.sh --config playwright.images.config.ts",
+    "release:build": "scripts/build-release.sh",
+    "release:draft": "node scripts/draft-release.ts",
     "check:code": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:library",
     "check": "npm run check:code && npm run test:browser"
   },

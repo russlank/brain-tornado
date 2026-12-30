@@ -5,11 +5,18 @@ API is what [src/index.ts](../src/index.ts) exports; everything else can change 
 
 ## Installing
 
-The package is not published to a registry. Build a file and install that:
+The package is not in the npm registry. Download `brain-tornado-<version>.tgz` from the
+[releases](https://github.com/russlank/brain-tornado/releases) and install the file:
+
+```sh
+npm install ./brain-tornado-0.1.0.tgz
+```
+
+Or build the file yourself:
 
 ```sh
 npm pack                                         # in this repository; builds the library first
-npm install ../brain-tornado/brain-tornado-0.0.0.tgz   # in the other application
+npm install ../brain-tornado/brain-tornado-0.1.0.tgz   # in the other application
 ```
 
 It consists of JavaScript modules with TypeScript types. Applications need a bundler, or an import map

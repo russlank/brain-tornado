@@ -13,6 +13,7 @@ their rules.
 - [Finding a fault](#finding-a-fault)
 - [Documentation and pictures](#documentation-and-pictures)
 - [Continuous integration](#continuous-integration)
+- [Releases](#releases)
 - [Updating dependencies](#updating-dependencies)
 - [Conventions](#conventions)
 - [Troubleshooting](#troubleshooting)
@@ -44,6 +45,7 @@ once. `npm test` still passes, because the unit tests do not rely on this distan
 | `npm run check`         | All checks. Run it before you commit                            |
 | `npm run build`         | The application in `dist/`                                      |
 | `npm run build:library` | The package in `dist-library/`                                  |
+| `npm run release:build` | The files of a [release](#releases) in `release/`               |
 | `npm run measure`       | [Performance](performance.md) measurements                      |
 | `npm run docs:images`   | Take the pictures of the documentation again                    |
 
@@ -365,7 +367,7 @@ drawn from the real layout engine.
 
 ## Continuous integration
 
-Two servers run the same checks, each with its own file:
+Woodpecker runs all checks. GitHub Actions can run the same ones, but is switched off at present:
 
 | Server         | File                                                      | Runs on                                            |
 | -------------- | --------------------------------------------------------- | -------------------------------------------------- |
@@ -380,6 +382,41 @@ flowchart LR
 
 These are the commands that you run locally, so the files stay short. If you add a check, add it to the npm
 command and not to these files. Neither pipeline publishes anything.
+
+## Releases
+
+A tag such as `v0.1.0` starts the checks and then [.woodpecker/release.yaml](../.woodpecker/release.yaml):
+
+```mermaid
+flowchart LR
+    Tag[Tag v0.1.0] --> Checks[All checks]
+    Checks --> Build["release:build<br/>tag = version?<br/>build the files"]
+    Build --> Draft["release:draft<br/>draft on GitHub"]
+    Draft --> Person{A person looks<br/>at the draft}
+    Person -->|publishes it| Public[Public release]
+```
+
+To make a release:
+
+1. Set the version with `npm version 0.2.0 --no-git-tag-version`. Before 1.0.0, raise the second number for
+   new features and changes of the API, and the third for corrections.
+2. Describe the changes in [CHANGELOG.md](../CHANGELOG.md) under a heading like `## [0.2.0] - 2027-01-31`.
+   This section becomes the text of the release.
+3. Run `npm run docs:images`, because the pictures show the version. Then run `npm run check` and commit.
+4. Push the commit to both servers and wait until the checks are green.
+5. Make the tag with `git tag -a v0.2.0 -m "BrainTornado 0.2.0"`, and push it to both servers.
+6. Open the draft on GitHub, try the files, and publish it.
+
+| File                                 | Content                               |
+| ------------------------------------ | ------------------------------------- |
+| `brain-tornado-app-<version>.tar.gz` | The application for a static web host |
+| `brain-tornado-<version>.tgz`        | The library for `npm install`         |
+| `SHA256SUMS`                         | Checksums of both                     |
+
+`npm run release:build` makes the same files in `release/` on your computer. The pipeline needs the
+Woodpecker secret `brain_tornado_release_token`, a fine-grained GitHub token for only this repository with the
+permission "Contents: read and write". It never replaces an existing release. If a run stops halfway,
+delete the draft on GitHub and start the pipeline again.
 
 ## Updating dependencies
 
