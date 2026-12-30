@@ -1,7 +1,7 @@
 import type { DocumentData, IdeaNode, NodeId } from '../../src/core/index.ts';
 import { DEFAULT_LIMITS, type Limits } from '../../src/core/limits.ts';
-import { readDocument } from '../../src/core/read.ts';
-import type { DocumentSnapshot } from '../../src/core/snapshot.ts';
+import { readDocument } from '../../src/core/model/read.ts';
+import type { DocumentSnapshot } from '../../src/core/model/snapshot.ts';
 
 /** Builds document data from child lists; the first key is the root and each title equals its ID. */
 export function tree(children: Record<NodeId, NodeId[]>): DocumentData {
@@ -15,9 +15,9 @@ export function tree(children: Record<NodeId, NodeId[]>): DocumentData {
 }
 
 export function snapshotOf(data: DocumentData, limits: Limits = DEFAULT_LIMITS): DocumentSnapshot {
-  const { snapshot, issues } = readDocument(data, limits);
-  if (!snapshot) throw new Error(JSON.stringify(issues));
-  return snapshot;
+  const { value, issues } = readDocument(data, limits);
+  if (issues) throw new Error(JSON.stringify(issues));
+  return value;
 }
 
 /** The hierarchy as text, for example `root(a(a1 a2) b)`. */

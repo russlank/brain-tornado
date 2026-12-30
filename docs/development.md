@@ -41,6 +41,18 @@ nothing. When `@playwright/test` is updated, update the image version in that fi
 
 ## Conventions
 
+### Design
+
+- Each module has one reason to change. Split a file when it starts to serve two purposes.
+- Extend by adding, not by editing many places. If a new feature needs changes all over the code,
+  improve the boundary first.
+- Depend on the narrowest interface that is enough, and hand in what varies, such as ID generation.
+- Dependencies point towards the core. The boundaries in [architecture.md](architecture.md) are
+  checked by tools; add a check when a new part is added.
+- Prefer the simplest code that is correct. Add an abstraction when a second use needs it.
+
+### Code
+
 - Import source files with their `.ts` extension.
 - Core, layout and format code is tested without a browser. Pointer, keyboard and rendering behavior
   is tested in a real browser, not with simulated handlers.

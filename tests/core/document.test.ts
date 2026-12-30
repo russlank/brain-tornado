@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createDocument, createRandomId, type DocumentData } from '../../src/core/index.ts';
 import { DEFAULT_LIMITS } from '../../src/core/limits.ts';
-import { readDocument } from '../../src/core/read.ts';
+import { readDocument } from '../../src/core/model/read.ts';
 import { outline, sample, snapshotOf, tree } from './helpers.ts';
 
 const issueCodes = (input: unknown, limits = DEFAULT_LIMITS) =>

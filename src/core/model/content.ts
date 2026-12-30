@@ -1,5 +1,5 @@
 import { FORBIDDEN_KEY, isRecord, type JsonObject, type JsonValue } from './json.ts';
-import type { Limits } from './limits.ts';
+import type { Limits } from '../limits.ts';
 
 export interface ContentProblem {
   readonly code: 'invalid-content' | 'limit-exceeded';

@@ -1,4 +1,4 @@
-import type { DocumentData } from './model.ts';
+import type { DocumentData } from './node.ts';
 
 export type IdGenerator = () => string;
 

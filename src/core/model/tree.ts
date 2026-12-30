@@ -1,0 +1,108 @@
+import type { Issue, IssueCode } from '../result.ts';
+import type { IdeaNode, NodeId } from './node.ts';
+
+export interface NodeLookup {
+  get(id: NodeId): IdeaNode | undefined;
+}
+
+export interface ParentLookup {
+  /** The parent's ID; undefined for the root and for unknown IDs. */
+  parentOf(id: NodeId): NodeId | undefined;
+}
+
+/** A checked tree. Parents are derived from the child lists. */
+export interface Tree {
+  readonly rootId: NodeId;
+  readonly nodes: ReadonlyMap<NodeId, IdeaNode>;
+  readonly parents: ReadonlyMap<NodeId, NodeId>;
+}
+
+/** A value read from input, or the reasons why it could not be read. */
+export type Checked<T> =
+  | { readonly value: T; readonly issues?: never }
+  | { readonly value?: never; readonly issues: readonly Issue[] };
+
+/** IDs of a branch, starting with its root, each node before its children. */
+export function branchIds(source: NodeLookup, id: NodeId): NodeId[] {
+  const result: NodeId[] = [];
+  const pending = source.get(id) ? [id] : [];
+  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+    result.push(next);
+    const children = source.get(next)?.children ?? [];
+    for (let i = children.length - 1; i >= 0; i--) pending.push(children[i] as NodeId);
+  }
+  return result;
+}
+
+/** Whether `id` is `branchId` itself or lies below it. */
+export function isInBranch(source: ParentLookup, id: NodeId, branchId: NodeId): boolean {
+  let current: NodeId | undefined = id;
+  while (current !== undefined && current !== branchId) current = source.parentOf(current);
+  return current !== undefined;
+}
+
+/**
+ * Checks that the nodes form one ordered tree below the root. All steps are iterative, so depth and
+ * cycles are harmless. The caller must not change `nodes` afterwards.
+ */
+export function checkTree(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>): Checked<Tree> {
+  if (!nodes.has(rootId)) {
+    return { issues: [issue('missing-node', 'The root node does not exist.', rootId)] };
+  }
+  const { parents, issues } = linkParents(rootId, nodes);
+  issues.push(...findUnreachable(rootId, nodes, parents));
+  return issues.length > 0 ? { issues } : { value: { rootId, nodes, parents } };
+}
+
+function linkParents(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>) {
+  const parents = new Map<NodeId, NodeId>();
+  const issues: Issue[] = [];
+  for (const { id, children } of nodes.values()) {
+    for (const child of children) {
+      const knownParent = parents.get(child);
+      if (!nodes.has(child)) {
+        issues.push(issue('missing-node', 'A child does not exist.', child));
+      } else if (child === rootId) {
+        issues.push(issue('root-has-parent', 'The root is a child.', child));
+      } else if (knownParent === undefined) {
+        parents.set(child, id);
+      } else if (knownParent === id) {
+        issues.push(issue('duplicate-child', 'A child is listed twice by its parent.', child));
+      } else {
+        issues.push(issue('multiple-parents', 'A node has two parents.', child));
+      }
+    }
+  }
+  return { parents, issues };
+}
+
+function* findUnreachable(
+  rootId: NodeId,
+  nodes: ReadonlyMap<NodeId, IdeaNode>,
+  parents: ReadonlyMap<NodeId, NodeId>,
+): Generator<Issue> {
+  const reached = new Set<NodeId>();
+  const reach = (start: NodeId) => {
+    const pending = [start];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      if (reached.has(next)) continue;
+      reached.add(next);
+      for (const child of nodes.get(next)?.children ?? []) pending.push(child);
+    }
+  };
+
+  reach(rootId);
+  for (const id of nodes.keys()) {
+    if (id === rootId || parents.has(id)) continue;
+    yield issue('orphan-node', 'A node has no parent.', id);
+    reach(id);
+  }
+  // What neither the root nor an orphan leads to is in or below a cycle.
+  for (const id of nodes.keys()) {
+    if (!reached.has(id)) yield issue('cycle', 'A node is in or below a cycle.', id);
+  }
+}
+
+function issue(code: IssueCode, message: string, nodeId: NodeId): Issue {
+  return { code, message, nodeId };
+}

@@ -1,11 +1,24 @@
-export type { DocumentCommand, NewNode, NodeUpdate, SingleCommand } from './commands.ts';
-export type { NodeChange } from './draft.ts';
-export { createDocument, createRandomId, type IdGenerator } from './ids.ts';
-export type { JsonObject, JsonPrimitive, JsonValue } from './json.ts';
+// The public API of the core. Code outside `src/core` imports only from here.
+export type { NodeChange } from './commands/changes.ts';
+export type { DocumentCommand, NewNode, NodeUpdate, SingleCommand } from './commands/types.ts';
 export { DEFAULT_LIMITS, type Limits } from './limits.ts';
-export type { BranchData, DocumentData, IdeaNode, NodeId } from './model.ts';
+export { createDocument, createRandomId, type IdGenerator } from './model/ids.ts';
+export type { JsonObject, JsonPrimitive, JsonValue } from './model/json.ts';
+export type { BranchData, DocumentData, IdeaNode, NodeId } from './model/node.ts';
+export type { DocumentSnapshot } from './model/snapshot.ts';
 export type { ErrorCode, Failure, Issue, IssueCode, OperationError } from './result.ts';
-export type { DocumentSnapshot } from './snapshot.ts';
+export type { DocumentEvent, DocumentListener, EditEvent, LoadEvent } from './session/events.ts';
+export {
+  createSession,
+  type ChangeOptions,
+  type DocumentSession,
+  type ExecuteOptions,
+  type ExecuteSuccess,
+  type LoadSuccess,
+  type PendingSave,
+  type SessionOptions,
+  type SessionResult,
+} from './session/session.ts';
 
 /** Version of the native JSON document schema. */
 export const SCHEMA_VERSION = 1;

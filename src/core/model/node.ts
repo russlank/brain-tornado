@@ -1,4 +1,4 @@
-import type { JsonObject } from './json.ts';
+import { jsonEqual, type JsonObject } from './json.ts';
 
 export type NodeId = string;
 
@@ -24,4 +24,22 @@ export interface DocumentData extends BranchData {
   readonly documentId: string;
   /** Saved appearance settings. The core keeps them but does not interpret them. */
   readonly presentation?: JsonObject;
+}
+
+/** Freezes a node whose values are already checked. */
+export function createNode(node: IdeaNode): IdeaNode {
+  return Object.freeze({ ...node, children: Object.freeze([...node.children]) });
+}
+
+export function sameNode(a: IdeaNode | undefined, b: IdeaNode | undefined): boolean {
+  if (a === b) return true;
+  return (
+    a !== undefined &&
+    b !== undefined &&
+    a.title === b.title &&
+    a.notes === b.notes &&
+    jsonEqual(a.metadata, b.metadata) &&
+    a.children.length === b.children.length &&
+    a.children.every((child, index) => child === b.children[index])
+  );
 }

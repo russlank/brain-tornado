@@ -1,7 +1,7 @@
 # Architecture
 
-This document describes the intended structure and the decisions made so far. Only the build
-skeleton exists today; each part below is marked with its state.
+This document describes the intended structure and the decisions made so far. The document engine
+exists; each part below is marked with its state.
 
 ## Principles
 
@@ -14,16 +14,16 @@ skeleton exists today; each part below is marked with its state.
 
 ## Parts
 
-| Part         | Folder              | Responsibility                                                          | State               |
-| ------------ | ------------------- | ----------------------------------------------------------------------- | ------------------- |
-| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Schema version only |
-| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; no DOM                | Planned             |
-| View state   | `src/view/`         | Selection, focus, collapsed branches and camera, for each view          | Planned             |
-| SVG renderer | `src/renderer-svg/` | Scene, text measurement, geometry cache                                 | Planned             |
-| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into commands and view changes    | Planned             |
-| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Planned             |
-| Editor       | `src/editor/`       | Connects the parts; the public embedding API                            | Planned             |
-| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Placeholder page    |
+| Part         | Folder              | Responsibility                                                          | State                            |
+| ------------ | ------------------- | ----------------------------------------------------------------------- | -------------------------------- |
+| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md) |
+| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; no DOM                | Planned                          |
+| View state   | `src/view/`         | Selection, focus, collapsed branches and camera, for each view          | Planned                          |
+| SVG renderer | `src/renderer-svg/` | Scene, text measurement, geometry cache                                 | Planned                          |
+| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into commands and view changes    | Planned                          |
+| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Planned                          |
+| Editor       | `src/editor/`       | Connects the parts; the public embedding API                            | Planned                          |
+| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Placeholder page                 |
 
 ```mermaid
 flowchart TD
@@ -43,6 +43,20 @@ flowchart TD
 ```
 
 An arrow means "may depend on". Nothing points out of the core.
+
+### Inside the core
+
+The core has three layers, and each may import only from those after it:
+
+1. `session/`: the open document over time. `DocumentSession` coordinates `History` (undo and redo)
+   and `Publisher` (event delivery).
+2. `commands/`: one edit. `run-command.ts` runs it, `handlers.ts` has one handler for each command,
+   `checks.ts` the shared preconditions, and `Draft` collects changes until they are committed.
+3. `model/`: the document itself, its rules, and reading it from untrusted data.
+
+A new command needs its type in `commands/types.ts` and its handler in `handlers.ts`; the compiler
+reports a missing handler. History, events and session need no change, because they work with
+changed nodes and not with commands.
 
 ## State ownership
 
@@ -65,7 +79,8 @@ matters most is checked by tools, not only by convention:
 
 - `tsconfig.core.json` compiles `src/core` without the DOM library and rejects imports from other
   source folders.
-- ESLint rejects package imports in `src/core`.
+- ESLint rejects package imports in `src/core`, imports from a lower to a higher core layer, and
+  imports from outside that bypass `src/core/index.ts`.
 
 Splitting the core into its own package later is then mostly a matter of moving files.
 
@@ -81,3 +96,27 @@ later.
 ### Relative asset URLs
 
 The build uses relative URLs so that one build works at a domain root and in a subfolder.
+
+### Immutable nodes in a table
+
+Nodes are stored by ID, and each lists its children. Looking up and changing a node is simple, moving
+a branch changes only the parents involved, and deep trees need no recursion. A nested tree would
+match the picture more directly but makes every lookup and move a search.
+
+Nodes are frozen, and an edit replaces the affected ones. Views can keep a snapshot without copying
+it, and nobody can change the document except through commands. The cost is that every edit copies
+the node table and checks the whole tree. That took about 0.2 ms for 1,000 nodes and 11 to 14 ms for
+50,000 (Node.js 26 on the development machine), so a more complex structure is not justified.
+
+### Undo by recorded changes
+
+A command produces a list of nodes before and after the edit. Applying the list restores the result,
+applying it reversed undoes it, and events carry the same list. One mechanism therefore serves all
+commands, and no command needs its own undo code. Redo repeats the recorded result and not the
+command, so generated IDs stay the same. Unchanged nodes are shared, which keeps the history small.
+
+### Events from listeners are queued
+
+A command run inside a listener is applied at once, but its event waits. Rejecting such commands
+would lose input, for example text that is committed because the view removes the text field.
+Delivering the event immediately would show later listeners the changes in the wrong order.

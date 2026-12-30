@@ -1,4 +1,4 @@
-import type { NodeId } from './model.ts';
+import type { NodeId } from './model/node.ts';
 
 export type IssueCode =
   | 'invalid-structure'

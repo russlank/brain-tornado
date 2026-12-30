@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { runCommand } from '../../src/core/commands.ts';
+import { runCommand } from '../../src/core/commands/run-command.ts';
 import type { DocumentCommand, ErrorCode, SingleCommand } from '../../src/core/index.ts';
 import { DEFAULT_LIMITS, type Limits } from '../../src/core/limits.ts';
 import { counterIds, outline, sample, snapshotOf, tree } from './helpers.ts';
@@ -187,6 +187,7 @@ describe('rejections', () => {
     ['invalid-content', { type: 'add-child', parentId: 'a', node: {} }],
     ['invalid-content', { type: 'update-node', nodeId: 'a', changes: { title: null } }],
     ['invalid-content', { type: 'update-node', nodeId: 'a', changes: { metadata: [] } }],
+    ['invalid-content', { type: 'update-node', nodeId: 'a', changes: { metadata: 0 } }],
     ['invalid-document', { type: 'insert-branch', parentId: 'a', branch: tree({ a: ['a'] }) }],
     ['invalid-command', { type: 'update-node', nodeId: 'a', changes: { children: [] } }],
     ['invalid-command', { type: 'update-node', nodeId: 'a' }],
@@ -232,6 +233,15 @@ describe('rejections', () => {
     );
     expect(result).toMatchObject({ ok: true, created: ['fresh'] });
   });
+});
+
+test('a copied branch never gets the same new ID twice', () => {
+  const ids = ['x', 'x', 'y'];
+  const { result } = run(
+    { type: 'duplicate-branch', nodeId: 'b' },
+    { createId: () => ids.shift() as string },
+  );
+  expect(result.ok && outline(result.document)).toBe('root(a(a1 a2 a3) b(b1) x(y) c)');
 });
 
 describe('batches', () => {
