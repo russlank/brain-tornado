@@ -1,0 +1,22 @@
+# BrainTornado on this machine: http://localhost:8080
+#
+#   docker compose up -d
+#
+# Settings come from a file .env in this folder; .env.example explains them. The application keeps
+# everything in the browser, so there are no volumes and nothing to back up.
+name: ${COMPOSE_PROJECT_NAME:-brain-tornado}
+
+services:
+  app:
+    image: ${BRAIN_TORNADO_IMAGE:-docker.io/russlank/brain-tornado}:${BRAIN_TORNADO_VERSION:-0.2.0}
+    restart: unless-stopped
+    ports:
+      - ${BRAIN_TORNADO_BIND:-127.0.0.1}:${BRAIN_TORNADO_PORT:-8080}:8080
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: '3' }

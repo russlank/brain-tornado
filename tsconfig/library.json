@@ -1,6 +1,6 @@
 {
   // Builds the package for other applications: JavaScript modules with their types.
-  "extends": "./tsconfig.base.json",
+  "extends": "./base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "composite": false,
@@ -8,8 +8,8 @@
     "emitDeclarationOnly": false,
     "declaration": true,
     "rewriteRelativeImportExtensions": true,
-    "rootDir": "src",
-    "outDir": "dist-library"
+    "rootDir": "../src",
+    "outDir": "../dist/library"
   },
-  "files": ["src/index.ts"]
+  "files": ["../src/index.ts"]
 }

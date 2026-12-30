@@ -1,0 +1,16 @@
+# The server answers on its port and never calls anybody. Works only when the network plugin of the
+# cluster supports network policies, as k3s does.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: brain-tornado
+  labels:
+    app.kubernetes.io/name: brain-tornado
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: brain-tornado
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - port: http

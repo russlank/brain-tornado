@@ -1,0 +1,42 @@
+**Think in branches.** BrainTornado is a visual brainstorming editor that runs entirely in your browser: no
+account, no database, and no content that leaves your device.
+
+![A tree of ideas about a community garden.](https://raw.githubusercontent.com/russlank/brain-tornado/v0.2.0/docs/images/application-light.png)
+
+[Source code](https://github.com/russlank/brain-tornado) ·
+[How to use it](https://github.com/russlank/brain-tornado/blob/v0.2.0/README.md#use) ·
+[Deployment](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/deployment.md) ·
+[Changelog](https://github.com/russlank/brain-tornado/blob/v0.2.0/CHANGELOG.md)
+
+## Start
+
+```sh
+docker run -d --name brain-tornado -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.0
+```
+
+Open <http://localhost:8080>.
+
+The image only delivers the files of the application. Documents are opened and saved as files on the
+device of the user, so there are no volumes, no settings and nothing to back up. For other people, put it
+behind a proxy with HTTPS: the browser offers recovery after a crash only on secure pages. The server asks
+nobody for a password, so protect the address in the proxy if not everybody should open it.
+
+Examples for Docker Compose, Traefik and Kubernetes are in the
+[deployment guide](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/deployment.md).
+
+## The image
+
+- nginx on Alpine Linux, on port 8080. It runs without root rights and works with a read-only file system.
+- `/healthz` answers `ok`.
+- For `linux/amd64` and `linux/arm64`. Both have the same application files; the second one has not been
+  tried on real ARM hardware.
+
+| Tag             | Meaning                                         |
+| --------------- | ----------------------------------------------- |
+| `0.2.0`         | This release. Use this form for an installation |
+| Shorter numbers | The newest release that starts with them        |
+| `latest`        | The newest release                              |
+
+## License
+
+[MIT](https://github.com/russlank/brain-tornado/blob/v0.2.0/LICENSE)

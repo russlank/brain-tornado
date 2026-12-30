@@ -1,0 +1,19 @@
+{
+  // Tests of parts that need a browser. Some of them run without one, but still need its types.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "outDir": "../node_modules/.tmp/types/browser-tests",
+    "tsBuildInfoFile": "../node_modules/.tmp/browser-tests.tsbuildinfo"
+  },
+  "include": [
+    "../tests/app",
+    "../tests/browser",
+    "../tests/editor",
+    "../tests/images",
+    "../tests/interaction",
+    "../tests/measure"
+  ],
+  "references": [{ "path": "./core.json" }, { "path": "./browser.json" }]
+}

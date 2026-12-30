@@ -27,6 +27,11 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 - `editor.shortcuts` lists all keys, for a help page.
 - Fixed: in WebKit, a change was sometimes not shown until the next key or pointer movement.
 
+### Installing
+
+- A container image for Docker, `russlank/brain-tornado`, with examples for Docker Compose, Traefik and
+  Kubernetes. See the [deployment guide](docs/deployment.md).
+
 ## [0.1.0] - 2026-12-30
 
 The first version.

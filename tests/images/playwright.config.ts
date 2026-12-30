@@ -1,10 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
-import config from './playwright.config.ts';
+import config from '../browser/playwright.config.ts';
 
 /** Makes the pictures in docs/images from the real application, in one browser. */
 export default defineConfig({
   ...config,
-  testDir: 'tests/images',
+  testDir: '.',
   reporter: 'line',
   projects: [
     {

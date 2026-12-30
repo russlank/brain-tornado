@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: brain-tornado
+  labels:
+    app.kubernetes.io/name: brain-tornado
+spec:
+  selector:
+    app.kubernetes.io/name: brain-tornado
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

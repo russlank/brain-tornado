@@ -1,0 +1,33 @@
+# One installation. Copy this folder, change the places marked with "<-", then:
+#   kubectl kustomize .     shows the result
+#   kubectl apply -k .      installs it
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: brain-tornado
+
+resources:
+  - namespace.yaml
+  - ../../base
+
+images:
+  - name: docker.io/russlank/brain-tornado
+    newTag: 0.2.0 # <- the release; change it to upgrade or to go back
+
+patches:
+  - target: { kind: Ingress, name: brain-tornado }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: ideas.example.com # <- the host name, here and in the next entry
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: ideas.example.com
+      - op: add
+        path: /spec/ingressClassName
+        value: traefik # <- the ingress controller; traefik is the one of k3s
+      - op: add
+        path: /metadata/annotations
+        value:
+          # <- the issuer of cert-manager. Without cert-manager, remove this entry and create the
+          #    secret brain-tornado-tls with your own certificate.
+          cert-manager.io/cluster-issuer: letsencrypt

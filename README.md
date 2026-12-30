@@ -76,9 +76,17 @@ shared editing, and touch screens are not tested. See [Limitations](#limitations
 
 ## Start
 
-**Host the finished application.** Download `brain-tornado-app-<version>.tar.gz` from the
+**With Docker,** from version 0.2.0 on:
+
+```sh
+docker run -d -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.0    # then open http://localhost:8080
+```
+
+[Deployment](docs/deployment.md) has examples for Docker Compose, Traefik and Kubernetes.
+
+**On a web host.** Download `brain-tornado-app-<version>.tar.gz` from the
 [releases](https://github.com/russlank/brain-tornado/releases), unpack it, and copy the content of the
-folder to any static web host.
+folder.
 
 **Or run it from the source:**
 
@@ -89,7 +97,7 @@ npm ci         # install the locked dependencies
 npm run dev    # start the development server and open the address that it prints
 ```
 
-To deliver the application, run `npm run build` and copy `dist/` to any static web host. It works from
+To deliver the application, run `npm run build` and copy `dist/app/` to any static web host. It works from
 any path. `npm run preview` serves the result locally.
 
 ## Use
@@ -188,6 +196,7 @@ are described there.
 | You want to                          | Read                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------- |
 | use the editor                       | [Use](#use) above, then [all controls](docs/editor.md#controls)                 |
+| install the application for others   | [Deployment](docs/deployment.md)                                                |
 | put the editor into your application | [Embedding](docs/embedding.md), then [Visual editor](docs/editor.md)            |
 | work with documents in code          | [Document engine](docs/core.md) and [File formats](docs/formats.md)             |
 | understand how it works              | [How it works](docs/how-it-works.md), then [Architecture](docs/architecture.md) |
@@ -197,5 +206,5 @@ are described there.
 ## License
 
 [MIT](LICENSE). The application contains the Markdown parser markdown-it and the packages that it
-needs. The build writes their licenses to `dist/licenses.md`. Development dependencies are listed in
+needs. The build writes their licenses to `dist/app/licenses.md`. Development dependencies are listed in
 `package.json`.

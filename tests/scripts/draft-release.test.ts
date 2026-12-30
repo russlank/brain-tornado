@@ -30,9 +30,9 @@ beforeEach(async () => {
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   folder = await mkdtemp(join(tmpdir(), 'draft-release-'));
-  await mkdir(join(folder, 'release'));
+  await mkdir(join(folder, 'dist/release'), { recursive: true });
   await writeFile(join(folder, 'CHANGELOG.md'), CHANGELOG);
-  await writeFile(join(folder, 'release/app.tar.gz'), 'content');
+  await writeFile(join(folder, 'dist/release/app.tar.gz'), 'content');
 });
 
 afterEach(async () => {

@@ -1,10 +1,10 @@
-// Creates a draft release on GitHub with the files in release/ and the notes from CHANGELOG.md. Only
+// Creates a draft release on GitHub with the files in dist/release/ and the notes from CHANGELOG.md. Only
 // people with write access see a draft; one of them has to publish it.
 // Usage: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name node scripts/draft-release.ts <tag> <commit>
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const FILES = 'release';
+const FILES = 'dist/release';
 
 interface Release {
   readonly tag_name: string;

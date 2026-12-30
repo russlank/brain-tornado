@@ -43,9 +43,10 @@ once. `npm test` still passes, because the unit tests do not rely on this distan
 | `npm run test:library`  | Pack the library and use it in a separate project               |
 | `npm run check:code`    | All checks without a browser                                    |
 | `npm run check`         | All checks. Run it before you commit                            |
-| `npm run build`         | The application in `dist/`                                      |
-| `npm run build:library` | The package in `dist-library/`                                  |
-| `npm run release:build` | The files of a [release](#releases) in `release/`               |
+| `npm run test:image`    | Build the container image and test the application in it        |
+| `npm run build`         | The application in `dist/app/`                                  |
+| `npm run build:library` | The package in `dist/library/`                                  |
+| `npm run release:build` | The files of a [release](#releases) in `dist/release/`          |
 | `npm run measure`       | [Performance](performance.md) measurements                      |
 | `npm run docs:images`   | Take the pictures of the documentation again                    |
 
@@ -62,7 +63,10 @@ tests/docs/       checks the links and the quoted code of the documentation
 tests/images/     takes the pictures of the documentation
 tests/measure/    performance measurements
 examples/         an application that uses only the public API, and sample documents
-scripts/          helpers of the npm commands
+scripts/          helpers of the npm commands and the pipelines
+deploy/           container image, Docker Compose and Kubernetes examples
+tsconfig/         type settings, one file for each group of parts
+dist/             everything that is built; not in Git
 ```
 
 To get to know the code, read these files in this order. They are the main road through the program:
@@ -275,7 +279,7 @@ Markdown export does.
 
 ### Add a part
 
-Create `src/<part>/index.ts`, add the folder to `tsconfig.headless.json` or `tsconfig.browser.json`, and
+Create `src/<part>/index.ts`, add the folder to `tsconfig/headless.json` or `tsconfig/browser.json`, and
 list in `eslint.config.js` what it may import. Prefer headless: such a part is easier to test and usable
 in Node.js.
 
@@ -351,7 +355,7 @@ session.subscribe((event) => console.log(event.type, event));
 ```
 
 When a browser test fails, Playwright prints the expected and the real value and the line. Its output
-files are in `test-results/`.
+files are in `dist/test-results/`.
 
 ## Documentation and pictures
 
@@ -391,10 +395,34 @@ Woodpecker runs all checks. GitHub Actions can run the same ones, but is switche
 flowchart LR
     Push[Push, pull request, tag] --> Code["code<br/>npm run check:code<br/>Node.js 24"]
     Code --> Browser["browser<br/>npm run test:browser<br/>all three engines"]
+    Push --> Deploy["compose, kubernetes<br/>examples in deploy/"]
 ```
 
 These are the commands that you run locally, so the files stay short. If you add a check, add it to the npm
-command and not to these files. Neither pipeline publishes anything.
+command and not to these files. The checks publish nothing.
+
+Only Woodpecker checks the examples in `deploy/`. To check them yourself, run `scripts/check-compose.sh`, and
+`scripts/check-kubernetes.sh` if you have `kubeconform`.
+
+## Container images
+
+When the checks are green, [.woodpecker/publish.yaml](../.woodpecker/publish.yaml) builds the
+[container image](deployment.md#the-image):
+
+| Pushed                    | Tags of the image             | Where                                |
+| ------------------------- | ----------------------------- | ------------------------------------ |
+| `main`                    | `dev`                         | `registry.digixoil.se/brain-tornado` |
+| `feature/map`, `fix/zoom` | `feature-map`, `fix-zoom`     | the same                             |
+| Tag `v1.2.3`              | `1.2.3`, `1.2`, `1`, `latest` | the same, then copied to Docker Hub  |
+| Tag `v1.2.3-rc.1`         | `1.2.3-rc.1`                  | `registry.digixoil.se/brain-tornado` |
+
+A release is built once and copied, so both places have exactly the same image. The page on Docker Hub is
+[deploy/dockerhub/README.md](../deploy/dockerhub/README.md); do not edit it there, because the next release
+replaces it.
+
+The pipeline needs four Woodpecker secrets: `digixoil_registry_username`, `digixoil_registry_password`,
+`dockerhub_username` and `dockerhub_token`. The last one is an access token of Docker Hub with the scope "Read,
+Write, Delete", which is needed to change the page.
 
 ## Releases
 
@@ -416,9 +444,12 @@ To make a release:
 2. Describe the changes in [CHANGELOG.md](../CHANGELOG.md) under a heading like `## [0.2.0] - 2027-01-31`.
    This section becomes the text of the release.
 3. Run `npm run docs:images`, because the pictures show the version. Then run `npm run check` and commit.
-4. Push the commit to both servers and wait until the checks are green.
-5. Make the tag with `git tag -a v0.2.0 -m "BrainTornado 0.2.0"`, and push it to both servers.
-6. Open the draft on GitHub, try the files, and publish it.
+4. Set the same version in `deploy/`: search for the old number there. `node scripts/check-release.ts v0.2.0`
+   tells whether everything fits together, and the pipeline refuses a tag for which it does not.
+5. Push the commit to both servers and wait until the checks are green.
+6. Make the tag with `git tag -a v0.2.0 -m "BrainTornado 0.2.0"`, and push it to both servers.
+   **This publishes the container image on Docker Hub** when the checks have passed.
+7. Open the draft on GitHub, try the files, and publish it.
 
 | File                                 | Content                               |
 | ------------------------------------ | ------------------------------------- |
@@ -426,7 +457,7 @@ To make a release:
 | `brain-tornado-<version>.tgz`        | The library for `npm install`         |
 | `SHA256SUMS`                         | Checksums of both                     |
 
-`npm run release:build` makes the same files in `release/` on your computer. The pipeline needs the
+`npm run release:build` makes the same files in `dist/release/` on your computer. The pipeline needs the
 Woodpecker secret `brain_tornado_release_token`, a fine-grained GitHub token for only this repository with the
 permission "Contents: read and write". It never replaces an existing release. If a run stops halfway,
 delete the draft on GitHub and start the pipeline again.
@@ -439,8 +470,8 @@ All versions are exact. Update one dependency at a time and run `npm run check`.
   on GitHub it follows by itself.
 - **`markdown-it`** is the only package that is delivered with the application. Read its release notes,
   because it handles untrusted text.
-- **Node.js**: the versions in `package.json` (`engines`), `.woodpecker/ci.yaml` and
-  `.github/workflows/ci.yaml` belong together.
+- **Node.js**: the versions in `package.json` (`engines`), the files in `.woodpecker/`,
+  `.github/workflows/ci.yaml` and `deploy/docker/Dockerfile` belong together.
 - **GitHub actions** are pinned to a commit, with the version in a comment. Change both.
 
 ## Conventions

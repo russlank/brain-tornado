@@ -18,3 +18,29 @@ steps:
       BROWSER_TESTS: local
     commands:
       - npm run test:browser
+
+  # The examples in deploy/.
+  compose:
+    image: docker:29.10.1-cli
+    depends_on: []
+    commands:
+      - sh scripts/check-compose.sh
+
+  kubernetes:
+    image: alpine/k8s:1.35.0
+    depends_on: []
+    commands:
+      - sh scripts/check-kubernetes.sh
+
+  # After a push or for a tag, publish.yaml builds the image.
+  image:
+    image: woodpeckerci/plugin-docker-buildx:6.1.2
+    depends_on: [code]
+    when:
+      - event: [pull_request, manual]
+    settings:
+      dry_run: true
+      repo: registry.digixoil.se/brain-tornado
+      dockerfile: deploy/docker/Dockerfile
+      context: .
+      platforms: linux/amd64

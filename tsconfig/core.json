@@ -1,0 +1,10 @@
+{
+  // The headless core: no DOM library and no files from outside src/core.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "rootDir": "../src/core",
+    "outDir": "../node_modules/.tmp/types/core",
+    "tsBuildInfoFile": "../node_modules/.tmp/core.tsbuildinfo"
+  },
+  "include": ["../src/core"]
+}

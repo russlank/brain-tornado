@@ -1,10 +1,10 @@
 import { defineConfig } from '@playwright/test';
-import config from './playwright.config.ts';
+import config from '../browser/playwright.config.ts';
 
 /** Performance is measured apart from the tests: one browser at a time. */
 export default defineConfig({
   ...config,
-  testDir: 'tests/measure',
+  testDir: '.',
   fullyParallel: false,
   workers: 1,
   reporter: 'line',

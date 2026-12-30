@@ -434,8 +434,8 @@ turns content into HTML.
 
 | Rule                                                                              | Checked by                      |
 | --------------------------------------------------------------------------------- | ------------------------------- |
-| The core has no browser, packages or other parts                                  | `tsconfig.core.json` and ESLint |
-| Layout, view state and formats work without a browser                             | `tsconfig.headless.json`        |
+| The core has no browser, packages or other parts                                  | `tsconfig/core.json` and ESLint |
+| Layout, view state and formats work without a browser                             | `tsconfig/headless.json`        |
 | A part imports only what its row in the rules allows, and only through `index.ts` | `eslint.config.js`              |
 | The package works outside this repository                                         | `scripts/test-library.sh`       |
 | The code quoted in these pages is the real code                                   | `tests/docs/docs.test.ts`       |

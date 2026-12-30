@@ -1,5 +1,7 @@
 {
+  // Shared by all other files in this folder. Each of them checks one part of the project.
   "compilerOptions": {
+    "rootDir": "..",
     "target": "ES2023",
     "lib": ["ES2023"],
     "module": "ESNext",

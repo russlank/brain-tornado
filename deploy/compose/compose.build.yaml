@@ -1,0 +1,6 @@
+# Builds the image from this checkout instead of downloading it. See .env.example.
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile

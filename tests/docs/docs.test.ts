@@ -60,7 +60,9 @@ describe.each(PAGES)('%s', (page) => {
   });
 
   test('names existing files', () => {
-    const names = [...text.matchAll(/`((?:src|tests|scripts|examples)\/[\w./-]+)`/g)];
+    const names = [
+      ...text.matchAll(/`((?:src|tests|scripts|examples|deploy|tsconfig)\/[\w./-]+)`/g),
+    ];
     const missing = names
       .map(([, name = '']) => name)
       .filter((name) => !existsSync(name) && !RECIPE_FILES.includes(name));

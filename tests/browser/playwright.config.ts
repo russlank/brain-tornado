@@ -1,7 +1,11 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
+const root = fileURLToPath(new URL('../..', import.meta.url));
 const host = '127.0.0.1';
-const appUrl = `http://${host}:4173`;
+const previewUrl = `http://${host}:4173`;
+/** Another place to test, for example a container; see scripts/test-image.sh. */
+const appUrl = process.env.APP_URL ?? previewUrl;
 const fixtureUrl = `http://${host}:4174/tests/browser/fixture/index.html`;
 
 const browsers = [
@@ -11,7 +15,8 @@ const browsers = [
 ] as const;
 
 export default defineConfig({
-  testDir: 'tests/browser',
+  testDir: '.',
+  outputDir: `${root}dist/test-results`,
   forbidOnly: Boolean(process.env.CI),
   fullyParallel: true,
   // Every action takes well under a second, so a stuck one should fail soon.
@@ -33,12 +38,14 @@ export default defineConfig({
   webServer: [
     {
       command: `npm run preview -- --host ${host} --port 4173 --strictPort`,
-      url: appUrl,
+      url: previewUrl,
+      cwd: root,
       reuseExistingServer: false,
     },
     {
       command: `npm run dev -- --host ${host} --port 4174 --strictPort`,
       url: fixtureUrl,
+      cwd: root,
       reuseExistingServer: false,
     },
   ],

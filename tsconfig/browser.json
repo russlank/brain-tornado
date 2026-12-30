@@ -1,0 +1,18 @@
+{
+  // Parts that need a browser.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "outDir": "../node_modules/.tmp/types/browser",
+    "tsBuildInfoFile": "../node_modules/.tmp/browser.tsbuildinfo"
+  },
+  "include": [
+    "../src/index.ts",
+    "../src/renderer-svg",
+    "../src/interaction",
+    "../src/editor",
+    "../src/app"
+  ],
+  "references": [{ "path": "./core.json" }, { "path": "./headless.json" }]
+}

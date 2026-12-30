@@ -28,12 +28,12 @@ function part(name, allowed, packages = []) {
 }
 
 export default tseslint.config(
-  { ignores: ['dist', 'dist-library', 'node_modules', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', 'node_modules'] },
   {
     files: ['**/*.{ts,js}'],
     extends: [js.configs.recommended, ...tseslint.configs.strict],
   },
-  // tsconfig.core.json keeps the DOM and other source folders out of the core. These rules keep
+  // tsconfig/core.json keeps the DOM and other source folders out of the core. These rules keep
   // packages out and the layers in order: session -> commands -> model.
   coreLayer('src/core/**/*.ts', []),
   coreLayer('src/core/commands/**/*.ts', ['session']),

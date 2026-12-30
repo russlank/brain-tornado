@@ -7,12 +7,12 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist-library/index.d.ts",
-      "default": "./dist-library/index.js"
+      "types": "./dist/library/index.d.ts",
+      "default": "./dist/library/index.js"
     }
   },
   "files": [
-    "dist-library"
+    "dist/library"
   ],
   "sideEffects": false,
   "engines": {
@@ -21,7 +21,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:library": "rm -rf dist-library && tsc -p tsconfig.library.json",
+    "build:library": "rm -rf dist/library && tsc -p tsconfig/library.json",
     "prepack": "npm run build:library",
     "preview": "vite preview",
     "typecheck": "tsc -b",
@@ -31,9 +31,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:library": "scripts/test-library.sh",
-    "test:browser": "scripts/browser-tests.sh",
-    "measure": "scripts/browser-tests.sh --config playwright.measure.config.ts",
-    "docs:images": "scripts/browser-tests.sh --config playwright.images.config.ts",
+    "test:browser": "scripts/browser-tests.sh browser",
+    "test:image": "scripts/test-image.sh",
+    "measure": "scripts/browser-tests.sh measure",
+    "docs:images": "scripts/browser-tests.sh images",
     "release:build": "scripts/build-release.sh",
     "release:draft": "node scripts/draft-release.ts",
     "check:code": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:library",
@@ -53,5 +54,10 @@
   },
   "dependencies": {
     "markdown-it": "15.2.2"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "trailingComma": "all"
   }
 }

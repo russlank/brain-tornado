@@ -48,6 +48,8 @@ before you change it. If you change a decision, update its entry. New words are 
 - [The application uses no UI framework](#the-application-uses-no-ui-framework)
 - [Common tools with exact versions](#common-tools-with-exact-versions)
 - [Relative addresses in the build](#relative-addresses-in-the-build)
+- [Few files at the top](#few-files-at-the-top)
+- [A container image that only delivers files](#a-container-image-that-only-delivers-files)
 
 ## Data and undo
 
@@ -333,3 +335,25 @@ the same result.
 **Why:** The same build works at the top of a domain and in a subfolder.
 
 **Cost:** None known.
+
+### Few files at the top
+
+**Choice:** The top folder has only what a tool or a reader looks for there. Type settings are in `tsconfig/`,
+the settings of Playwright beside the tests that they run, everything about installing in `deploy/`, and
+everything that is built in `dist/`.
+
+**Why:** The important files were hard to find among nine files for types and three for Playwright. What is
+left has a reason: npm, TypeScript, ESLint and Vite expect their files there, and Vite treats `index.html` as
+the start of the application.
+
+**Cost:** Commands for Playwright need the path of their settings; the npm commands have it.
+
+### A container image that only delivers files
+
+**Choice:** The image is nginx with the built files. It has no settings, and runs without root rights and with a
+read-only file system. A release is built once in the project's registry and copied to Docker Hub.
+
+**Why:** The application needs no server program, so there is nothing to configure and little to attack.
+Copying makes sure that everybody gets the image that was built from the tag.
+
+**Cost:** nginx has to be updated, which means a new release even when the application has not changed.

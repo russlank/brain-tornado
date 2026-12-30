@@ -1,9 +1,7 @@
 node_modules/
+# Everything that is built: the application, the library, the files of a release, test results
 dist/
-dist-library/
-release/
-coverage/
-test-results/
-playwright-report/
+# Settings of one installation, see deploy/
+.env
 *.local
 .DS_Store

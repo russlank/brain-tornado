@@ -1,0 +1,19 @@
+# Puts the application behind a Traefik that already runs on this server, with HTTPS and without a
+# port of its own. See .env.example.
+services:
+  app:
+    ports: !reset []
+    networks: [edge]
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: ${TRAEFIK_NETWORK:-traefik}
+      traefik.http.routers.brain-tornado.rule: Host(`${BRAIN_TORNADO_HOST:?set BRAIN_TORNADO_HOST, for example ideas.example.com}`)
+      traefik.http.routers.brain-tornado.entrypoints: ${TRAEFIK_ENTRYPOINT:-websecure}
+      traefik.http.routers.brain-tornado.tls: 'true'
+      traefik.http.routers.brain-tornado.tls.certresolver: ${TRAEFIK_CERTRESOLVER:-letsencrypt}
+      traefik.http.services.brain-tornado.loadbalancer.server.port: '8080'
+
+networks:
+  edge:
+    name: ${TRAEFIK_NETWORK:-traefik}
+    external: true

@@ -1,0 +1,9 @@
+# What is the same everywhere. Host name, version, certificate and namespace come from an overlay;
+# start with ../overlays/example.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - networkpolicy.yaml
