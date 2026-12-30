@@ -33,7 +33,8 @@ async function choose(page: Page, name: string, content: string | Buffer) {
 
 async function download(page: Page, action: () => Promise<unknown>) {
   const [file] = await Promise.all([page.waitForEvent('download'), action()]);
-  return { name: file.suggestedFilename(), text: await textOf(file) };
+  // WebKit in Playwright replaces the spaces of file names.
+  return { name: file.suggestedFilename().replaceAll('_', ' '), text: await textOf(file) };
 }
 const textOf = async (file: Download) => readFile(await file.path(), 'utf8');
 
@@ -278,7 +279,7 @@ test('hostile files run nothing and load nothing', async ({ page, baseURL }) => 
   // The exported file, opened as a page of its own.
   const { text } = await exportAs(page, 'SVG as shown');
   await page.goto(`data:image/svg+xml;base64,${Buffer.from(text).toString('base64')}`);
-  await expect(page.locator('text')).toHaveCount(6);
+  await expect(page.locator('g > g')).toHaveCount(6);
   await expect(page.locator('script, image, a, foreignObject, [onload], [onerror]')).toHaveCount(0);
   const foreign = requests.filter(
     (url) => !url.startsWith(`${baseURL}/`) && !/^(data|blob):/.test(url),

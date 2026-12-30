@@ -24,12 +24,6 @@ export class TitleSizer {
     this.#recent = new Map();
   }
 
-  /** Forgets everything, for use after the font has changed. */
-  clear(): void {
-    this.#recent.clear();
-    this.#previous.clear();
-  }
-
   measure(title: string): SizedTitle {
     let result = this.#recent.get(title);
     if (!result) {
@@ -61,15 +55,15 @@ export function placeLines({ lines, size }: SizedTitle) {
   return lines.map((line, index) => ({ line, x, y: firstBaseline + index * lineHeight }));
 }
 
-/** Measures with a canvas, which needs no layout work in the page. */
+/**
+ * Measures with a canvas, which needs no layout work in the page. Create a new one when fonts have
+ * loaded, because WebKit does not look for a font again in an existing canvas.
+ */
 export function createCanvasMeasure(fontFamily: string): MeasureWidth {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) throw new Error('This browser cannot measure text.');
   // The same setting as in the style of the diagram.
   context.textRendering = 'geometricPrecision';
-  return (text) => {
-    // Set every time: a font that has loaded since then must be looked up again.
-    context.font = `${TEXT_STYLE.fontSize}px ${fontFamily}`;
-    return context.measureText(text).width;
-  };
+  context.font = `${TEXT_STYLE.fontSize}px ${fontFamily}`;
+  return (text) => context.measureText(text).width;
 }

@@ -38,7 +38,7 @@ test('is a complete drawing without controls', async ({ page }) => {
   expect(problems).toBe(0);
 
   await openFile(page, text);
-  await expect(page.locator('text')).toHaveCount(8);
+  await expect(page.locator('g > g')).toHaveCount(8);
   await expect(page.locator('path')).toHaveCount(7);
   await expect(page.locator('g > title').first()).toHaveText(TITLES.root);
   const outside = await page.evaluate(() => {

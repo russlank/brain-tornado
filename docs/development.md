@@ -21,17 +21,23 @@ formatting.
 ## Browser tests
 
 `npm run test:browser` builds the application and runs two groups of tests in the Playwright container
-image that matches the installed version: `app` tests the production build, and `editor` tests editors
-embedded in a bare page. The first run downloads that image, which is several gigabytes.
+image that matches the installed version, each in Chromium, Firefox and WebKit: `app` tests the
+production build, and `editor` tests editors embedded in a bare page. The first run downloads that
+image, which is several gigabytes. Arguments go to Playwright, for example one group in one browser:
+
+```sh
+npm run test:browser -- --project=editor-firefox
+```
 
 To use local browsers instead:
 
 ```sh
-npx playwright install --with-deps chromium
+npx playwright install --with-deps chromium firefox webkit
 BROWSER_TESTS=local npm run test:browser
 ```
 
-Only Chromium is configured at present.
+A test may skip a browser only when Playwright cannot do there what the test needs. Input methods, for
+example, can be simulated only in Chromium.
 
 ## Continuous integration
 

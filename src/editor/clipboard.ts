@@ -4,6 +4,9 @@ import type { ActionContext } from './actions.ts';
 /** Browsers pass on custom formats between their own pages; other programs see the plain text. */
 const BRANCHES_TYPE = 'application/x-braintornado+json';
 
+/** Shared by all editors of the page. */
+let lastCopy: { readonly json: string; readonly text: string } | undefined;
+
 /**
  * Copy, cut and paste of selected branches while the diagram has the focus, through the clipboard
  * events of the browser, so that its menu commands work too. Browsers do not agree on the target of
@@ -27,8 +30,12 @@ export function attachClipboard(
     if (!event.clipboardData || ids.length === 0) return false;
     const { document } = session;
     const branches = ids.map((id) => document.branchData(id));
-    event.clipboardData.setData(BRANCHES_TYPE, JSON.stringify(branches));
-    event.clipboardData.setData('text/plain', ids.map((id) => outlineOf(document, id)).join('\n'));
+    lastCopy = {
+      json: JSON.stringify(branches),
+      text: ids.map((id) => outlineOf(document, id)).join('\n'),
+    };
+    event.clipboardData.setData(BRANCHES_TYPE, lastCopy.json);
+    event.clipboardData.setData('text/plain', lastCopy.text);
     event.preventDefault();
     return true;
   };
@@ -43,7 +50,7 @@ export function attachClipboard(
   });
   listen('paste', (event) => {
     const parentId = view.activeId;
-    const branches = readBranches(event.clipboardData?.getData(BRANCHES_TYPE));
+    const branches = readBranches(copiedJson(event.clipboardData));
     if (parentId === undefined || !branches) return;
     event.preventDefault();
     // The core checks the content of each branch and gives it new IDs.
@@ -53,6 +60,12 @@ export function attachClipboard(
     const result = execute({ type: 'batch', commands }, 'Paste');
     if (result) view.select(...result.created);
   });
+}
+
+/** Uses the last copy of this page when the browser has kept only its text, as Firefox may do. */
+function copiedJson(data: DataTransfer | null): string | undefined {
+  const json = data?.getData(BRANCHES_TYPE);
+  return json || (lastCopy && data?.getData('text/plain') === lastCopy.text ? lastCopy.json : '');
 }
 
 function readBranches(json: string | undefined): BranchData[] | undefined {

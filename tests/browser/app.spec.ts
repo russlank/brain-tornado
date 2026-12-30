@@ -128,7 +128,7 @@ test('buttons show when they are unavailable, and then do nothing', async ({ pag
 });
 
 test('the edit buttons work with the keyboard', async ({ page }) => {
-  await expect(button(page, 'Undo')).toHaveAttribute('title', 'Undo (Ctrl+Z)');
+  await expect(button(page, 'Undo')).toHaveAttribute('title', /^Undo \((Ctrl|Cmd)\+Z\)$/);
   await node(page, 'Herbs').click();
   await button(page, 'Delete').focus();
   await page.keyboard.press('Enter');

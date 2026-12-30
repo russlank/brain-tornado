@@ -11,7 +11,7 @@ exported as SVG. There is no automatic saving; the page asks before unsaved chan
 ## Requirements
 
 - Node.js 24, or 26 and later, with npm
-- For browser tests: Docker, or a local Chromium (see [docs/development.md](docs/development.md))
+- For browser tests: Docker, or local browsers (see [docs/development.md](docs/development.md))
 
 ## Commands
 

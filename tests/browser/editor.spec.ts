@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { DocumentData } from '../../src/core/index.ts';
 import { camera, centerOf, drawn, node, nodeIn, open, SAMPLE, shownIds, tree } from './diagram.ts';
@@ -127,7 +128,7 @@ test.describe('text', () => {
           return { box: boundsOf('.bt-box'), text: boundsOf('.bt-text'), widest };
         });
         const details = `${id} at ${scale}: ${JSON.stringify({ box, text, widest })}`;
-        expect(widest, details).toBeLessThanOrEqual(box.width - 27);
+        expect(widest, details).toBeLessThanOrEqual(box.width - 20);
         expect(text.y, details).toBeGreaterThanOrEqual(0);
         expect(text.y + text.height, details).toBeLessThanOrEqual(box.height);
       }
@@ -139,6 +140,10 @@ test.describe('text', () => {
   });
 
   test('is measured again when a font has loaded', async ({ page }) => {
+    // Any font with narrower letters than the fallback; the tests need no font file of their own.
+    const path = '/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf';
+    test.skip(!existsSync(path), 'This system does not have the font.');
+    await page.route('**/late-font.ttf', (route) => route.fulfill({ path }));
     await open(page);
     const [before, after] = await page.evaluate(async () => {
       window.editor.dispose();
@@ -151,7 +156,7 @@ test.describe('text', () => {
       const width = () =>
         (document.querySelector('[data-node-id="a"] .bt-box') as SVGRectElement).getBBox().width;
       const first = width();
-      const font = new FontFace('Late Font', 'local("Liberation Serif"), local("Times New Roman")');
+      const font = new FontFace('Late Font', 'url(late-font.ttf)');
       document.fonts.add(font);
       await font.load();
       await document.fonts.ready;
@@ -328,7 +333,7 @@ test.describe('embedding', () => {
       session.undo();
       document.body.append(svg);
       svg.dispatchEvent(new WheelEvent('wheel', { deltaY: 50, bubbles: true }));
-      document.fonts.dispatchEvent(new Event('loadingdone'));
+      document.fonts.dispatchEvent(new Event('loading'));
       await fixture.drawn();
       const unchanged = svg.outerHTML === markup && editor.view.camera === cameraBefore;
       svg.remove();

@@ -61,7 +61,9 @@ const colorVariables = [
 export const DIAGRAM_CSS = `
 .bt-diagram {
 ${colorVariables}
-  display: block;
+  /* Not only a height of 100 %, which WebKit does not resolve in some nested layouts. */
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   cursor: grab;

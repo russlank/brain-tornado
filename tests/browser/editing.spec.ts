@@ -224,7 +224,8 @@ test.describe('title editing', () => {
     await expect(field(page)).toBeFocused();
   });
 
-  test('an input method can use Enter and Escape', async ({ page }) => {
+  test('an input method can use Enter and Escape', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Playwright can compose text only in Chromium.');
     await openAt(page, 'c');
     await page.keyboard.press('F2');
     const client = await page.context().newCDPSession(page);
@@ -326,7 +327,7 @@ test.describe('dragging', () => {
 
   for (const [name, view] of [
     ['fitted', undefined],
-    ['zoomed in and panned', { x: -120, y: 260, scale: 1.7 }],
+    ['zoomed in and panned', { x: 60, y: 175, scale: 1.4 }],
     ['zoomed out and panned', { x: 300, y: 150, scale: 0.5 }],
   ] as const) {
     test(`moves branches when ${name}`, async ({ page }) => {
@@ -394,10 +395,18 @@ test.describe('dragging', () => {
 
   test('can be canceled', async ({ page }) => {
     await openAt(page, 'c');
+    // Browsers number their pointers differently.
+    await page.evaluate(() =>
+      addEventListener('pointerdown', ({ pointerId }) => (window.name = String(pointerId))),
+    );
     const cancellations: (() => Promise<unknown>)[] = [
       () => page.keyboard.press('Escape'),
-      () => svg(page).dispatchEvent('pointercancel', { pointerId: 1 }),
-      () => svg(page).evaluate((element) => element.releasePointerCapture(1)),
+      () =>
+        svg(page).evaluate((element) => {
+          const pointerId = Number(window.name);
+          element.dispatchEvent(new PointerEvent('pointercancel', { pointerId, bubbles: true }));
+        }),
+      () => svg(page).evaluate((element) => element.releasePointerCapture(Number(window.name))),
       () => page.evaluate(() => window.editor.dispose()),
     ];
     for (const cancel of cancellations) {

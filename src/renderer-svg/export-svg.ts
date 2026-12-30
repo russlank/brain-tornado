@@ -60,16 +60,17 @@ export function exportSvg(source: DiagramSource, fontFamily: string): SvgExport 
       stroke: lightBranchColor(branch),
       'stroke-width': 1.5,
     });
-    const text = createSvg('text', { fill: lightColor(isRoot ? 'root-text' : 'text') });
+    group.append(tooltip, frame);
+    const fill = lightColor(isRoot ? 'root-text' : 'text');
     for (const { line, x, y } of placeLines(sizer.measure(title))) {
       const textLength = widthOf(line);
-      // The file may be shown with another font, which must not make the text leave its box.
+      // The file may be shown with another font, which must not make the text leave its box. Each
+      // line is an element of its own, because Firefox ignores the length of a `tspan`.
       const fit = textLength > 0 ? { textLength, lengthAdjust: 'spacingAndGlyphs' } : {};
-      const span = createSvg('tspan', { x, y, ...fit });
-      span.textContent = xmlText(line);
-      text.append(span);
+      const text = createSvg('text', { x, y, fill, ...fit });
+      text.textContent = xmlText(line);
+      group.append(text);
     }
-    group.append(tooltip, frame, text);
     nodes.append(group);
   };
   for (const [id, box] of layout.boxes) drawNode(id, box);

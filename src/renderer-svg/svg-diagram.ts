@@ -32,7 +32,7 @@ export interface DragPreview {
 let diagramCount = 0;
 
 /**
- * Draws one view as SVG inside a container. It keeps only derived data, all of which is rebuilt
+ * Draws one view as SVG that fills a container, which must be positioned. It keeps only derived data, all of which is rebuilt
  * from the document, and it never changes the document or the view.
  */
 export class SvgDiagram {
@@ -42,7 +42,7 @@ export class SvgDiagram {
   readonly #edgesLayer = createSvg('g', { class: 'bt-edges', 'aria-hidden': 'true' });
   readonly #nodesLayer = createSvg('g', { class: 'bt-nodes', role: 'none' });
   readonly #dropLayer = createSvg('g', { class: 'bt-drop', 'aria-hidden': 'true' });
-  readonly #sizer: TitleSizer;
+  #sizer: TitleSizer;
   readonly #nodes = new Map<NodeId, NodeElement>();
   readonly #edges = new Map<NodeId, SVGPathElement>();
   readonly #idPrefix = `bt-${++diagramCount}-`;
@@ -53,7 +53,7 @@ export class SvgDiagram {
 
   constructor(container: Element, options: DiagramOptions = {}) {
     this.fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY;
-    this.#sizer = new TitleSizer(createCanvasMeasure(this.fontFamily));
+    this.#sizer = this.#createSizer();
     this.svg = createSvg('svg', {
       class: 'bt-diagram',
       role: 'tree',
@@ -86,7 +86,7 @@ export class SvgDiagram {
 
   /** Measures again on the next `render`, for use after a font has loaded. */
   forgetMeasurements(): void {
-    this.#sizer.clear();
+    this.#sizer = this.#createSizer();
   }
 
   /** Lays out the visible tree and updates the elements that differ. */
@@ -135,6 +135,10 @@ export class SvgDiagram {
     const nodeId = target.closest('[data-node-id]')?.getAttribute('data-node-id');
     if (nodeId === null || nodeId === undefined) return undefined;
     return { nodeId, part: target.closest('.bt-toggle') ? 'toggle' : 'node' };
+  }
+
+  #createSizer(): TitleSizer {
+    return new TitleSizer(createCanvasMeasure(this.fontFamily));
   }
 
   #updateNodes(source: DiagramSource, layout: TreeLayout, places: Scene['places']): void {

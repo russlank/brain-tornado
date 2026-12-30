@@ -213,7 +213,18 @@ export class Editor {
     const resizeObserver = new ResizeObserver(() => this.#followSize());
     resizeObserver.observe(this.#diagram.svg);
     onAbort(() => resizeObserver.disconnect());
-    document.fonts.addEventListener('loadingdone', () => this.#measureAgain(), { signal });
+    this.#followFonts();
+  }
+
+  /** Uses the end of loading from the promise, because WebKit does not send an event for it. */
+  #followFonts(): void {
+    const { signal } = this.#disposal;
+    const measureWhenLoaded = () =>
+      void document.fonts.ready.then(() => {
+        if (!signal.aborted) this.#measureAgain();
+      });
+    if (document.fonts.status === 'loading') measureWhenLoaded();
+    document.fonts.addEventListener('loading', measureWhenLoaded, { signal });
   }
 
   #execute(command: DocumentCommand, label: string) {

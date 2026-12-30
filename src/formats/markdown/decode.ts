@@ -9,7 +9,7 @@ import {
   type DiagnosticCode,
 } from '../codec.ts';
 import { OutlineReader, type Idea, type Outline } from './outline-reader.ts';
-import { parseBlocks } from './parser.ts';
+import { isStackOverflow, parseBlocks } from './parser.ts';
 
 const WARNINGS: Partial<Record<DiagnosticCode, string>> = {
   'no-title': 'There is no top-level heading. The first idea got another title.',
@@ -31,8 +31,7 @@ export function decodeMarkdown(source: string, options: DecodeOptions = {}): Dec
   try {
     outline = new OutlineReader(body, frontMatter).read(parseBlocks(body));
   } catch (error) {
-    if (error instanceof RangeError)
-      return failure('too-deep', 'The content is nested too deeply.');
+    if (isStackOverflow(error)) return failure('too-deep', 'The content is nested too deeply.');
     throw error;
   }
 

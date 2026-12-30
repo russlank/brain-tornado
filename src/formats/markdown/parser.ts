@@ -12,7 +12,12 @@ parser.block.ruler.disable('reference');
 parser.normalizeLink = (url) => url;
 parser.normalizeLinkText = (url) => url;
 
-// Both functions throw a RangeError when the nesting exceeds the call stack.
+// Both functions fail when the nesting exceeds the call stack.
+
+/** Browsers report an exceeded call stack in different ways; Firefox has an error type of its own. */
+export function isStackOverflow(error: unknown): boolean {
+  return error instanceof RangeError || (error instanceof Error && error.name === 'InternalError');
+}
 
 export type Token = ReturnType<typeof parser.parse>[number];
 

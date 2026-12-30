@@ -123,7 +123,8 @@ elsewhere leave the document as it is. A move is one undo step, however many bra
   second click would then miss.
 - **The clipboard** has the branches in an own format for other BrainTornado diagrams and an
   indented outline as text for other programs. Pasted ideas always get new IDs, and pasted data is
-  checked like a file.
+  checked like a file. When a browser hands over only the text, as Firefox may do, branches copied in
+  the same page are still pasted as branches.
 - **Notes** are marked with a dot on the idea. The editor has no field for them; the application
   shows one beside the diagram.
 - **Titles** wrap at 260 units and show at most 6 lines, then an ellipsis. The tooltip and the
@@ -147,4 +148,4 @@ elsewhere leave the document as it is. A move is one undo step, however many bra
   application work.
 - The style is an inline `<style>` element. A page with a Content Security Policy must allow inline
   styles.
-- Tested in Chromium only.
+- Tested in the desktop versions of Chromium, Firefox and WebKit that Playwright provides, on Linux.
