@@ -117,7 +117,7 @@ test('several selected ideas', async ({ page }) => {
   await node(page, 'Pumpkins').click({ modifiers: ['Control'] });
   await node(page, 'Herbs').click({ modifiers: ['Control'] });
   const { x, y } = await boxOf(page, 'What to grow');
-  const clip = { x: x - 20, y: y - 100, width: 400, height: 230 };
+  const clip = { x: x - 20, y: y - 100, width: 400, height: 190 };
   await page.screenshot({ path: `${IMAGES}/selection.png`, clip });
 });
 
@@ -132,7 +132,7 @@ test('notes', async ({ page }) => {
   await node(page, 'Vegetables').locator('.bt-notes').hover();
   await expect(page.locator('.bt-notes-preview')).toBeVisible();
   const { x, y } = await boxOf(page, 'Vegetables');
-  const clip = { x: x - 130, y: y - 60, width: 460, height: 230 };
+  const clip = { x: x - 130, y: y - 60, width: 460, height: 190 };
   await page.screenshot({ path: `${IMAGES}/notes-preview.png`, clip });
 });
 

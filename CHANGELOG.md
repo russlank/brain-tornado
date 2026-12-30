@@ -3,7 +3,7 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-31
 
 - In Chrome, Edge and similar browsers, saving writes into the file that was opened or chosen, instead of downloading
   a new one each time. Canceling keeps the changes unsaved. A file that another program has changed is not replaced.
