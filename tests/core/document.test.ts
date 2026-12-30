@@ -36,6 +36,17 @@ describe('queries', () => {
     expect(document.descendantsOf('root')).toEqual(['a', 'a1', 'a2', 'a3', 'b', 'b1', 'c']);
   });
 
+  test('reduce a selection to its topmost branches, in reading order', () => {
+    expect(document.topmostOf(['c', 'a2', 'x', 'b1', 'a', 'a1'])).toEqual(['a', 'b1', 'c']);
+    expect(document.topmostOf(['a', 'root'])).toEqual(['root']);
+    expect(document.topmostOf([])).toEqual([]);
+  });
+
+  test('extract a branch as data', () => {
+    const { rootId, nodes } = document.branchData('b');
+    expect([rootId, Object.keys(nodes)]).toEqual(['b', ['b', 'b1']]);
+  });
+
   test('answer for unknown IDs without throwing', () => {
     expect(document.get('x')).toBeUndefined();
     expect(document.childrenOf('x')).toEqual([]);

@@ -44,6 +44,7 @@ fields are rejected rather than silently dropped. A failure lists up to 100 issu
 | `update-node`      | Changes title, notes or metadata; `null` removes notes or metadata |
 | `delete-branch`    | Removes an idea and everything below it                            |
 | `move-branch`      | Moves an idea and everything below it                              |
+| `move-branches`    | Moves several branches next to each other, in the given order      |
 | `reorder`          | Changes the position among siblings                                |
 | `insert-branch`    | Inserts a copy of external data, with new IDs                      |
 | `duplicate-branch` | Inserts a copy with new IDs after the original                     |

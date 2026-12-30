@@ -1,5 +1,5 @@
 import type { JsonObject } from './json.ts';
-import type { DocumentData, IdeaNode, NodeId } from './node.ts';
+import type { BranchData, DocumentData, IdeaNode, NodeId } from './node.ts';
 import { branchIds, type NodeLookup, type ParentLookup, type Tree } from './tree.ts';
 
 /** What a document has besides its tree. */
@@ -60,6 +60,16 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
     return branchIds(this, id).slice(1);
   }
 
+  /**
+   * Reduces a selection to the branches that contain all of it: nodes below another given node are
+   * left out. The result is in reading order; unknown IDs are ignored.
+   */
+  topmostOf(ids: Iterable<NodeId>): NodeId[] {
+    const wanted = new Set(ids);
+    const isCovered = (id: NodeId) => this.ancestorsOf(id).some((above) => wanted.has(above));
+    return branchIds(this, this.rootId).filter((id) => wanted.has(id) && !isCovered(id));
+  }
+
   /** All nodes, in no particular order. */
   nodes(): Iterable<IdeaNode> {
     return this.#tree.nodes.values();
@@ -72,8 +82,13 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
 
   /** A plain copy. Nodes are listed in tree order, so equal documents give equal output. */
   toData(): DocumentData {
+    return { ...this.#properties, ...this.branchData(this.rootId) };
+  }
+
+  /** A plain copy of a node and everything below it. */
+  branchData(id: NodeId): BranchData {
     const nodes: Record<NodeId, IdeaNode> = {};
-    for (const id of branchIds(this, this.rootId)) nodes[id] = this.get(id) as IdeaNode;
-    return { ...this.#properties, rootId: this.rootId, nodes };
+    for (const next of branchIds(this, id)) nodes[next] = this.get(next) as IdeaNode;
+    return { rootId: id, nodes };
   }
 }

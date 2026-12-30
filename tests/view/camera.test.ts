@@ -4,6 +4,7 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   panBy,
+  revealRect,
   toScreen,
   toWorld,
   zoomAt,
@@ -50,4 +51,25 @@ test('fitting does not enlarge and survives a tiny view', () => {
   const small = { x: 0, y: 0, width: 10, height: 10 };
   expect(fitCamera(small, { width: 800, height: 600 }, 50).scale).toBe(1);
   expect(fitCamera(small, { width: 20, height: 20 }, 50).scale).toBeGreaterThan(0);
+});
+
+test.each([
+  ['inside', { x: 200, y: 100 }, { x: 0, y: 0 }],
+  ['left and above', { x: -30, y: 5 }, { x: 50, y: 15 }],
+  ['right and below', { x: 790, y: 590 }, { x: -110, y: -50 }],
+])('revealing a rectangle %s moves as little as possible', (_name, position, delta) => {
+  const rect = { ...position, width: 100, height: 40 };
+  const start = { x: 0, y: 0, scale: 1 };
+  const margin = 20;
+  expect(revealRect(start, rect, { width: 800, height: 600 }, margin)).toEqual({
+    ...delta,
+    scale: 1,
+  });
+});
+
+test('revealing a rectangle that is larger than the view shows its start', () => {
+  const rect = { x: 500, y: 0, width: 2000, height: 10 };
+  const shown = revealRect({ x: 0, y: 0, scale: 1 }, rect, { width: 800, height: 600 }, 20);
+  expect(toScreen(shown, rect)).toEqual({ x: 20, y: 20 });
+  expect(revealRect(shown, rect, { width: 800, height: 600 }, 20)).toEqual(shown);
 });

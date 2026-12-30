@@ -1,6 +1,6 @@
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import { createSession, type DocumentSession } from '../../src/core/index.ts';
-import { ViewState, type ViewChange } from '../../src/view/index.ts';
+import { neighborOf, ViewState, type Direction, type ViewChange } from '../../src/view/index.ts';
 import { sample, tree } from '../core/helpers.ts';
 
 let session: DocumentSession;
@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 test('starts with the root selected and everything expanded', () => {
-  expect(view.selectedId).toBe('root');
+  expect(view.activeId).toBe('root');
   expect(view.visibleChildrenOf('a')).toEqual(['a1', 'a2', 'a3']);
 });
 
@@ -37,14 +37,14 @@ test('changes without effect are not announced', () => {
   view.setCollapsed('c', true);
   view.setCollapsed('unknown', true);
   expect(changes).toEqual([]);
-  expect(view.selectedId).toBe('root');
+  expect(view.activeId).toBe('root');
 });
 
 test('collapsing hides children and moves a hidden selection to the branch', () => {
   view.select('a2');
   view.setCollapsed('a', true);
   expect(view.visibleChildrenOf('a')).toEqual([]);
-  expect(view.selectedId).toBe('a');
+  expect(view.activeId).toBe('a');
 });
 
 test('selecting a hidden node expands the branches around it', () => {
@@ -57,16 +57,16 @@ test('selecting a hidden node expands the branches around it', () => {
 test('when the selected node is deleted, the closest remaining ancestor is selected', () => {
   view.select('a2');
   session.execute({ type: 'delete-branch', nodeId: 'a' });
-  expect(view.selectedId).toBe('root');
+  expect(view.activeId).toBe('root');
   session.undo();
-  expect(view.selectedId).toBe('root');
+  expect(view.activeId).toBe('root');
 });
 
 test('a selected node stays selected and visible when it is moved into a collapsed branch', () => {
   view.setCollapsed('b', true);
   view.select('c');
   session.execute({ type: 'move-branch', nodeId: 'c', parentId: 'b' });
-  expect([view.selectedId, view.isCollapsed('b')]).toEqual(['c', false]);
+  expect([view.activeId, view.isCollapsed('b')]).toEqual(['c', false]);
 });
 
 test('a branch that lost its children is no longer collapsed', () => {
@@ -77,15 +77,69 @@ test('a branch that lost its children is no longer collapsed', () => {
 });
 
 test('an empty selection stays empty', () => {
-  view.select(undefined);
+  view.select();
   session.execute({ type: 'delete-branch', nodeId: 'a' });
-  expect(view.selectedId).toBeUndefined();
+  expect(view.activeId).toBeUndefined();
+});
+
+describe('several selected nodes', () => {
+  test('are kept in the order of selection, the last one active', () => {
+    view.select('a1', 'c', 'a1');
+    view.addToSelection('b');
+    view.addToSelection('a1');
+    expect([view.selectedIds, view.activeId]).toEqual([['c', 'b', 'a1'], 'a1']);
+    view.toggleSelected('a1');
+    view.toggleSelected('a2');
+    expect(view.selectedIds).toEqual(['c', 'b', 'a2']);
+  });
+
+  test('lose only those that are deleted', () => {
+    view.select('a1', 'c', 'a2');
+    session.execute({ type: 'delete-branch', nodeId: 'a2' });
+    expect(view.selectedIds).toEqual(['a1', 'c']);
+  });
+
+  test('are replaced by the branch that hides them', () => {
+    view.select('a1', 'c', 'a2');
+    view.setCollapsed('a', true);
+    expect(view.selectedIds).toEqual(['c', 'a']);
+    view.select('c', 'b1');
+    view.setCollapsed('a', false);
+    expect(view.selectedIds).toEqual(['c', 'b1']);
+  });
+
+  test('deselecting the last one leaves nothing selected', () => {
+    view.toggleSelected('root');
+    expect([view.selectedIds, view.activeId]).toEqual([[], undefined]);
+  });
+});
+
+test.each<[string, Direction, string | undefined]>([
+  ['a2', 'left', 'a'],
+  ['root', 'left', undefined],
+  ['a', 'right', 'a2'],
+  ['root', 'right', 'b'],
+  ['c', 'right', undefined],
+  ['a2', 'up', 'a1'],
+  ['a1', 'up', undefined],
+  ['a3', 'down', 'b1'],
+  ['b1', 'down', undefined],
+  ['b', 'down', 'c'],
+  ['root', 'down', undefined],
+])('from %s, %s leads to %s', (id, direction, expected) => {
+  expect(neighborOf(view, id, direction)).toBe(expected);
+});
+
+test('navigation skips collapsed branches', () => {
+  view.setCollapsed('a', true);
+  expect(neighborOf(view, 'a', 'right')).toBeUndefined();
+  expect(neighborOf(view, 'b1', 'up')).toBeUndefined();
 });
 
 test('loading a document resets selection and collapsed branches', () => {
   view.setCollapsed('a', true);
   session.load(tree({ a: ['a1'] }));
-  expect([view.selectedId, view.isCollapsed('a')]).toEqual(['a', false]);
+  expect([view.activeId, view.isCollapsed('a')]).toEqual(['a', false]);
 });
 
 test('two views of one session are independent, and a disposed view stops following', () => {

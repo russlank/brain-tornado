@@ -71,14 +71,22 @@ const HANDLERS: Handlers = {
   },
 
   'move-branch': (draft, { nodeId, parentId, index }) => {
-    moveBranch(draft, nodeId, parentId, index);
+    moveBranches(draft, [nodeId], parentId, index);
+    return undefined;
+  },
+
+  'move-branches': (draft, { nodeIds, parentId, index }) => {
+    if (!Array.isArray(nodeIds as unknown)) {
+      reject('invalid-command', 'Moving branches needs a list of nodes.');
+    }
+    moveBranches(draft, nodeIds, parentId, index);
     return undefined;
   },
 
   reorder: (draft, { nodeId, index }) => {
     if ((index as unknown) === undefined) reject('invalid-command', 'Reordering needs an index.');
     const { parentId } = requirePlace(draft, nodeId, 'The root cannot be moved.');
-    moveBranch(draft, nodeId, parentId, index);
+    moveBranches(draft, [nodeId], parentId, index);
     return undefined;
   },
 
@@ -128,15 +136,30 @@ function addNode(draft: Draft, place: Place, content: NewNode, context: CommandC
   return id;
 }
 
-function moveBranch(draft: Draft, id: NodeId, parentId: NodeId, index: number | undefined): void {
-  requirePlace(draft, id, 'The root cannot be moved.');
+function moveBranches(
+  draft: Draft,
+  ids: readonly NodeId[],
+  parentId: NodeId,
+  index: number | undefined,
+): void {
+  for (const id of ids) requirePlace(draft, id, 'The root cannot be moved.');
   requireNode(draft, parentId);
-  if (isInBranch(draft, parentId, id)) {
-    reject('move-into-own-branch', 'A branch cannot be moved into itself.', id);
+  const moved = new Set(ids);
+  if (moved.size < ids.length) reject('invalid-command', 'A branch is moved twice.');
+  for (const id of ids) {
+    if (isInBranch(draft, parentId, id)) {
+      reject('move-into-own-branch', 'A branch cannot be moved into itself.', id);
+    }
+    for (let above = draft.parentOf(id); above !== undefined; above = draft.parentOf(above)) {
+      if (moved.has(above))
+        reject('invalid-command', 'A moved branch contains another one.', above);
+    }
   }
+
   // Detaching first makes `index` the final position, also within the same parent.
-  draft.detach(id);
-  draft.attach(id, parentId, requireIndex(draft, parentId, index));
+  for (const id of ids) draft.detach(id);
+  const position = requireIndex(draft, parentId, index);
+  ids.forEach((id, offset) => draft.attach(id, parentId, position + offset));
 }
 
 /** Copies a branch with new IDs. The source may be the draft itself. */

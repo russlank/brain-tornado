@@ -47,3 +47,18 @@ export function fitCamera(bounds: Rect, viewport: Size, padding: number): Camera
     scale,
   };
 }
+
+/** Moves the camera as little as possible so that a world rectangle is inside the view. */
+export function revealRect(camera: Camera, rect: Rect, viewport: Size, margin: number): Camera {
+  const start = toScreen(camera, rect);
+  const shift = (from: number, length: number, available: number) => {
+    const toStart = margin - from;
+    const toEnd = available - margin - (from + length);
+    // When there is not enough room, the start of the rectangle counts more than its end.
+    return toStart > 0 ? toStart : Math.max(toStart, Math.min(0, toEnd));
+  };
+  return panBy(camera, {
+    x: shift(start.x, rect.width * camera.scale, viewport.width),
+    y: shift(start.y, rect.height * camera.scale, viewport.height),
+  });
+}

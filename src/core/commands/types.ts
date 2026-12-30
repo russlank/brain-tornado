@@ -43,6 +43,16 @@ export type SingleCommand =
       readonly parentId: NodeId;
       readonly index?: number;
     }
+  /**
+   * Moves several branches next to each other, in the given order; `index` is that of the first.
+   * No branch may contain another one.
+   */
+  | {
+      readonly type: 'move-branches';
+      readonly nodeIds: readonly NodeId[];
+      readonly parentId: NodeId;
+      readonly index?: number;
+    }
   | { readonly type: 'reorder'; readonly nodeId: NodeId; readonly index: number }
   /** Inserts a copy of the branch with new IDs. */
   | {

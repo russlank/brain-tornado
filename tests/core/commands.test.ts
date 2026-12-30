@@ -84,6 +84,16 @@ describe('structure', () => {
       'root(b(b1) a(a1 a2 a3) c)',
     ],
     [
+      'move several branches from different parents',
+      { type: 'move-branches', nodeIds: ['a3', 'b', 'a1'], parentId: 'root', index: 1 },
+      'root(a(a2) a3 b(b1) a1 c)',
+    ],
+    [
+      'move several siblings within their parent',
+      { type: 'move-branches', nodeIds: ['a1', 'a3'], parentId: 'a', index: 1 },
+      'root(a(a2 a1 a3) b(b1) c)',
+    ],
+    [
       'duplicate next to the original',
       { type: 'duplicate-branch', nodeId: 'b' },
       'root(a(a1 a2 a3) b(b1) new1(new2) c)',
@@ -176,6 +186,15 @@ describe('rejections', () => {
     ['root-operation', { type: 'duplicate-branch', nodeId: 'root' }],
     ['move-into-own-branch', { type: 'move-branch', nodeId: 'a', parentId: 'a' }],
     ['move-into-own-branch', { type: 'move-branch', nodeId: 'a', parentId: 'a2' }],
+    ['root-operation', { type: 'move-branches', nodeIds: ['a', 'root'], parentId: 'b' }],
+    ['move-into-own-branch', { type: 'move-branches', nodeIds: ['b', 'a'], parentId: 'a1' }],
+    ['invalid-command', { type: 'move-branches', nodeIds: ['a1', 'a'], parentId: 'b' }],
+    ['invalid-command', { type: 'move-branches', nodeIds: ['a1', 'a1'], parentId: 'b' }],
+    ['invalid-command', { type: 'move-branches', nodeIds: 'a', parentId: 'b' }],
+    [
+      'index-out-of-range',
+      { type: 'move-branches', nodeIds: ['a1', 'a2'], parentId: 'a', index: 2 },
+    ],
     ['index-out-of-range', { type: 'add-child', parentId: 'a', index: 4, node }],
     ['index-out-of-range', { type: 'add-child', parentId: 'a', index: -1, node }],
     ['index-out-of-range', { type: 'add-child', parentId: 'a', index: 0.5, node }],

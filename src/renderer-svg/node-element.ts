@@ -8,6 +8,7 @@ export interface NodeAppearance {
   readonly box: Rect;
   readonly title: string;
   readonly sizedTitle: SizedTitle;
+  readonly hasNotes: boolean;
   /** Color class of the main branch; undefined for the root. */
   readonly branchClass: string | undefined;
   /** Undefined when the node has no children. */
@@ -24,8 +25,12 @@ export class NodeElement {
   readonly #tooltip = createSvg('title');
   readonly #box = createSvg('rect', { class: 'bt-box', rx: NODE_STYLE.cornerRadius });
   readonly #text = createSvg('text', { class: 'bt-text' });
+  readonly #notesMark = createSvg('circle', { class: 'bt-notes', r: 4.5 });
   #toggle: { group: SVGGElement; label: SVGTextElement } | undefined;
   #sizedTitle: SizedTitle | undefined;
+  #classes = '';
+  #isActive = false;
+  #isDragged = false;
 
   constructor(nodeId: NodeId, elementId: string) {
     this.group = createSvg('g', {
@@ -39,8 +44,9 @@ export class NodeElement {
 
   update(appearance: NodeAppearance): void {
     const { box, title, branchClass, collapsed } = appearance;
+    this.#classes = `bt-node ${branchClass ?? 'bt-root'}`;
+    this.#updateClasses();
     setAttributes(this.group, {
-      class: `bt-node ${branchClass ?? 'bt-root'}`,
       transform: `translate(${box.x} ${box.y})`,
       'aria-label': title,
       'aria-level': appearance.level,
@@ -53,11 +59,27 @@ export class NodeElement {
     setAttributes(this.#box, { width: box.width, height: box.height });
     if (this.#tooltip.textContent !== title) this.#tooltip.textContent = title;
     this.#updateText(appearance.sizedTitle);
+    setAttributes(this.#notesMark, { cx: box.width - 6, cy: 1 });
+    if (!appearance.hasNotes) this.#notesMark.remove();
+    else if (!this.#notesMark.parentNode) this.#box.after(this.#notesMark);
     this.#updateToggle(appearance);
   }
 
-  setSelected(selected: boolean): void {
+  setSelected(selected: boolean, active: boolean): void {
     setAttributes(this.group, { 'aria-selected': String(selected) });
+    this.#isActive = active;
+    this.#updateClasses();
+  }
+
+  setDragged(dragged: boolean): void {
+    this.#isDragged = dragged;
+    this.#updateClasses();
+  }
+
+  #updateClasses(): void {
+    const active = this.#isActive ? ' bt-active' : '';
+    const dragged = this.#isDragged ? ' bt-dragged' : '';
+    setAttributes(this.group, { class: this.#classes + active + dragged });
   }
 
   #updateText(sizedTitle: SizedTitle): void {

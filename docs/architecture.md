@@ -14,17 +14,17 @@ and the diagram exist; each part below is marked with its state.
 
 ## Parts
 
-| Part         | Folder              | Responsibility                                                          | State                                       |
-| ------------ | ------------------- | ----------------------------------------------------------------------- | ------------------------------------------- |
-| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md)            |
-| Geometry     | `src/geometry/`     | Points, sizes and rectangles                                            | Complete                                    |
-| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; line breaking; no DOM | Complete                                    |
-| View state   | `src/view/`         | Selection, collapsed branches and camera, for each view; no DOM         | Complete                                    |
-| SVG renderer | `src/renderer-svg/` | Scene, text measurement, hit testing                                    | Complete, without export                    |
-| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into actions                      | Pan, zoom, select, collapse                 |
-| Editor       | `src/editor/`       | Connects the parts; the embedding API                                   | Shows a session, see [editor.md](editor.md) |
-| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Planned                                     |
-| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Sample document and view buttons            |
+| Part         | Folder              | Responsibility                                                          | State                                   |
+| ------------ | ------------------- | ----------------------------------------------------------------------- | --------------------------------------- |
+| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md)        |
+| Geometry     | `src/geometry/`     | Points, sizes and rectangles                                            | Complete                                |
+| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; line breaking; no DOM | Complete                                |
+| View state   | `src/view/`         | Selection, collapsed branches and camera, for each view; no DOM         | Complete                                |
+| SVG renderer | `src/renderer-svg/` | Scene, text measurement, hit testing                                    | Complete, without export                |
+| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into actions                      | Complete                                |
+| Editor       | `src/editor/`       | Connects the parts; the embedding API                                   | Complete, see [editor.md](editor.md)    |
+| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Planned                                 |
+| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Editing; files and Markdown are missing |
 
 ```mermaid
 flowchart TD
@@ -60,6 +60,19 @@ The core has three layers, and each may import only from those after it:
 A new command needs its type in `commands/types.ts` and its handler in `handlers.ts`; the compiler
 reports a missing handler. History, events and session need no change, because they work with
 changed nodes and not with commands.
+
+### Inside the editor
+
+`Editor` only connects parts and schedules drawing. What the user can do is spread over small files:
+
+- `actions.ts`: one table of named actions with their label, availability and effect. Keys, buttons
+  and host applications all use it, so they cannot behave differently. `default-keys.ts` binds keys.
+- `title-editor.ts` is the text field; `title-edits.ts` decides what its text does to the document.
+- `branch-move.ts` turns a drag into a preview and one command; `src/interaction/branch-drag.ts`
+  recognizes the gesture and `src/layout/drop-place.ts` finds the place.
+- `clipboard.ts` copies, cuts and pastes.
+
+A new action needs an entry in `actions.ts` and, if wanted, a key and a button with `data-action`.
 
 ## State ownership
 
@@ -149,6 +162,31 @@ and Arabic text became 3 % wider than measured.
 
 The SVG is the only focusable element and names the active node with `aria-activedescendant`. Nodes
 can therefore be moved and redrawn without losing the keyboard focus.
+
+### Keys are bound to the focused diagram
+
+Listening on the whole page would be simpler but would take keys from text fields, from other editors
+and from the host. A key is taken only when its action is available. That gives Tab two roles
+without a trap: it adds a child while an idea is selected, and otherwise moves the focus.
+
+### A text field above the diagram for titles
+
+Editing inside SVG would need its own caret, selection, clipboard and input method support. An HTML
+text field has all of it. It is placed over its node in each redraw and is never smaller than
+85 % of the normal text size, so it stays readable when zoomed out.
+
+### Adding an idea and naming it is one step
+
+The idea is added at once, so the user sees its place, and its title follows. When the title is
+committed, the untitled idea is undone and added again with the same ID and the title. The
+alternative, joining history entries, would make the history of the core more complex for one use.
+
+### The application uses no UI framework
+
+The shell is a toolbar, a notes field and later some dialogs, in plain TypeScript and HTML. The
+diagram manages its own elements, so a framework would manage only a few buttons, and would be the
+only runtime dependency. This can change later without touching the editor, because the shell is just
+one host of its API.
 
 ### Style inside the SVG
 

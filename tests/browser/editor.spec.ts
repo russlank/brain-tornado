@@ -1,52 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { DocumentData, DocumentSession, IdeaNode } from '../../src/core/index.ts';
-import type { Editor } from '../../src/editor/index.ts';
-import type {} from './fixture/main.ts';
-
-declare global {
-  interface Window {
-    session: DocumentSession;
-    editor: Editor;
-  }
-}
-
-/** Builds document data; the first key is the root and each title equals its ID unless given. */
-function tree(children: Record<string, string[]>, titles: Record<string, string> = {}) {
-  const nodes: Record<string, IdeaNode> = {};
-  for (const id of new Set([...Object.keys(children), ...Object.values(children).flat()])) {
-    nodes[id] = { id, title: titles[id] ?? id, children: children[id] ?? [] };
-  }
-  return { documentId: 'doc', rootId: Object.keys(children)[0], nodes } as DocumentData;
-}
-
-const SAMPLE = tree({ root: ['a', 'b', 'c'], a: ['a1', 'a2', 'a3'], b: ['b1'] });
-
-async function open(page: Page, data = SAMPLE) {
-  await page.goto('');
-  await page.waitForFunction(() => 'fixture' in window);
-  // As text, because the recursive JSON types are too deep for the types of `evaluate`.
-  await page.evaluate(async (json) => {
-    window.session = window.fixture.open(JSON.parse(json) as DocumentData);
-    window.editor = window.fixture.edit('#one', window.session);
-    await window.fixture.drawn();
-  }, JSON.stringify(data));
-}
-
-const drawn = (page: Page) => page.evaluate(() => window.fixture.drawn());
-const nodeIn = (host: Locator, id: string) => host.locator(`[data-node-id="${id}"]`);
-const node = (page: Page, id: string) => nodeIn(page.locator('#one'), id);
-const camera = (page: Page) => page.evaluate(() => window.editor.view.camera);
-
-async function centerOf(locator: Locator) {
-  const box = await locator.locator('.bt-box').boundingBox();
-  if (!box) throw new Error('The node is not visible.');
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-const shownIds = (page: Page) =>
-  page
-    .locator('#one [data-node-id]')
-    .evaluateAll((nodes) => nodes.map((item) => item.getAttribute('data-node-id')));
+import { expect, test } from '@playwright/test';
+import type { DocumentData } from '../../src/core/index.ts';
+import { camera, centerOf, drawn, node, nodeIn, open, SAMPLE, shownIds, tree } from './diagram.ts';
 
 test.describe('scene', () => {
   test('follows edits, undo and loading, in reading order', async ({ page }) => {
@@ -104,7 +58,7 @@ test.describe('scene', () => {
     const id = '"] <b> \\ #x';
     await open(page, tree({ root: [id], [id]: ['child'] }, { [id]: 'Odd' }));
     await page.getByRole('treeitem', { name: 'Odd' }).locator('.bt-text').click();
-    expect(await page.evaluate(() => window.editor.view.selectedId)).toBe(id);
+    expect(await page.evaluate(() => window.editor.view.activeId)).toBe(id);
   });
 
   test('keeps focus and unrelated elements while redrawing', async ({ page }) => {
@@ -278,7 +232,7 @@ test.describe('view', () => {
     await page.evaluate(() => window.editor.view.setCamera({ x: -150, y: 330, scale: 2.5 }));
     await drawn(page);
     await node(page, 'a').locator('.bt-text').click();
-    expect(await page.evaluate(() => window.editor.view.selectedId)).toBe('a');
+    expect(await page.evaluate(() => window.editor.view.activeId)).toBe('a');
     const before = await centerOf(node(page, 'a'));
     await node(page, 'a').locator('.bt-toggle').click();
     await drawn(page);
@@ -309,6 +263,22 @@ test.describe('view', () => {
     const after = await centerOf(node(page, 'root'));
     expect(after.x - before.x).toBeCloseTo(-100, 0);
     expect(after.y - before.y).toBeCloseTo(-50, 0);
+  });
+
+  test('is fitted to the size that the page has when it is drawn', async ({ page }) => {
+    await open(page);
+    const shown = await page.evaluate(async () => {
+      window.editor.dispose();
+      const host = document.querySelector('#one') as HTMLElement;
+      window.editor = window.fixture.edit('#one', window.session);
+      host.style.height = '100px';
+      await window.fixture.drawn();
+      const { bottom } = host.getBoundingClientRect();
+      return [...host.querySelectorAll('.bt-box')].every(
+        (box) => box.getBoundingClientRect().bottom <= bottom,
+      );
+    });
+    expect(shown).toBe(true);
   });
 
   test('is fitted when a hidden container appears', async ({ page }) => {

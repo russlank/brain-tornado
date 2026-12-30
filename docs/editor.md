@@ -1,8 +1,8 @@
 # Visual editor
 
 `Editor` shows a [session](core.md) as an interactive SVG diagram inside any element of a page. It
-needs no framework, style sheet or server. Editing on the diagram itself is not implemented yet;
-the diagram follows every change made through the session.
+needs no framework, style sheet or server. The user edits on the diagram, and the diagram also
+follows every change made through the session.
 
 ```ts
 import { createDocument, createSession } from './core/index.ts';
@@ -12,7 +12,10 @@ const opened = createSession(createDocument('Product ideas'));
 if (!opened.ok) throw new Error(opened.error.message);
 
 const container = document.querySelector('#diagram')!; // must have a width and height
-const editor = new Editor(container, opened.session, { label: 'Product ideas' });
+const editor = new Editor(container, opened.session, {
+  label: 'Product ideas',
+  onRejected: (error) => showMessage(error.message), // an edit was refused, for example too long
+});
 
 editor.view.select(opened.session.document.rootId);
 editor.fitToView();
@@ -23,21 +26,95 @@ editor.dispose();
 Several editors can show the same session. Each has its own selection, camera and collapsed
 branches in `editor.view`, which are not part of the document or its undo history.
 
+## Actions
+
+Everything the user can do by key is a named action, which a host can also offer in its own buttons
+and menus:
+
+```ts
+editor.run('add-child'); // false when the action is not available now
+editor.canRun('undo'); // for the state of a button; ask again after session and view events
+editor.describe('undo'); // "Undo (Ctrl+Z)", for a tooltip
+```
+
+The names are in `src/editor/actions.ts`. The application's toolbar works exactly this way.
+
 ## Controls
 
-| Input                                               | Action                                                                  |
+Keys work only while the diagram itself has the focus, so several editors and other fields on a page
+do not disturb each other. On a Mac, Cmd works like Ctrl.
+
+| Key                    | Action                                                                    |
+| ---------------------- | ------------------------------------------------------------------------- |
+| Tab                    | Add a child to the active idea and type its title                         |
+| Enter                  | Add a sibling after the active idea, or a child to the root               |
+| F2                     | Rename the active idea                                                    |
+| Delete or Backspace    | Delete the selected branches                                              |
+| Ctrl+D                 | Duplicate the selected branches                                           |
+| Alt+Up, Alt+Down       | Move the selected siblings up or down                                     |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, and paste as children of the active idea                       |
+| Ctrl+Z                 | Undo                                                                      |
+| Ctrl+Shift+Z, Ctrl+Y   | Redo                                                                      |
+| Arrow keys             | Go to the parent, a child, or the idea above or below; Right also expands |
+| Shift+arrow keys       | Go there and add the idea to the selection                                |
+| Home                   | Go to the root                                                            |
+| Space                  | Collapse or expand the active branch                                      |
+| Escape                 | Cancel a drag, or clear the selection                                     |
+
+Tab would normally leave the diagram. **To leave it with the keyboard**, press Shift+Tab, or Escape
+and then Tab: without a selection, Tab has its usual meaning. The next arrow key selects the root
+again.
+
+| Pointer                                             | Action                                                                  |
 | --------------------------------------------------- | ----------------------------------------------------------------------- |
+| Click an idea                                       | Select it; with Ctrl or Shift, add it to the selection or remove it     |
+| Double-click an idea                                | Rename it                                                               |
+| Drag an idea                                        | Move its branch, or all selected branches                               |
+| Click the circle beside an idea                     | Collapse or expand its branch; a number tells how many ideas are hidden |
 | Drag the background, or drag with the middle button | Pan                                                                     |
 | Wheel or two fingers on a trackpad                  | Pan; with Shift, a wheel pans sideways                                  |
-| Ctrl or Cmd with the wheel, or pinch on a trackpad  | Zoom at the pointer                                                     |
-| Click a node                                        | Select it                                                               |
-| Click the circle beside a node                      | Collapse or expand its branch; a number tells how many ideas are hidden |
+| Ctrl with the wheel, or pinch on a trackpad         | Zoom at the pointer                                                     |
+
+The option `keys` replaces all keys. Start from `DEFAULT_KEYS` to change only some:
+
+```ts
+const keys = [
+  ...DEFAULT_KEYS.filter(({ action }) => action !== 'duplicate'),
+  { key: 'j', mod: true, action: 'duplicate' } as const,
+];
+```
+
+### Editing a title
+
+Titles are edited in a normal text field on top of the idea, so text selection, spelling and input
+methods work as everywhere. Enter, Tab and leaving the field keep the text, Shift+Enter starts a new
+line, and Escape restores the old title. While an input method composes a word, Enter and Escape
+belong to it. Adding an idea and typing its title is one undo step, and a new idea that stays without
+a title is removed again. A title that the session refuses stays open for correction.
+
+### Moving branches
+
+The upper edge of an idea means before it, the lower edge after it, and its middle or the space
+to its right means as its last child. A bar shows the new place and a frame the new parent. A frame
+in the error color means that the branch cannot go there, for example into itself. Releasing there,
+releasing far away from every idea, Escape, a lost pointer and any change to the document from
+elsewhere leave the document as it is. A move is one undo step, however many branches it takes along.
 
 ## Behavior
 
-- **Selection** is always visible: selecting a hidden idea expands the branches around it, and
-  collapsing a branch selects its top node if the selection would disappear. When the selected idea
-  is deleted, its closest remaining ancestor is selected.
+- **Selection** can have several ideas. The last one is the active idea, which has a thicker frame. It
+  is where keys and new ideas apply. Commands on several ideas treat a branch once, even when ideas
+  inside it are selected too.
+- **Selected ideas** are never hidden: selecting a hidden idea expands the branches around it, and
+  collapsing a branch selects its top node if part of the selection would disappear. After deleting,
+  the next sibling, the previous one or the parent is selected.
+- **The view follows** the active idea after an action or edit, but not after a click, because a
+  second click would then miss.
+- **The clipboard** has the branches in an own format for other BrainTornado diagrams and an
+  indented outline as text for other programs. Pasted ideas always get new IDs, and pasted data is
+  checked like a file.
+- **Notes** are marked with a dot on the idea. The editor has no field for them; the application
+  shows one beside the diagram.
 - **Titles** wrap at 260 units and show at most 6 lines, then an ellipsis. The tooltip and the
   accessible name have the full title.
 - **Fitting** shows all visible ideas and never enlarges beyond 100 %. A new or newly loaded document
@@ -53,8 +130,9 @@ branches in `editor.view`, which are not part of the document or its undo histor
 
 ## Limitations
 
-- Keyboard navigation and editing on the diagram are not implemented yet.
-- On touch screens, one finger pans; there is no pinch zoom, but the zoom buttons of the
+- Pasting plain text from other programs does nothing.
+- The view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
+- On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but the zoom buttons of the
   application work.
 - The style is an inline `<style>` element. A page with a Content Security Policy must allow inline
   styles.

@@ -8,6 +8,8 @@ export default defineConfig({
   testDir: 'tests/browser',
   forbidOnly: Boolean(process.env.CI),
   fullyParallel: true,
+  // Every action takes well under a second, so a stuck one should fail soon.
+  use: { actionTimeout: 5_000 },
   projects: [
     {
       // The production build, which scripts/browser-tests.sh makes first.

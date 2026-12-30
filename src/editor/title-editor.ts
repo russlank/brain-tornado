@@ -1,0 +1,136 @@
+import type { NodeId } from '../core/index.ts';
+import type { Rect } from '../geometry/index.ts';
+
+export interface TitleEdit {
+  readonly nodeId: NodeId;
+  readonly title: string;
+  /** Applies the text. Returns false when it was refused; the text then stays open. */
+  commit(text: string): boolean;
+  cancel(): void;
+}
+
+export interface TitleFont {
+  readonly size: number;
+  readonly lineHeight: number;
+  readonly family: string;
+}
+
+/** Below this scale the text of the diagram is too small to edit comfortably. */
+const MIN_EDIT_SCALE = 0.85;
+const MIN_WIDTH = 160;
+
+/**
+ * Edits one title in a normal text field above the diagram, so that selection, clipboard, spelling
+ * and input methods work as usual. Enter, Tab and leaving the field commit, Shift+Enter adds a line
+ * and Escape cancels.
+ */
+export class TitleEditor {
+  readonly #host: HTMLElement;
+  readonly #font: TitleFont;
+  /** Called when a key ended the edit, so that the focus can go back to the diagram. */
+  readonly #onKeyboardEnd: () => void;
+  #current: { readonly edit: TitleEdit; readonly field: HTMLTextAreaElement } | undefined;
+
+  constructor(host: HTMLElement, font: TitleFont, onKeyboardEnd: () => void) {
+    this.#host = host;
+    this.#font = font;
+    this.#onKeyboardEnd = onKeyboardEnd;
+  }
+
+  get nodeId(): NodeId | undefined {
+    return this.#current?.edit.nodeId;
+  }
+
+  open(edit: TitleEdit): void {
+    if (!this.commit()) return;
+    const field = document.createElement('textarea');
+    field.className = 'bt-title-editor';
+    field.setAttribute('aria-label', 'Title');
+    field.rows = 1;
+    field.value = edit.title;
+    Object.assign(field.style, {
+      position: 'absolute',
+      boxSizing: 'border-box',
+      margin: '0',
+      resize: 'none',
+      overflow: 'hidden',
+      textAlign: 'center',
+      fontFamily: this.#font.family,
+      color: 'CanvasText',
+      background: 'Canvas',
+      border: '2px solid Highlight',
+      borderRadius: '8px',
+      outline: 'none',
+    });
+    field.addEventListener('keydown', (event) => this.#onKeyDown(event));
+    field.addEventListener('input', () => this.#fitHeight());
+    field.addEventListener('blur', () => {
+      // The field stays the active element when only the browser window loses the focus.
+      if (document.activeElement !== field) this.commit();
+    });
+    this.#current = { edit, field };
+    this.#host.append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+  }
+
+  /** Puts the field over a node, given its box on the screen and the scale of the diagram. */
+  place(box: Rect, scale: number): void {
+    const field = this.#current?.field;
+    if (!field) return;
+    const textScale = Math.max(MIN_EDIT_SCALE, scale);
+    const width = Math.max(MIN_WIDTH, box.width, (box.width / scale) * textScale) + 8;
+    Object.assign(field.style, {
+      left: `${box.x + (box.width - width) / 2}px`,
+      top: `${box.y - 2}px`,
+      width: `${width}px`,
+      minHeight: `${box.height + 4}px`,
+      padding: `${6 * textScale}px ${8 * textScale}px`,
+      fontSize: `${this.#font.size * textScale}px`,
+      lineHeight: `${this.#font.lineHeight * textScale}px`,
+    });
+    this.#fitHeight();
+  }
+
+  /** Ends the edit and keeps the text. Returns false when the text was refused. */
+  commit(): boolean {
+    if (!this.#current) return true;
+    const { edit, field } = this.#current;
+    if (!edit.commit(field.value)) return false;
+    this.close();
+    return true;
+  }
+
+  /** Removes the field without calling the edit, for example because its node is gone. */
+  close(): void {
+    const field = this.#current?.field;
+    // First, because removing the field makes it lose the focus, which would commit again.
+    this.#current = undefined;
+    field?.remove();
+  }
+
+  #onKeyDown(event: KeyboardEvent): void {
+    // Enter and Escape also confirm or reject a word in an input method. Safari ends the
+    // composition before it reports that key, and marks the key only with the code 229.
+    if (event.isComposing || event.keyCode === 229) return;
+    const ends = event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey);
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      const edit = this.#current?.edit;
+      this.close();
+      edit?.cancel();
+      this.#onKeyboardEnd();
+    } else if (ends) {
+      event.preventDefault();
+      if (!event.repeat && this.commit()) this.#onKeyboardEnd();
+    }
+  }
+
+  #fitHeight(): void {
+    const field = this.#current?.field;
+    if (!field) return;
+    field.style.height = 'auto';
+    // The scroll height does not include the border.
+    field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
+  }
+}

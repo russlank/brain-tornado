@@ -32,6 +32,7 @@ export const DIAGRAM_CSS = `
   --bt-root: light-dark(#26324a, #dfe6f5);
   --bt-root-text: light-dark(#ffffff, #1a2130);
   --bt-focus: light-dark(#1f5fd6, #8ab4ff);
+  --bt-error: light-dark(#c2261d, #ff8a80);
   --bt-branch-0: light-dark(#0b7a75, #4fc9c1);
   --bt-branch-1: light-dark(#b4491f, #f29a73);
   --bt-branch-2: light-dark(#6a4bbf, #b7a0f5);
@@ -61,7 +62,17 @@ ${Array.from(
 .bt-root .bt-box { fill: var(--bt-root); }
 .bt-root .bt-text { fill: var(--bt-root-text); }
 .bt-edge { fill: none; stroke: var(--bt-color); stroke-width: 2; }
-.bt-node[aria-selected="true"] .bt-box { stroke: var(--bt-focus); stroke-width: 3.5; }
+.bt-node[aria-selected="true"] .bt-box { stroke: var(--bt-focus); stroke-width: 2.5; }
+.bt-node.bt-active .bt-box { stroke-width: 4; }
+.bt-notes { fill: var(--bt-color); stroke: var(--bt-surface); stroke-width: 1.5; }
+.bt-node.bt-dragged { opacity: 0.4; }
+.bt-diagram.bt-dragging, .bt-diagram.bt-dragging .bt-node { cursor: grabbing; }
+.bt-diagram.bt-drop-invalid, .bt-diagram.bt-drop-invalid .bt-node { cursor: not-allowed; }
+.bt-drop { pointer-events: none; }
+.bt-drop-parent { fill: none; stroke: var(--bt-focus); stroke-width: 2; stroke-dasharray: 5 4; }
+.bt-drop-marker { fill: var(--bt-focus); }
+.bt-drop-edge { fill: none; stroke: var(--bt-focus); stroke-width: 2; stroke-dasharray: 5 4; }
+.bt-drop-forbidden { fill: none; stroke: var(--bt-error); stroke-width: 2.5; stroke-dasharray: 5 4; }
 .bt-toggle { cursor: pointer; }
 .bt-toggle circle { fill: var(--bt-surface); stroke: var(--bt-color); stroke-width: 1.5; }
 .bt-toggle text { fill: var(--bt-text); font-size: 10px; text-anchor: middle; }

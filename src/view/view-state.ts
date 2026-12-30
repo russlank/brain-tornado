@@ -11,20 +11,21 @@ export type ViewChange = 'camera' | 'selection' | 'collapse';
 
 /**
  * What one view shows of a document: camera, selection and collapsed branches. None of it is part
- * of the document or its history. The selected node is always visible, never inside a collapsed
- * branch.
+ * of the document or its history. Selected nodes are always visible, never inside a collapsed
+ * branch. One of them is the active node, where keyboard navigation continues.
  */
 export class ViewState {
   readonly #publisher = new Publisher<ViewChange>((error) => void Promise.reject(error as Error));
   readonly #unsubscribe: () => void;
   readonly #collapsed = new Set<NodeId>();
   #document: DocumentSnapshot;
-  #selectedId: NodeId | undefined;
+  /** In the order of selection; the active node is the last one. */
+  #selected: readonly NodeId[];
   #camera: Camera = { x: 0, y: 0, scale: 1 };
 
   constructor(session: Pick<DocumentSession, 'document' | 'subscribe'>) {
     this.#document = session.document;
-    this.#selectedId = this.#document.rootId;
+    this.#selected = [this.#document.rootId];
     this.#unsubscribe = session.subscribe((event) => this.#follow(event));
   }
 
@@ -42,15 +43,34 @@ export class ViewState {
     this.#publisher.publish('camera');
   }
 
-  get selectedId(): NodeId | undefined {
-    return this.#selectedId;
+  get selectedIds(): readonly NodeId[] {
+    return this.#selected;
   }
 
-  /** Selects a node and expands the branches around it. Unknown IDs are ignored. */
-  select(id: NodeId | undefined): void {
-    if (id !== undefined && !this.#document.get(id)) return;
-    if (id !== undefined) this.#reveal(id);
-    this.#setSelected(id);
+  /** The node selected last; undefined when nothing is selected. */
+  get activeId(): NodeId | undefined {
+    return this.#selected.at(-1);
+  }
+
+  /**
+   * Selects exactly these nodes and expands the branches around them. The last one becomes the
+   * active node. Unknown IDs are ignored.
+   */
+  select(...ids: readonly NodeId[]): void {
+    const known = [...new Set(ids)].filter((id) => this.#document.get(id));
+    if (ids.length > 0 && known.length === 0) return;
+    this.#reveal(known);
+    this.#setSelected(known);
+  }
+
+  /** Adds a node to the selection as the active one. */
+  addToSelection(id: NodeId): void {
+    if (this.#document.get(id)) this.select(...this.#selected.filter((other) => other !== id), id);
+  }
+
+  toggleSelected(id: NodeId): void {
+    if (this.#selected.includes(id)) this.select(...this.#selected.filter((other) => other !== id));
+    else this.addToSelection(id);
   }
 
   isCollapsed(id: NodeId): boolean {
@@ -63,9 +83,10 @@ export class ViewState {
     if (collapsed) {
       if (!this.#hasChildren(id)) return;
       this.#collapsed.add(id);
-      const selected = this.#selectedId;
-      if (selected !== undefined && this.#document.ancestorsOf(selected).includes(id)) {
-        this.#setSelected(id);
+      const hidden = (other: NodeId) => this.#document.ancestorsOf(other).includes(id);
+      const visible = this.#selected.filter((other) => !hidden(other));
+      if (visible.length < this.#selected.length) {
+        this.#setSelected([...visible.filter((other) => other !== id), id]);
       }
     } else {
       this.#collapsed.delete(id);
@@ -91,27 +112,34 @@ export class ViewState {
     this.#document = event.document;
     if (event.type === 'load') {
       this.#collapsed.clear();
-      this.#setSelected(event.document.rootId);
+      this.#setSelected([event.document.rootId]);
       return;
     }
     for (const id of this.#collapsed) if (!this.#hasChildren(id)) this.#collapsed.delete(id);
-    if (this.#selectedId === undefined) return;
-    // When the selected node is gone, its closest remaining ancestor takes over.
-    const candidates = [this.#selectedId, ...event.previousDocument.ancestorsOf(this.#selectedId)];
-    this.select(candidates.find((id) => event.document.get(id)));
+    const activeId = this.activeId;
+    if (activeId === undefined) return;
+    const remaining = this.#selected.filter((id) => event.document.get(id));
+    if (remaining.length > 0) {
+      this.select(...remaining);
+    } else {
+      // When everything selected is gone, the closest remaining ancestor takes over.
+      const ancestors = event.previousDocument.ancestorsOf(activeId);
+      this.select(ancestors.find((id) => event.document.get(id)) ?? event.document.rootId);
+    }
   }
 
-  #reveal(id: NodeId): void {
+  #reveal(ids: readonly NodeId[]): void {
     let expanded = false;
-    for (const ancestor of this.#document.ancestorsOf(id)) {
+    for (const ancestor of ids.flatMap((id) => this.#document.ancestorsOf(id))) {
       expanded = this.#collapsed.delete(ancestor) || expanded;
     }
     if (expanded) this.#publisher.publish('collapse');
   }
 
-  #setSelected(id: NodeId | undefined): void {
-    if (id === this.#selectedId) return;
-    this.#selectedId = id;
+  #setSelected(ids: readonly NodeId[]): void {
+    const { length } = this.#selected;
+    if (ids.length === length && ids.every((id, index) => id === this.#selected[index])) return;
+    this.#selected = ids;
     this.#publisher.publish('selection');
   }
 

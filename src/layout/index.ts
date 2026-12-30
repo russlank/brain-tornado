@@ -1,3 +1,4 @@
+export { findDropPlace, type DropPlace } from './drop-place.ts';
 export {
   DEFAULT_SPACING,
   layoutTree,

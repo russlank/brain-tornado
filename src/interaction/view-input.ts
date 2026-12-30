@@ -12,6 +12,9 @@ export interface ViewActions {
   panBy(delta: Point): void;
   zoomAt(point: Point, factor: number): void;
   select(id: NodeId): void;
+  /** Adds a node to the selection or removes it. */
+  toggleSelected(id: NodeId): void;
+  rename(id: NodeId): void;
   toggle(id: NodeId): void;
 }
 
@@ -25,7 +28,9 @@ const MAX_WHEEL_ZOOM = 50;
  * Pointer and wheel input for the view, until the signal is aborted:
  * - drag the background, or drag anywhere with the middle button: pan
  * - wheel: pan; with Ctrl or Cmd, and with a pinch on a trackpad: zoom at the pointer
- * - click a node: select it; click its toggle: collapse or expand it
+ * - click a node: select it; with Ctrl, Cmd or Shift: add it to the selection or remove it
+ * - double-click a node: rename it
+ * - click the toggle of a node: collapse or expand it
  */
 export function attachViewInput(
   element: SVGSVGElement,
@@ -40,7 +45,17 @@ export function attachViewInput(
     (event) => {
       const hit = target.hitTest(event.target);
       if (hit?.part === 'toggle') actions.toggle(hit.nodeId);
-      else if (hit) actions.select(hit.nodeId);
+      else if (hit && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+        actions.toggleSelected(hit.nodeId);
+      } else if (hit) actions.select(hit.nodeId);
+    },
+    { signal },
+  );
+  element.addEventListener(
+    'dblclick',
+    (event) => {
+      const hit = target.hitTest(event.target);
+      if (hit?.part === 'node') actions.rename(hit.nodeId);
     },
     { signal },
   );

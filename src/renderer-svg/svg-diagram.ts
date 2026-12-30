@@ -1,7 +1,8 @@
 import type { DocumentSnapshot, NodeId } from '../core/index.ts';
 import type { Point, Rect, Size } from '../geometry/index.ts';
-import { layoutTree, type Edge, type TreeLayout } from '../layout/index.ts';
+import { layoutTree, type DropPlace, type Edge, type TreeLayout } from '../layout/index.ts';
 import type { Camera } from '../view/index.ts';
+import { drawDropPreview } from './drop-preview.ts';
 import { NodeElement } from './node-element.ts';
 import { BRANCH_COLORS, DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
 import { arrangeChildren, createSvg, setAttributes } from './svg.ts';
@@ -26,6 +27,14 @@ export interface DiagramHit {
   readonly part: 'node' | 'toggle';
 }
 
+/** A drag in progress, as the diagram shows it. */
+export interface DragPreview {
+  readonly draggedIds: readonly NodeId[];
+  readonly place: DropPlace | undefined;
+  /** The node that would become the parent; undefined when the drop is not allowed. */
+  readonly parentId: NodeId | undefined;
+}
+
 let diagramCount = 0;
 
 /**
@@ -34,30 +43,34 @@ let diagramCount = 0;
  */
 export class SvgDiagram {
   readonly svg: SVGSVGElement;
+  readonly fontFamily: string;
   readonly #viewport = createSvg('g', { class: 'bt-viewport', role: 'none' });
   readonly #edgesLayer = createSvg('g', { class: 'bt-edges', 'aria-hidden': 'true' });
   readonly #nodesLayer = createSvg('g', { class: 'bt-nodes', role: 'none' });
+  readonly #dropLayer = createSvg('g', { class: 'bt-drop', 'aria-hidden': 'true' });
   readonly #sizer: TitleSizer;
   readonly #nodes = new Map<NodeId, NodeElement>();
   readonly #edges = new Map<NodeId, SVGPathElement>();
   readonly #idPrefix = `bt-${++diagramCount}-`;
   #elementCount = 0;
-  #selectedId: NodeId | undefined;
+  #selectedIds: readonly NodeId[] = [];
+  #draggedIds: readonly NodeId[] = [];
   #layout: TreeLayout | undefined;
 
   constructor(container: Element, options: DiagramOptions = {}) {
-    const fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY;
-    this.#sizer = new TitleSizer(createCanvasMeasure(fontFamily));
+    this.fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY;
+    this.#sizer = new TitleSizer(createCanvasMeasure(this.fontFamily));
     this.svg = createSvg('svg', {
       class: 'bt-diagram',
       role: 'tree',
       tabindex: 0,
+      'aria-multiselectable': 'true',
       'aria-label': options.label ?? 'Idea diagram',
     });
-    this.svg.style.font = `${TEXT_STYLE.fontSize}px ${fontFamily}`;
+    this.svg.style.font = `${TEXT_STYLE.fontSize}px ${this.fontFamily}`;
     const style = createSvg('style');
     style.textContent = DIAGRAM_CSS;
-    this.#viewport.append(this.#edgesLayer, this.#nodesLayer);
+    this.#viewport.append(this.#edgesLayer, this.#nodesLayer, this.#dropLayer);
     this.svg.append(style, this.#viewport);
     container.append(this.svg);
   }
@@ -70,6 +83,11 @@ export class SvgDiagram {
   get size(): Size {
     const { width, height } = this.svg.getBoundingClientRect();
     return { width, height };
+  }
+
+  /** The current layout; undefined before the first `render`. */
+  get layout(): TreeLayout | undefined {
+    return this.#layout;
   }
 
   /** Measures again on the next `render`, for use after a font has loaded. */
@@ -92,23 +110,39 @@ export class SvgDiagram {
     const places = placesOf(document.rootId, layout.edges);
     this.#updateNodes(source, layout, places);
     this.#updateEdges(layout, places);
-    this.setSelected(this.#selectedId);
+    this.setSelection(this.#selectedIds);
   }
 
   setCamera({ x, y, scale }: Camera): void {
     setAttributes(this.#viewport, { transform: `translate(${x} ${y}) scale(${scale})` });
   }
 
-  setSelected(id: NodeId | undefined): void {
-    if (this.#selectedId !== undefined && this.#selectedId !== id) {
-      this.#nodes.get(this.#selectedId)?.setSelected(false);
-    }
-    this.#selectedId = id;
-    const element = id === undefined ? undefined : this.#nodes.get(id);
-    element?.setSelected(true);
+  /** Marks the selected nodes. The last one is the active node. */
+  setSelection(ids: readonly NodeId[]): void {
+    const activeId = ids.at(-1);
+    for (const id of this.#selectedIds) this.#nodes.get(id)?.setSelected(false, false);
+    for (const id of ids) this.#nodes.get(id)?.setSelected(true, id === activeId);
+    this.#selectedIds = ids;
+    const active = activeId === undefined ? undefined : this.#nodes.get(activeId);
     // Focus stays on the SVG, so redrawing nodes can never lose it.
-    if (element) setAttributes(this.svg, { 'aria-activedescendant': element.group.id });
+    if (active) setAttributes(this.svg, { 'aria-activedescendant': active.group.id });
     else this.svg.removeAttribute('aria-activedescendant');
+  }
+
+  /** Shows a drag, or removes its traces when called without one. */
+  showDrag(preview?: DragPreview): void {
+    for (const id of this.#draggedIds) this.#nodes.get(id)?.setDragged(false);
+    this.#draggedIds = preview?.draggedIds ?? [];
+    for (const id of this.#draggedIds) this.#nodes.get(id)?.setDragged(true);
+
+    const { place, parentId } = preview ?? {};
+    const target = place && this.#layout?.boxes.get(place.targetId);
+    const parent = parentId === undefined ? undefined : this.#layout?.boxes.get(parentId);
+    this.#dropLayer.replaceChildren(
+      ...(place && target ? drawDropPreview(place.position, target, parent) : []),
+    );
+    this.svg.classList.toggle('bt-dragging', preview !== undefined);
+    this.svg.classList.toggle('bt-drop-invalid', target !== undefined && parent === undefined);
   }
 
   hitTest(target: EventTarget | null): DiagramHit | undefined {
@@ -116,12 +150,6 @@ export class SvgDiagram {
     const nodeId = target.closest('[data-node-id]')?.getAttribute('data-node-id');
     if (nodeId === null || nodeId === undefined) return undefined;
     return { nodeId, part: target.closest('.bt-toggle') ? 'toggle' : 'node' };
-  }
-
-  dispose(): void {
-    this.svg.remove();
-    this.#nodes.clear();
-    this.#edges.clear();
   }
 
   #updateNodes(source: DiagramSource, layout: TreeLayout, places: Map<NodeId, Place>): void {
@@ -140,6 +168,7 @@ export class SvgDiagram {
         ...(places.get(id) as Place),
         box,
         title,
+        hasNotes: Boolean(node?.notes),
         sizedTitle: this.#sizer.measure(title),
         collapsed: node?.children.length ? collapsed : undefined,
         hiddenCount: collapsed ? document.descendantsOf(id).length : 0,
