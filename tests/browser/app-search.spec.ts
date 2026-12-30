@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startWithSample } from './sample.ts';
 
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Find ideas' });
 const result = (page: Page) => page.locator('#find-result');
@@ -7,7 +8,7 @@ const expectActive = (page: Page, title: string) =>
 const node = (page: Page, title: string) =>
   page.getByRole('treeitem', { name: title, exact: true });
 
-test.beforeEach(({ page }) => page.goto('/'));
+test.beforeEach(({ page }) => startWithSample(page));
 
 test('goes through the matches in titles and notes', async ({ page }) => {
   await node(page, 'Herbs').click();

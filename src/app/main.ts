@@ -5,7 +5,7 @@ import { connectActionButtons } from './action-buttons.ts';
 import { attachArrowKeys, goToArea, type Area } from './arrow-keys.ts';
 import { connectCommands, describeCommand, keysOf, type Command } from './commands.ts';
 import { DetailsPanel } from './details-panel.ts';
-import { DocumentFiles } from './document-files.ts';
+import { createEmptyDocument, DocumentFiles } from './document-files.ts';
 import { FindBar } from './find-bar.ts';
 import { fillHelp } from './help-dialog.ts';
 import { addIcons, setIcon } from './icons.ts';
@@ -15,14 +15,13 @@ import { readPreferences, storePreferences, THEMES, type Preferences } from './p
 import { QuestionDialog } from './question-dialog.ts';
 import { RecoveryStore } from './recovery-store.ts';
 import { Recovery } from './recovery.ts';
-import { createSampleDocument } from './sample-document.ts';
 import { StatusBar } from './status-bar.ts';
 
 let preferences = readPreferences();
 // First, so that the page appears in the right colors.
 applyTheme();
 
-const opened = createSession(createSampleDocument());
+const opened = createSession(createEmptyDocument());
 if (!opened.ok) throw new Error(opened.error.message);
 const { session } = opened;
 

@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { startWithSample } from './sample.ts';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const diagram = (page: Page) => page.getByRole('tree');
@@ -22,6 +23,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       test.slow();
       await page.goto('/');
       await expectNoViolations(page, 'start');
+      await startWithSample(page);
+      await expectNoViolations(page, 'sample');
       await button(page, 'Export').click();
       await expectNoViolations(page, 'export menu');
       await page.keyboard.press('Escape');
@@ -57,7 +60,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
 
     test('the diagram has enough contrast', async ({ page }) => {
-      await page.goto('/');
+      await startWithSample(page);
       const ratios = await page.evaluate(() => {
         const svg = document.querySelector('.bt-diagram');
         const canvas = document.createElement('canvas').getContext('2d', {
@@ -96,7 +99,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 test('the focus is always visible', async ({ page }) => {
-  await page.goto('/');
+  await startWithSample(page);
   await expect(diagram(page)).toBeFocused();
   await page.keyboard.press('ArrowRight');
   const focusOutline = () =>
@@ -123,7 +126,7 @@ test('the focus is always visible', async ({ page }) => {
 });
 
 test('the focus returns to where it was', async ({ page }) => {
-  await page.goto('/');
+  await startWithSample(page);
   await button(page, 'Add child').click();
   await page.keyboard.type('Idea');
   await page.keyboard.press('Enter');
@@ -144,7 +147,7 @@ test('the focus returns to where it was', async ({ page }) => {
 
 test('works at a width of 320 pixels', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.goto('/');
+  await startWithSample(page);
   await expectNoViolations(page, 'narrow');
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
   const { height } = (await diagram(page).boundingBox()) ?? { height: 0 };
@@ -152,4 +155,10 @@ test('works at a width of 320 pixels', async ({ page }) => {
   for (const control of await page.locator('header button:visible, footer button:visible').all()) {
     await expect(control).toBeInViewport({ ratio: 1 });
   }
+  await page.keyboard.press('F1');
+  const help = page.locator('#help');
+  expect(await help.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  const report = help.getByRole('link', { name: 'Report a problem' });
+  await report.scrollIntoViewIfNeeded();
+  await expect(report).toBeInViewport({ ratio: 1 });
 });

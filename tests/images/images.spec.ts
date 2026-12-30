@@ -3,11 +3,12 @@ import { expect, test } from '@playwright/test';
 import { boundsOf, type Rect } from '../../src/geometry/index.ts';
 import { DEFAULT_SPACING, layoutTree } from '../../src/layout/index.ts';
 import { boxOf, dragTo, IMAGES, node } from './helpers.ts';
+import { startWithSample } from '../browser/sample.ts';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`application, ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await page.goto('/');
+    await startWithSample(page);
     await node(page, 'Vegetables').click();
     await page.keyboard.press('Shift+F2');
     await page.keyboard.type('Start with what is easy to grow.');
@@ -24,7 +25,7 @@ test('drop places', async ({ page }) => {
     ['forbidden', 'What to grow', 'Beans', { x: 0.5, y: 0.5 }],
   ] as const;
   for (const [name, from, to, share] of places) {
-    await page.goto('/');
+    await startWithSample(page);
     await dragTo(page, from, to, share);
     const { x, y } = await boxOf(page, 'Community garden');
     const clip = { x: x - 15, y: y - 20, width: 420, height: 275 };
@@ -35,7 +36,7 @@ test('drop places', async ({ page }) => {
 });
 
 test('title editor', async ({ page }) => {
-  await page.goto('/');
+  await startWithSample(page);
   await node(page, 'Herbs').dblclick();
   const { x, y } = await boxOf(page, 'Herbs');
   const clip = { x: x - 190, y: y - 95, width: 460, height: 175 };
@@ -43,7 +44,7 @@ test('title editor', async ({ page }) => {
 });
 
 test('collapsed branch', async ({ page }) => {
-  await page.goto('/');
+  await startWithSample(page);
   await node(page, 'What to grow').locator('.bt-toggle').click();
   await node(page, 'What to grow').click();
   const { x, y } = await boxOf(page, 'What to grow');
@@ -54,7 +55,7 @@ test('collapsed branch', async ({ page }) => {
 /** Shown by chats beside a link to the application, so it is delivered with it. */
 test('link preview', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 630 });
-  await page.goto('/');
+  await startWithSample(page);
   await page.keyboard.press('Escape');
   const corner = await boxOf(page, 'Community garden');
   const top = await boxOf(page, 'Ask the city about unused land');
@@ -90,7 +91,7 @@ test('link preview', async ({ page }) => {
 });
 
 test('exported file', async ({ page }) => {
-  await page.goto('/');
+  await startWithSample(page);
   await page.getByRole('button', { name: 'Export' }).click();
   const [file] = await Promise.all([
     page.waitForEvent('download'),

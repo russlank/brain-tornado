@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { startWithSample } from './sample.ts';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 const diagram = (page: Page) => page.getByRole('tree');
@@ -14,7 +15,7 @@ async function zoomIn(page: Page) {
   for (let i = 0; i < 5; i += 1) await page.keyboard.press('+');
 }
 
-test.beforeEach(({ page }) => page.goto('/'));
+test.beforeEach(({ page }) => startWithSample(page));
 
 test('the theme changes and is remembered', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -127,8 +128,8 @@ test('the details show what the engine knows, and stay up to date', async ({ pag
   const details = page.locator('#details');
   const value = (name: string) =>
     details.locator('dt', { hasText: new RegExp(`^${name}$`) }).locator('+ dd');
-  await expect(value('Version')).toHaveText(/^BrainTornado \d+\.\d+\.\d+$/);
-  await expect(value('Last change')).toHaveText('None');
+  await expect(value('Version')).toHaveText(/^BrainTornado \d+\.\d+\.\d+\S*( \([0-9a-f]{7}\))?$/);
+  await expect(value('Last change')).toHaveText(/^Opened at /);
   await expect(value('Recovery copy')).toHaveText('None');
   await button(page, 'Document details').click();
   await expect(details).toBeHidden();
@@ -151,7 +152,7 @@ test('the map can be switched off for good', async ({ page }) => {
   await expect(map).toBeVisible();
   await page.keyboard.press('Alt+m');
   await expect(map).toBeHidden();
-  await page.reload();
+  await startWithSample(page);
   await zoomIn(page);
   await expect(map).toBeHidden();
   await button(page, 'Map').click();

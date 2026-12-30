@@ -10,7 +10,7 @@ const entries = (page: Page) => page.evaluate(() => Object.keys(localStorage).le
 async function openApp(context: BrowserContext) {
   const page = await context.newPage();
   await page.goto('/');
-  await expect(node(page, 'Herbs')).toBeVisible();
+  await expect(node(page, 'New idea')).toBeVisible();
   return page;
 }
 
@@ -31,7 +31,7 @@ async function leaveWork(context: BrowserContext, title: string) {
 test('offers work that was left behind, which stays unsaved', async ({ context }) => {
   await leaveWork(context, 'Precious');
   let page = await openApp(context);
-  await expect(question(page)).toContainText('“Community garden”');
+  await expect(question(page)).toContainText('“New idea”');
   await button(page, 'Restore').click();
   await expect(node(page, 'Precious')).toBeVisible();
   await expect(state(page)).toBeVisible();

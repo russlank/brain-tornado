@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Download, type Locator, type Page } from '@playwright/test';
 import type { DocumentData } from '../../src/core/index.ts';
+import { startWithSample } from './sample.ts';
 
 type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 
@@ -12,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto('/');
+  await startWithSample(page);
 });
 
 test.afterEach(() => expect(errors).toEqual([]));
@@ -307,7 +308,10 @@ test('nothing moves when a message or the unsaved state appears', async ({ page 
     const { x, y, width, height } = (await node(page, 'Money').boundingBox()) as Box;
     return { x: x + width / 2, y: y + height / 2 };
   };
+  const { x: withoutNotes } = await position();
   await page.keyboard.press('Shift+F2');
+  // The next frame moves the diagram once, to the center of the smaller place beside the notes.
+  await expect.poll(async () => (await position()).x).not.toBe(withoutNotes);
   const before = await position();
   const expectUnmoved = async () => {
     const { x, y } = await position();

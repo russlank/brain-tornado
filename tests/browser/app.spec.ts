@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startWithSample } from './sample.ts';
 
 let errors: string[];
 
@@ -8,13 +9,27 @@ test.beforeEach(async ({ page }) => {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  await page.goto('/');
+  await startWithSample(page);
 });
 
 test.afterEach(() => expect(errors).toEqual([]));
 
 const node = (page: Page, title: string) =>
   page.getByRole('treeitem', { name: title, exact: true });
+
+test('starts with one idea, ready for typing', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('treeitem')).toHaveCount(1);
+  await expect(page.locator('.bt-active')).toHaveAttribute('aria-label', 'New idea');
+  await expect(page.locator('#document-state')).toBeHidden();
+  await page.keyboard.press('F2');
+  await page.keyboard.type('Party');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Food');
+  await page.keyboard.press('Enter');
+  await expect(node(page, 'Food')).toHaveAttribute('aria-level', '2');
+});
 
 test('shows the whole sample document', async ({ page }) => {
   await expect(page.getByRole('treeitem')).toHaveCount(23);
@@ -69,8 +84,7 @@ test('has a picture and a text for previews of links', async ({ page, request })
 test('loads nothing from other servers', async ({ page, baseURL }) => {
   const urls: string[] = [];
   page.on('request', (request) => urls.push(request.url()));
-  await page.reload();
-  await expect(page.getByRole('treeitem')).toHaveCount(23);
+  await startWithSample(page);
   expect(urls.filter((url) => !url.startsWith(`${baseURL}/`) && url !== 'data:,')).toEqual([]);
 });
 

@@ -3,6 +3,7 @@ account, no database, and no content that leaves your device.
 
 ![A tree of ideas about a community garden.](https://raw.githubusercontent.com/russlank/brain-tornado/v0.2.1/docs/images/application-light.png)
 
+[Live demo](https://brain.digixoil.se/) ·
 [Source code](https://github.com/russlank/brain-tornado) ·
 [User guide](https://github.com/russlank/brain-tornado/blob/v0.2.1/docs/user-guide.md) ·
 [Deployment](https://github.com/russlank/brain-tornado/blob/v0.2.1/docs/deployment.md) ·

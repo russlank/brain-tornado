@@ -3,6 +3,7 @@
 [![GitHub release](https://img.shields.io/github/v/release/russlank/brain-tornado?sort=semver&style=flat-square&logo=github&label=GitHub%20release&color=0d9488)](https://github.com/russlank/brain-tornado/releases/latest)
 [![Docker Hub](https://img.shields.io/docker/v/russlank/brain-tornado?sort=semver&style=flat-square&logo=docker&logoColor=white&label=Docker%20Hub&color=0d9488)](https://hub.docker.com/r/russlank/brain-tornado/tags)
 [![Docker pulls](https://img.shields.io/docker/pulls/russlank/brain-tornado?style=flat-square&logo=docker&logoColor=white&label=Pulls&color=2496ed)](https://hub.docker.com/r/russlank/brain-tornado)
+[![Live demo](https://img.shields.io/badge/Live%20demo-brain.digixoil.se-1f5fd6?style=flat-square)](https://brain.digixoil.se/)
 [![License: MIT](https://img.shields.io/github/license/russlank/brain-tornado?style=flat-square&color=0d9488)](LICENSE)
 [![Written in TypeScript](https://img.shields.io/github/package-json/dependency-version/russlank/brain-tornado/dev/typescript?style=flat-square&logo=typescript&logoColor=white&label=TypeScript&color=3178c6)](docs/development.md)
 [![Tested in Chromium, Firefox and WebKit](https://img.shields.io/badge/Tested%20in-Chromium%20%7C%20Firefox%20%7C%20WebKit-0d9488?style=flat-square)](#limitations)
@@ -13,6 +14,9 @@
 **Think in branches.** BrainTornado is a visual brainstorming editor that runs entirely in your browser:
 no account, no server, no network connection. Its editing engine is a TypeScript library that other
 applications can embed.
+
+**[Try it now at brain.digixoil.se](https://brain.digixoil.se/).** There is nothing to install, and your ideas stay on
+your device there too. Press F1 and "Open the sample" for a tree to play with.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/application-dark.png">

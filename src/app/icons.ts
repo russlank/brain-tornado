@@ -28,7 +28,6 @@ const ICONS: Readonly<Record<string, string>> = {
   'zoom-out': 'M5 12h14',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   map: 'M3 5h18v14H3zM12 11h6v5h-6z',
-  source: 'm8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
   problem: 'M12 4 2.5 20h19zM12 10v5M12 17.5v.1',
   close: 'M6 6l12 12M18 6 6 18',
   previous: 'm6 15 6-6 6 6',

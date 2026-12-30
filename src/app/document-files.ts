@@ -26,6 +26,11 @@ const ACCEPTED_FILES = Object.keys(CODECS)
 
 const MAX_SHOWN_PROBLEMS = 5;
 
+/** One idea to start from. */
+export function createEmptyDocument(): DocumentData {
+  return createDocument('New idea');
+}
+
 /** Creating, opening, saving and exporting the document. Unsaved work is never replaced unasked. */
 export class DocumentFiles {
   readonly #editor: Editor;
@@ -51,7 +56,7 @@ export class DocumentFiles {
   }
 
   createNew(): Promise<void> {
-    return this.#replaceDocument(createDocument('New idea'), ++this.#lastRequest);
+    return this.#replaceDocument(createEmptyDocument(), ++this.#lastRequest);
   }
 
   createSample(): Promise<void> {

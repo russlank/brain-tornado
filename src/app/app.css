@@ -413,7 +413,12 @@ dialog p {
   color: var(--accent);
 }
 
-#about a[data-icon] {
+#about .mark {
+  fill: currentcolor;
+  stroke: none;
+}
+
+#about a:has(.icon) {
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;

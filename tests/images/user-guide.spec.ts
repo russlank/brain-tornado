@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boxOf, IMAGES, node } from './helpers.ts';
+import { startWithSample } from '../browser/sample.ts';
 
 /** The pictures of docs/user-guide.md. Times in them are fixed, so that only real changes show. */
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime('2027-01-15T10:30:00');
-  await page.goto('/');
+  await startWithSample(page);
 });
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -76,7 +77,7 @@ test('names of the buttons', async ({ page }) => {
   await addNames(page, '#toolbar', 'below');
   const top = { x: 0, y: 0, width: 1100, height: 125 };
   await page.screenshot({ path: `${IMAGES}/toolbar.png`, clip: top });
-  await page.reload();
+  await startWithSample(page);
   await addNames(page, '#view-bar', 'above');
   const bottom = { x: 640, y: 505, width: 460, height: 135 };
   await page.screenshot({ path: `${IMAGES}/view-bar.png`, clip: bottom });
@@ -90,7 +91,7 @@ test('first tree', async ({ page }) => {
     const clip = { x: x - 20, y: y - 45, width: 480, height: 130 };
     await page.screenshot({ path: `${IMAGES}/${name}.png`, clip });
   };
-  await button(page, 'New').click();
+  await page.goto('/');
   await page.keyboard.press('F2');
   await page.keyboard.type('Summer party');
   await page.keyboard.press('Enter');

@@ -1,8 +1,9 @@
 # User guide
 
 This page shows how to work with the BrainTornado application, with pictures of each step. You need no
-technical knowledge. If the application is not open in front of you yet, see
-[how to run it](deployment.md#on-your-own-computer).
+technical knowledge. To try the application, open
+[brain.digixoil.se](https://brain.digixoil.se/). You can also
+[run it on your own computer](deployment.md#on-your-own-computer).
 
 On a Mac, use Cmd where this page says Ctrl.
 
@@ -25,27 +26,28 @@ On a Mac, use Cmd where this page says Ctrl.
 
 ## Your first tree
 
-When you open the application, it shows a sample, the plan of a community garden. You can try everything on
-it, because no file is saved unless you ask for it. To start a tree of your own:
+When you open the application, there is one idea, the **root**. It is selected, so you can start at once:
 
-1. Press Alt+N for a new document. It has one idea, the **root**, which is selected.
-2. Press F2, type `Summer party`, and press Enter. F2 renames the selected idea.
-3. Press Tab. This adds a **child**, an idea that belongs to the selected one. Type `Food`:
+1. Press F2, type `Summer party`, and press Enter. F2 renames the selected idea.
+2. Press Tab. This adds a **child**, an idea that belongs to the selected one. Type `Food`:
 
    ![The idea Summer party, and beside it a text field with the word Food.](images/first-idea.png)
 
-4. Press Enter to finish the title, and Enter again to add a **sibling**, an idea on the same level. Type
+3. Press Enter to finish the title, and Enter again to add a **sibling**, an idea on the same level. Type
    `Music` and press Enter.
-5. Press the up arrow key to go back to _Food_, then Tab. Type `Ask who brings what` and press Enter.
+4. Press the up arrow key to go back to _Food_, then Tab. Type `Ask who brings what` and press Enter.
 
    ![Summer party has the children Food and Music. Food has the child Ask who brings what.](images/first-tree.png)
 
-6. Press Ctrl+S. The browser downloads your tree as the file `Summer party.json`.
+5. Press Ctrl+S. The browser downloads your tree as the file `Summer party.json`.
 
 That is most of what you need: **Tab goes deeper, Enter stays on the level, arrow keys go around.** You never
-place anything by hand. The program arranges the ideas.
+place anything by hand. The program arranges the ideas. Alt+N starts another document.
 
 ## The window
+
+The pictures on this page show a sample, the plan of a community garden. To try things on it, press F1 and choose
+"Open the sample".
 
 ![The window with numbers from 1 to 5 beside its areas.](images/window.png)
 
@@ -67,7 +69,7 @@ Point at a button to see its name and its key. **F1 shows all keys:**
 
 ![The help lists all keys in groups.](images/help.png)
 
-"Open the sample" brings the community garden back. The line at the bottom tells which version you use, and has
+The line at the bottom tells which version you use, and has
 links to this guide, to the source, and for reporting a problem. The version is often followed by the **commit** in
 brackets, which names the exact state of the source. The links open in a new tab, so your document stays open.
 
