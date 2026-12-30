@@ -25,9 +25,10 @@ export class Recovery {
       if (session.hasUnsavedChanges) this.#timer ??= setTimeout(() => this.update(), DELAY);
       else this.update();
     });
-    // The last chance: the browser may end a page in the background without notice.
-    document.addEventListener('visibilitychange', () => this.#flush());
-    window.addEventListener('pagehide', () => this.#flush());
+    // Also happens when the page is closed. A page in the background may end without notice.
+    document.addEventListener('visibilitychange', () => {
+      if (this.#timer !== undefined) this.update();
+    });
   }
 
   /** Brings the entry in line with the session. Call it after saving, which has no event. */
@@ -60,9 +61,5 @@ export class Recovery {
       }
       return 'remove';
     });
-  }
-
-  #flush(): void {
-    if (this.#timer !== undefined) this.update();
   }
 }

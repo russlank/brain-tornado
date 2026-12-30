@@ -354,7 +354,7 @@ test.describe('embedding', () => {
         await window.fixture.drawn();
         editor.run('rename');
         editor.dispose();
-        editors.push(new WeakRef(editor));
+        editors.push(new WeakRef(editor), new WeakRef(editor.view));
       }
       Object.assign(window, { editors });
     }, created);
@@ -368,7 +368,7 @@ test.describe('embedding', () => {
       });
     };
     // The browser itself may hold on to the last one, for example because it had the focus.
-    await expect.poll(remaining).toBeLessThanOrEqual(1);
+    await expect.poll(remaining).toBeLessThanOrEqual(2);
   });
 
   test('can be created again and again without doubled input', async ({ page }) => {

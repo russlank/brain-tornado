@@ -89,12 +89,25 @@ test('survives reloading, and damaged entries do no harm', async ({ page }) => {
   await expect(node(page, 'Reloaded')).toBeVisible();
 });
 
-test('says so once when there is not enough space', async ({ page }) => {
-  await page.addInitScript(() => {
+const fillStorage = (target: Page | BrowserContext) =>
+  target.addInitScript(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException('Full', 'QuotaExceededError');
     };
   });
+
+test('keeps the old entry when restored work cannot be stored again', async ({ context }) => {
+  await leaveWork(context, 'Precious');
+  await fillStorage(context);
+  const page = await openApp(context);
+  await button(page, 'Restore').click();
+  await expect(node(page, 'Precious')).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('too large to be recovered');
+  expect(await entries(page)).toBe(1);
+});
+
+test('says so once when there is not enough space', async ({ page }) => {
+  await fillStorage(page);
   await page.goto('/');
   await addIdea(page, 'Large');
   await expect(page.getByRole('status')).toContainText('too large to be recovered');

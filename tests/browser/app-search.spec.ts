@@ -36,6 +36,20 @@ test('goes through the matches in titles and notes', async ({ page }) => {
   await expect(page.getByRole('tree')).toBeFocused();
 });
 
+test('goes backwards and around the end', async ({ page }) => {
+  await search(page).fill('the');
+  const visit = async (key: string, title: string, position: string) => {
+    await page.keyboard.press(key);
+    await expectActive(page, title);
+    await expect(result(page)).toHaveText(position);
+  };
+  await visit('Enter', 'Ask the city about unused land', '1 of 5');
+  await visit('Enter', 'Invite the neighborhood', '2 of 5');
+  await visit('Shift+Enter', 'Ask the city about unused land', '1 of 5');
+  await visit('Shift+Enter', 'Watering plan for the summer', '5 of 5');
+  await visit('Enter', 'Ask the city about unused land', '1 of 5');
+});
+
 test('shows matches that are collapsed or out of view', async ({ page }) => {
   await node(page, 'What to grow').locator('.bt-toggle').click();
   await expect(node(page, 'Beans')).toHaveCount(0);
