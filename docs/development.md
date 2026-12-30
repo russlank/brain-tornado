@@ -365,7 +365,12 @@ drawn from the real layout engine.
 
 ## Continuous integration
 
-Woodpecker runs [.woodpecker/ci.yaml](../.woodpecker/ci.yaml) on every push, pull request and tag:
+Two servers run the same checks, each with its own file:
+
+| Server         | File                                                      | Runs on                                            |
+| -------------- | --------------------------------------------------------- | -------------------------------------------------- |
+| Woodpecker     | [.woodpecker/ci.yaml](../.woodpecker/ci.yaml)             | Every push, pull request and tag                   |
+| GitHub Actions | [.github/workflows/ci.yaml](../.github/workflows/ci.yaml) | Pushes to `main`, pull requests, tags, and by hand |
 
 ```mermaid
 flowchart LR
@@ -373,17 +378,20 @@ flowchart LR
     Code --> Browser["browser<br/>npm run test:browser<br/>all three engines"]
 ```
 
-These are the commands that you run locally. The pipeline publishes nothing.
+These are the commands that you run locally, so the files stay short. If you add a check, add it to the npm
+command and not to these files. Neither pipeline publishes anything.
 
 ## Updating dependencies
 
 All versions are exact. Update one dependency at a time and run `npm run check`.
 
-- **`@playwright/test`**: change the version of the image in `.woodpecker/ci.yaml` too. Locally it
-  follows by itself.
+- **`@playwright/test`**: change the version of the image in `.woodpecker/ci.yaml` too. Locally and
+  on GitHub it follows by itself.
 - **`markdown-it`** is the only package that is delivered with the application. Read its release notes,
   because it handles untrusted text.
-- **Node.js**: the versions in `package.json` (`engines`) and `.woodpecker/ci.yaml` belong together.
+- **Node.js**: the versions in `package.json` (`engines`), `.woodpecker/ci.yaml` and
+  `.github/workflows/ci.yaml` belong together.
+- **GitHub actions** are pinned to a commit, with the version in a comment. Change both.
 
 ## Conventions
 
