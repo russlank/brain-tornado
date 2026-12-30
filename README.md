@@ -1,5 +1,13 @@
 # BrainTornado
 
+[![GitHub release](https://img.shields.io/github/v/release/russlank/brain-tornado?sort=semver&style=flat-square&logo=github&label=GitHub%20release&color=0d9488)](https://github.com/russlank/brain-tornado/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/russlank/brain-tornado?style=flat-square&color=0d9488)](LICENSE)
+[![Written in TypeScript](https://img.shields.io/github/package-json/dependency-version/russlank/brain-tornado/dev/typescript?style=flat-square&logo=typescript&logoColor=white&label=TypeScript&color=3178c6)](docs/development.md)
+[![Tested in Chromium, Firefox and WebKit](https://img.shields.io/badge/Tested%20in-Chromium%20%7C%20Firefox%20%7C%20WebKit-0d9488?style=flat-square)](#limitations)
+[![GitHub stars](https://img.shields.io/github/stars/russlank/brain-tornado?style=flat-square&logo=github&color=0d9488)](https://github.com/russlank/brain-tornado)
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/russlank)
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-%23FFDD00.svg?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/russlank)
+
 **Think in branches.** BrainTornado is a visual brainstorming editor that runs entirely in your browser:
 no account, no server, no network connection. Its editing engine is a TypeScript library that other
 applications can embed.
