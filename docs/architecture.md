@@ -1,242 +1,443 @@
 # Architecture
 
-This document describes the structure and the decisions behind it.
+This page describes the parts of BrainTornado, how they work together and which rules keep them apart.
+Read [How it works](how-it-works.md) first if you want to see the parts in action.
+[Design decisions](decisions.md) has the reasons and alternatives.
 
-## Principles
+- [The parts](#the-parts)
+- [Principles, and the code behind them](#principles-and-the-code-behind-them)
+- [Objects at run time](#objects-at-run-time)
+- [Who owns which state](#who-owns-which-state)
+- [Inside the core](#inside-the-core)
+- [Inside the renderer](#inside-the-renderer)
+- [Inside the editor](#inside-the-editor)
+- [Inside the application](#inside-the-application)
+- [Errors and untrusted input](#errors-and-untrusted-input)
+- [How the rules are enforced](#how-the-rules-are-enforced)
 
-- **One authoritative document.** The diagram, its geometry and all text formats are derived from
-  the document and never hold their own copy of the content.
-- **Headless core.** The document engine knows nothing about browsers, SVG, files or Markdown.
-- **One way to change data.** Every document change is a command run in a transaction. A failed
-  command changes nothing.
-- **Local-first.** Editing needs no account, server or network connection.
-
-## Parts
-
-| Part         | Folder              | Responsibility                                                          | State                                  |
-| ------------ | ------------------- | ----------------------------------------------------------------------- | -------------------------------------- |
-| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md)       |
-| Geometry     | `src/geometry/`     | Points, sizes and rectangles                                            | Complete                               |
-| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; line breaking; no DOM | Complete                               |
-| View state   | `src/view/`         | Selection, collapsed branches and camera, for each view; no DOM         | Complete                               |
-| SVG renderer | `src/renderer-svg/` | Scene, text measurement, hit testing                                    | Complete, with SVG export              |
-| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into actions                      | Complete                               |
-| Editor       | `src/editor/`       | Connects the parts; the embedding API                                   | Complete, see [editor.md](editor.md)   |
-| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Complete, see [formats.md](formats.md) |
-| Application  | `src/app/`          | Shell, menus, dialogs, search field, files, recovery                    | Complete                               |
+## The parts
 
 ```mermaid
 flowchart TD
-    App[Application or other host] --> Editor[Editor]
-    Editor --> Interaction[Interaction]
-    Editor --> Renderer[SVG renderer]
-    Editor --> View[View state]
-    Interaction --> View
-    Renderer --> Layout[Layout]
+    Host["Application, or another host"]
+    subgraph Browser["Needs a browser"]
+        Editor[Editor]
+        Interaction[Interaction]
+        Renderer[SVG renderer]
+    end
+    subgraph Headless["Works without a browser"]
+        View[View state]
+        Layout[Layout]
+        Formats[Formats]
+        Core[Core]
+    end
+    Host --> Editor
+    Host --> Formats
+    Host --> Core
+    Editor --> Interaction
+    Editor --> Renderer
+    Editor --> Layout
+    Editor --> View
+    Renderer --> Layout
     Renderer --> View
-    View --> Core[Headless core]
+    Interaction --> Core
+    View --> Core
     Layout --> Core
-    App --> Formats[JSON and Markdown codecs]
     Formats --> Core
 ```
 
-An arrow means "may depend on". Every part may also use the core and, except for the application, the
-geometry. Nothing points out of the core. ESLint enforces these rules: a part can import only the
-`index.ts` of the parts that it may use.
+An arrow means "imports". All of them point towards the core, and the core imports nothing. Left out of
+the picture: the editor and the renderer also use the core directly, and all parts except the formats,
+the core and the application use `src/geometry`.
 
-A change flows in one direction. Input becomes an action, the action changes the view state or runs a
-command, and the editor schedules one redraw from the result. The renderer never changes either.
+| Part         | Folder              | Responsibility                                           | Must not know                |
+| ------------ | ------------------- | -------------------------------------------------------- | ---------------------------- |
+| Core         | `src/core/`         | Documents, commands, undo, change events                 | Browser, pictures, files     |
+| Geometry     | `src/geometry/`     | Points, sizes, rectangles                                | Everything else              |
+| Layout       | `src/layout/`       | Positions, line breaks, drop places                      | SVG, fonts, selection        |
+| View state   | `src/view/`         | Selection, collapsed branches, camera, arrow key targets | SVG, input                   |
+| Formats      | `src/formats/`      | JSON and Markdown to and from documents                  | Sessions, dialogs            |
+| SVG renderer | `src/renderer-svg/` | Measures and draws; tells what is under the pointer      | Commands, keys               |
+| Interaction  | `src/interaction/`  | Recognizes gestures and keys                             | What they mean               |
+| Editor       | `src/editor/`       | Connects the parts; actions; API for hosts               | Files, page around it        |
+| Application  | `src/app/`          | Toolbar, notes, search, files, recovery                  | Everything inside the editor |
 
-### Inside the core
+The last column is the useful one when you wonder where new code belongs.
 
-The core has three layers, and each may import only from those after it:
+## Principles, and the code behind them
 
-1. `session/`: the open document over time. `DocumentSession` coordinates `History` (undo and redo)
-   and `Publisher` (event delivery).
-2. `commands/`: one edit. `run-command.ts` runs it, `handlers.ts` has one handler for each command,
-   `checks.ts` the shared preconditions, and `Draft` collects changes until they are committed.
-3. `model/`: the document itself, its rules, and reading it from untrusted data.
+### One document, everything else is derived
 
-A new command needs its type in `commands/types.ts` and its handler in `handlers.ts`; the compiler
-reports a missing handler. History, events and session need no change, because they work with
-changed nodes and not with commands.
+The picture, its geometry and all files are calculated from the document. There is no second copy
+of the content that could become outdated. The renderer gets the following from outside. It can read, but
+it has no way to change anything:
 
-### Inside the editor
+<!-- source: src/renderer-svg/scene.ts -->
 
-`Editor` only connects parts and schedules drawing. What the user can do is spread over small files:
+```ts
+export interface DiagramSource {
+  readonly document: DocumentSnapshot;
+  isCollapsed(id: NodeId): boolean;
+  visibleChildrenOf(id: NodeId): readonly NodeId[];
+}
+```
 
-- `actions.ts`: one table of named actions with their label, availability and effect. Keys, buttons
-  and host applications all use it, so they cannot behave differently. `default-keys.ts` binds keys.
-- `title-editor.ts` is the text field; `title-edits.ts` decides what its text does to the document.
-- `branch-move.ts` turns a drag into a preview and one command; `src/interaction/branch-drag.ts`
-  recognizes the gesture and `src/layout/drop-place.ts` finds the place.
-- `clipboard.ts` copies, cuts and pastes.
+### One way to change data
 
-A new action needs an entry in `actions.ts` and, if wanted, a key and a button with `data-action`.
+Every change is a command. `runCommand` takes a document and returns another one; it never modifies the
+one it got. The work is done on a _draft_, a scratch copy of what changes. If the command turns out to be
+impossible, the draft is thrown away, so there are no half-finished edits:
 
-## State ownership
+<!-- source: src/core/commands/run-command.ts -->
 
-| State        | Examples                                                 | Owner                        | Saved |
-| ------------ | -------------------------------------------------------- | ---------------------------- | ----- |
-| Document     | Ideas, notes, hierarchy, order                           | Document session in the core | Yes   |
-| Presentation | Layout preference, persistent colors                     | Document                     | Yes   |
-| View         | Selection, collapsed branches, zoom, an edit in progress | One editor view              | No    |
-| Render cache | Sizes, positions, SVG elements                           | One renderer                 | No    |
+```ts
+export function runCommand(
+  document: DocumentSnapshot,
+  command: DocumentCommand,
+  context: CommandContext,
+): CommandSuccess | Failure {
+  const draft = new Draft(document);
+  try {
+    const created = stage(draft, command, context).filter((id) => draft.get(id));
+    const changes = draft.changes();
+    return {
+      ok: true,
+      document: changes.length > 0 ? applyChanges(document, changes) : document,
+      changes,
+      created,
+    };
+  } catch (error) {
+    if (error instanceof Rejection) return { ok: false, error: error.reason };
+    throw error;
+  }
+}
+```
 
-View changes such as zooming or collapsing are not document edits and do not enter the undo history.
+### Each module has one reason to change
 
-## Decisions
+Files are small and named after their job. Dragging a branch is a good example. It could be one big
+function, but it is four pieces, and each can change without the others:
 
-### One package with enforced boundaries
+| Question                           | Answered by                        | Tested            |
+| ---------------------------------- | ---------------------------------- | ----------------- |
+| Is this a drag, a click, a cancel? | `src/interaction/branch-drag.ts`   | In browsers       |
+| Which place is at this point?      | `src/layout/drop-place.ts`         | Without a browser |
+| What would the drop do?            | `src/editor/branch-move.ts`        | In browsers       |
+| How does the preview look?         | `src/renderer-svg/drop-preview.ts` | In browsers       |
 
-The repository is one npm package with a folder for each part, not a monorepo. Separate packages would add versioning and build work without a benefit. The boundary that
-matters most is checked by tools, not only by convention:
+### Extend by adding
 
-- `tsconfig.headless.json` compiles geometry, layout and view state without the DOM library.
-- `tsconfig.core.json` compiles `src/core` without the DOM library and rejects imports from other
-  source folders.
-- `scripts/test-library.sh` packs the library and uses it in a separate project, in the browser build
-  and in Node.js.
-- ESLint rejects package imports in `src/core`, imports from a lower to a higher core layer, and
-  imports from outside that bypass `src/core/index.ts`.
+Adding something new should not mean editing many old places. Commands, for example, are entries in a
+table. The type of that table demands an entry for each kind of command, so the compiler tells you when
+one is missing:
 
-Splitting the core into its own package later is then mostly a matter of moving files.
+<!-- source: src/core/commands/handlers.ts -->
 
-### The library is compiled, not bundled
+```ts
+type Handlers = {
+  readonly [T in SingleCommand['type']]: Handler<Extract<SingleCommand, { type: T }>>;
+};
+```
 
-`npm run build:library` runs only the TypeScript compiler. That gives modules and types with the same
-structure as the source, which bundlers can reduce to what is used, and needs no second build
-configuration. All public names come from one entry, `src/index.ts`. Separate entries for the core and
-the formats would let an application avoid markdown-it, but bundlers already leave out unused modules.
+Undo, events and drawing need no change for a new command, because they work with changed nodes. Actions,
+keys and file formats are tables in the same way. The [developer guide](development.md#recipes) has a
+recipe for each.
 
-### Toolchain
+### Ask only for what is needed
 
-TypeScript in strict mode, Vite, npm with a lockfile, Vitest for tests without a browser, and
-Playwright for tests in a real browser. All versions are exact. These are widely used tools that
-build a static site without custom scripts.
+The less a piece of code asks for, the more places can use it, and the easier it is to test. The view
+state needs only two things from a session, the document and its events, and says exactly that:
 
-TypeScript stays on 6.0 for now: the current `typescript-eslint` release does not support 6.1 or
-later.
+<!-- source: src/view/view-state.ts -->
 
-### Relative asset URLs
+```ts
+constructor(session: Pick<DocumentSession, 'document' | 'subscribe'>) {
+  this.#document = session.document;
+  this.#selected = [this.#document.rootId];
+  this.#unsubscribe = session.subscribe((event) => this.#follow(event));
+}
+```
 
-The build uses relative URLs so that one build works at a domain root and in a subfolder.
+The layout asks for a root and two functions instead of a document. Therefore the same layout serves the screen,
+the export with all branches expanded, and tests with invented sizes:
 
-### Immutable nodes in a table
+<!-- source: src/layout/tree-layout.ts -->
 
-Nodes are stored by ID, and each lists its children. Looking up and changing a node is simple, moving
-a branch changes only the parents involved, and deep trees need no recursion. A nested tree would
-match the picture more directly but makes every lookup and move a search.
+```ts
+export interface LayoutSource {
+  readonly rootId: NodeId;
+  childrenOf(id: NodeId): readonly NodeId[];
+  sizeOf(id: NodeId): Size;
+}
+```
 
-Nodes are frozen, and an edit replaces the affected ones. Views can keep a snapshot without copying
-it, and nobody can change the document except through commands. The cost is that every edit copies
-the node table and checks the whole tree. That took about 0.2 ms for 1,000 nodes and 11 to 14 ms for
-50,000 (Node.js 26 on the development machine), so a more complex structure is not justified.
+### Pass in what can differ
 
-### Undo by recorded changes
+Some things are different in the browser, in Node.js and in tests. Such things are passed in from outside.
+Line breaking gets a function that measures
+text: a canvas in the browser, and in a test a function that counts letters. A session can be given an
+ID generator in the same way, so tests have predictable IDs.
 
-A command produces a list of nodes before and after the edit. Applying the list restores the result,
-applying it reversed undoes it, and events carry the same list. One mechanism therefore serves all
-commands, and no command needs its own undo code. Redo repeats the recorded result and not the
-command, so generated IDs stay the same. Unchanged nodes are shared, which keeps the history small.
+<!-- source: src/renderer-svg/title-sizer.ts -->
 
-### Events from listeners are queued
+```ts
+export function createCanvasMeasure(fontFamily: string): MeasureWidth {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) throw new Error('This browser cannot measure text.');
+  // The same setting as in the style of the diagram.
+  context.textRendering = 'geometricPrecision';
+  context.font = `${TEXT_STYLE.fontSize}px ${fontFamily}`;
+  return (text) => context.measureText(text).width;
+}
+```
 
-A command run inside a listener is applied at once, but its event waits. Rejecting such commands
-would lose input, for example text that is committed because the view removes the text field.
-Delivering the event immediately would show later listeners the changes in the wrong order.
+Dragging works the same way. The code that recognizes the gesture calls the four functions below. It does
+not know what they do; in the editor, `BranchMove` moves branches with them:
 
-### Tree layout with a band for each branch
+<!-- source: src/interaction/branch-drag.ts -->
 
-Every branch gets a horizontal band as high as its content, and children start right after their
-parent. Overlaps are impossible by construction, which matters more here than using every gap. A node
-also stays in place when its own branch grows or is collapsed. Algorithms that interlock branches
-need less height but lose both properties.
+```ts
+export interface DragHandler {
+  start(nodeId: NodeId): void;
+  /** The pointer is at this point, in CSS pixels within the element. */
+  move(point: Point): void;
+  drop(): void;
+  cancel(): void;
+}
+```
 
-### Redraw everything, touch only what differs
+### Interchangeable implementations
 
-Each redraw computes the whole layout and compares it with the existing SVG elements. Tracking which
-nodes a change could affect would be faster but is easy to get wrong, because one long title can move
-the entire diagram. With 1,000 visible ideas, an edit is still shown in the next frame in Chromium and
-Firefox; see the [measurements](performance.md).
+Things of the same kind have the same interface, so one can take the place of another. The application
+chooses a codec by the file name, and from then on treats all formats the same:
 
-### Text measured with a canvas
+<!-- source: src/formats/codec.ts -->
 
-Titles are measured with a canvas, which causes no layout work in the page. Drawing and measuring both
-use `text-rendering: geometricPrecision`. Without it, Chromium rounds glyph sizes at each zoom level,
-and Arabic text became 3 % wider than measured.
+```ts
+export interface DocumentCodec {
+  /** Reads untrusted text. The resulting document is valid and within the default limits. */
+  decode(source: string, options?: DecodeOptions): DecodeResult;
+  encode(document: DocumentSnapshot): EncodeResult;
+}
+```
 
-### Focus on the diagram, not on its nodes
+The export uses this too. To export what is on the screen, it passes the view. To export everything, it
+passes a small object that says "no branch is collapsed":
 
-The SVG is the only focusable element and names the active node with `aria-activedescendant`. Nodes
-can therefore be moved and redrawn without losing the keyboard focus.
+<!-- source: src/editor/editor.ts -->
 
-### Keys are bound to the focused diagram
+```ts
+exportSvg({ includeCollapsed = false } = {}): SvgExport {
+  const { document } = this.session;
+  const everything: DiagramSource = {
+    document,
+    isCollapsed: () => false,
+    visibleChildrenOf: (id) => document.get(id)?.children ?? [],
+  };
+  return exportSvg(includeCollapsed ? everything : this.view, this.#diagram.fontFamily);
+}
+```
 
-Listening on the whole page would be simpler but would take keys from text fields, from other editors
-and from the host. A key is taken only when its action is available. That gives Tab two roles
-without a trap: it adds a child while an idea is selected, and otherwise moves the focus.
+## Objects at run time
 
-### A text field above the diagram for titles
+One page can have several sessions, and one session several editors:
 
-Editing inside SVG would need its own caret, selection, clipboard and input method support. An HTML
-text field has all of it. It is placed over its node in each redraw and is never smaller than
-85 % of the normal text size, so it stays readable when zoomed out.
+```mermaid
+flowchart TD
+    subgraph Session["DocumentSession: the open document"]
+        Snapshot["DocumentSnapshot<br/>immutable, replaced by each edit"]
+        History["History<br/>undo and redo"]
+        Publisher["Publisher<br/>event delivery"]
+    end
+    subgraph E1["Editor 1"]
+        V1[ViewState]
+        D1[SvgDiagram]
+        T1[TitleEditor]
+        A1[Actions and keys]
+        F1[FrameScheduler]
+    end
+    subgraph E2["Editor 2"]
+        V2["ViewState, SvgDiagram, ..."]
+    end
+    E1 -->|execute, undo, redo| Session
+    E2 -->|execute, undo, redo| Session
+    Session -->|events| E1
+    Session -->|events| E2
+```
 
-### Adding an idea and naming it is one step
+The session does not know its editors; they subscribe. `editor.dispose()` ends the subscriptions and
+removes every listener, and the session lives on. All listeners that the editor adds are
+connected to one `AbortSignal`. One call removes them all, so none is forgotten.
 
-The idea is added at once, so the user sees its place, and its title follows. When the title is
-committed, the untitled idea is undone and added again with the same ID and the title. The
-alternative, joining history entries, would make the history of the core more complex for one use.
+## Who owns which state
 
-### The application uses no UI framework
+| State            | Examples                              | Owner                       | In files | Undo                |
+| ---------------- | ------------------------------------- | --------------------------- | -------- | ------------------- |
+| Document         | Ideas, notes, hierarchy, order        | `DocumentSession`           | Yes      | Yes                 |
+| View             | Selection, collapsed branches, camera | `ViewState`                 | No       | No                  |
+| Unfinished input | A title being typed, a drag           | `TitleEditor`, `BranchMove` | No       | Becomes one command |
+| Derived          | Sizes, positions, SVG elements        | `SvgDiagram`                | No       | Calculated again    |
 
-The shell is a toolbar, a notes field, a menu and a dialog, in plain TypeScript and HTML. The diagram
-manages its own elements, so a framework would manage only a few buttons and would be a large
-dependency for that. This can change later without touching the editor, because the shell is just one
-host of its API.
+The rule for new state: if two users who open the same file should both see it, it belongs in the
+document. Otherwise it belongs in the view.
 
-### Style inside the SVG
+## Inside the core
 
-The style sheet is part of the SVG element. A host needs no extra file. All class names start with `bt-` to stay out of the way of the page.
+The core has three layers, and each may import only from those below it:
 
-### markdown-it as the Markdown parser
+```mermaid
+flowchart TD
+    subgraph S["session/ : the document over time"]
+        DS[DocumentSession] --> H[History]
+        DS --> P[Publisher]
+    end
+    subgraph C["commands/ : one edit"]
+        RC[run-command] --> HA[handlers] --> CH[checks]
+        HA --> DR[Draft]
+    end
+    subgraph M["model/ : the document and its rules"]
+        SN[DocumentSnapshot]
+        TR["tree: the rules of a tree"]
+        RD["read: check untrusted data"]
+    end
+    S --> C --> M
+```
 
-Markdown has too many special cases for a parser of our own. Of three widely used parsers, markdown-it
-was the only one that read every tested input quickly or failed at once. A list with 1,000 levels took
-29 ms, against 1.3 s with marked and more than 12 s with mdast-util-from-markdown, which also needed more than 12 s for two of ten hostile inputs. It is the only runtime dependency, is used only in
-`src/formats/markdown`, and accounts for about two thirds of the application's script.
+An edit runs through them like this:
 
-### Notes keep their Markdown source
+```mermaid
+sequenceDiagram
+    participant Caller
+    participant Session
+    participant Commands as runCommand
+    participant Draft
+    participant History
+    participant Listeners
 
-Imported paragraphs, tables and code become notes exactly as they are written. Converting them to
-plain text would lose content, and there is no other place for it. Exported notes are block quotes,
-because any other form could be mistaken for ideas or titles when the file is read again.
+    Caller->>Session: execute(command)
+    Session->>Commands: document, command
+    Commands->>Draft: stage the edit
+    alt a check fails
+        Commands-->>Session: error
+        Session-->>Caller: ok: false, and nothing has changed
+    else all checks pass
+        Draft-->>Commands: changed nodes
+        Commands->>Commands: apply them, check the whole tree
+        Commands-->>Session: new document and changes
+        Session->>History: add the changes
+        Session->>Session: replace the document, count the revision
+        Session->>Listeners: one event
+        Session-->>Caller: ok: true
+    end
+```
 
-### Export draws from the same scene
+Checking the whole tree after each edit is a safety net: if a handler has a bug, the edit fails with an
+exception instead of damaging the document. [Document engine](core.md) describes the core for its users.
 
-The live diagram and the SVG export share the layout, line breaks and colors in `scene.ts`,
-`title-sizer.ts` and `style.ts`, so they cannot drift apart. The export creates its own elements
-instead of copying the live ones and removing controls, because a forgotten removal would go
-unnoticed. It uses plain attributes and fixed light colors, which more programs understand than CSS
-variables. Each line states its measured width, so that text stays in its box when the font is missing.
+## Inside the renderer
 
-### Recovery is not saving
+`SvgDiagram` owns the elements. The rest is split so that the screen and the exported file share
+everything that must look the same:
 
-While a document has unsaved changes, the application keeps a copy in the local storage of the browser
-and offers it when the page is opened again. The copy is removed when the document is saved or given
-up, and restored work still counts as unsaved. A file therefore remains the only thing that the user
-has to look after.
+```mermaid
+flowchart LR
+    Scene["scene.ts<br/>layout, colors by branch"] --> Live["svg-diagram.ts<br/>node-element.ts<br/>on the screen"]
+    Scene --> Export["export-svg.ts<br/>as a file"]
+    Sizer["title-sizer.ts<br/>line breaks, box sizes"] --> Scene
+    Style["style.ts<br/>colors, sizes"] --> Live
+    Style --> Export
+    Drop["drop-preview.ts"] --> Live
+```
 
-Every page has its own entry and holds a [Web Lock](https://www.w3.org/TR/web-locks/) with its name.
-The browser releases the lock however the page ends, so an entry without a lock was left behind. A
-time stamp that open pages renew would need a guess when a page counts as gone. Without locks, which
-browsers offer only on secure pages (HTTPS or localhost), there is no recovery.
+The SVG has a fixed structure. Later groups are drawn on top of earlier ones. The ideas are in
+reading order, because screen readers follow that order:
 
-### Files are downloads
+```text
+svg.bt-diagram            role="tree", the only element that takes the focus
+├── style                 all styles, with light and dark colors
+└── g.bt-viewport         the camera, as one transform
+    ├── g.bt-edges        path[data-edge-to], one for each idea except the root
+    ├── g.bt-nodes        g[data-node-id], one for each visible idea
+    └── g.bt-drop         preview of a drag, otherwise empty
+```
 
-Saving downloads a file, which works in every browser. Writing directly to the opened file needs an
-interface that not all browsers have, and can be added to `file-access.ts` later.
+## Inside the editor
 
-A chosen file is read and checked before the user is asked about unsaved changes, so a wrong file never
-leads to that question. When several documents are requested, only the last request counts.
+`Editor` connects the parts and schedules drawing. What the user can do is spread over small files:
+
+| File                                | Job                                                        |
+| ----------------------------------- | ---------------------------------------------------------- |
+| `actions.ts`                        | A table of named actions: label, whether available, effect |
+| `default-keys.ts`                   | Which key starts which action                              |
+| `title-editor.ts`, `title-edits.ts` | The text field, and what its text does to the document     |
+| `branch-move.ts`                    | Turns a drag into a preview and one command                |
+| `clipboard.ts`                      | Copy, cut and paste                                        |
+| `frame-scheduler.ts`                | Combines all requests before the next frame into one       |
+
+Keys, toolbar buttons and hosts all go through `editor.run(name)`, so they cannot behave differently:
+
+```mermaid
+flowchart LR
+    Key[Key] --> Run["editor.run(name)"]
+    Button[Toolbar button] --> Run
+    Host[Host application] --> Run
+    Run --> Action[Action]
+    Action -->|changes content| Execute[session.execute]
+    Action -->|changes the view| View[ViewState]
+```
+
+## Inside the application
+
+The application in `src/app` is an ordinary host. It has no access to the inside of the editor, so
+whatever it does, your application can do too.
+
+```mermaid
+flowchart TD
+    Main[main.ts] --> Buttons[action-buttons]
+    Main --> Notes[notes-panel]
+    Main --> Search[search-box]
+    Main --> Files[document-files]
+    Main --> Recovery[recovery]
+    Files --> Access["file-access<br/>choose, read, download"]
+    Files --> Codecs[codecs of src/formats]
+    Files --> Question[question-dialog]
+    Recovery --> Store["recovery-store<br/>one entry for each page"]
+```
+
+## Errors and untrusted input
+
+| Kind                          | Example                              | Treatment                                             |
+| ----------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| A command that cannot be done | Move a branch into itself            | Returned as `{ ok: false, error }` with a stable code |
+| A file that is wrong          | A cycle, a missing node, broken JSON | Diagnostics; the open document stays                  |
+| A listener that fails         | An error in a host's callback        | Reported; the commit and other listeners go on        |
+| A fault in the engine         | A handler that breaks the tree       | An exception, before anything is committed            |
+
+Everything from outside is untrusted: files, the clipboard and recovered work. It is copied and checked
+as data by `readDocument`, and reaches the page only as text. There is no place in the source that
+turns content into HTML.
+
+## How the rules are enforced
+
+| Rule                                                                              | Checked by                      |
+| --------------------------------------------------------------------------------- | ------------------------------- |
+| The core has no browser, packages or other parts                                  | `tsconfig.core.json` and ESLint |
+| Layout, view state and formats work without a browser                             | `tsconfig.headless.json`        |
+| A part imports only what its row in the rules allows, and only through `index.ts` | `eslint.config.js`              |
+| The package works outside this repository                                         | `scripts/test-library.sh`       |
+| The code quoted in these pages is the real code                                   | `tests/docs/docs.test.ts`       |
+
+The import rules are a short list that is worth reading:
+
+<!-- source: eslint.config.js -->
+
+```js
+part('formats', ['core'], ['markdown-it']),
+part('geometry', []),
+part('layout', ['core', 'geometry']),
+part('view', ['core', 'geometry']),
+part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
+part('interaction', ['core', 'geometry']),
+part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
+part('app', ['core', 'editor', 'formats']),
+```

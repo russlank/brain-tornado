@@ -6,6 +6,6 @@
     "outDir": "node_modules/.tmp/types/browser-tests",
     "tsBuildInfoFile": "node_modules/.tmp/browser-tests.tsbuildinfo"
   },
-  "include": ["tests/browser", "tests/measure"],
+  "include": ["tests/browser", "tests/measure", "tests/images"],
   "references": [{ "path": "./tsconfig.core.json" }, { "path": "./tsconfig.browser.json" }]
 }

@@ -1,8 +1,9 @@
 # Document engine
 
 `src/core` holds a document, changes it through commands, and can undo every change. It has no
-dependencies and runs in browsers and Node.js alike. Code in this repository imports only from `src/core/index.ts`; other applications use
-the [package](embedding.md).
+dependencies and runs in browsers and Node.js alike. Code in this repository imports only from
+`src/core/index.ts`; other applications use the [package](embedding.md).
+[Architecture](architecture.md#inside-the-core) shows how it is built.
 
 ```ts
 import { createDocument, createSession } from 'brain-tornado';
@@ -34,6 +35,18 @@ record of the hierarchy; parents are derived from it.
 `findNodes(document, text)` finds ideas by title and notes, without regard to case and accents.
 `toData()` returns plain data for saving, always in the same order for the same content.
 
+```mermaid
+flowchart LR
+    Data[Untrusted data] -->|"readDocument, createSession, load"| Check{Valid?}
+    Check -->|no| Issues[List of issues]
+    Check -->|yes| S1[Snapshot 1]
+    S1 -->|command| S2[Snapshot 2]
+    S2 -->|command| S3[Snapshot 3]
+    S3 -->|"toData()"| Plain[Plain data]
+```
+
+A new snapshot shares all unchanged ideas with the one before it.
+
 Data from outside is checked and copied before use. Every rule of the tree is verified, and unknown
 fields are rejected rather than silently dropped. A failure lists up to 100 issues with their nodes.
 `readDocument` does this without opening a session.
@@ -61,15 +74,41 @@ last. The root cannot be moved, deleted or duplicated, and has no siblings.
 whole batch is rejected and `error.step` tells which one. To refer to a new idea later in the same
 batch, give it an `id`.
 
+```ts
+const { rootId } = session.document;
+session.execute(
+  {
+    type: 'batch',
+    commands: [
+      { type: 'add-child', parentId: rootId, node: { id: 'risks', title: 'Risks' } },
+      { type: 'add-child', parentId: 'risks', node: { title: 'Too little time' } },
+    ],
+  },
+  { label: 'Add risks' },
+); // two new ideas, one undo step, one event
+```
+
 **Results.** Invalid commands return `{ ok: false, error }` with a stable `error.code`; they do not
-throw. A command without a net effect succeeds with `changed: false` and leaves no trace.
+throw. A command that changes nothing, such as moving an idea to where it already is, succeeds with
+`changed: false`. It adds no undo step and sends no event.
 
 ## History
 
 Each edit is one undo step, including a batch. Redo restores the same IDs. A new edit discards the
-steps that could be redone; a rejected or ineffective command does not. The history keeps the
+steps that could be redone; a command that fails or changes nothing does not. The history keeps the
 last 500 edits, and fewer when they changed more than 200,000 nodes in total. The latest edit can
 always be undone.
+
+An entry of the history holds the changed ideas before and after the edit. Undo applies them backwards,
+whatever the command was:
+
+| After            | Can be undone | Can be redone |
+| ---------------- | ------------- | ------------- |
+| edits A, B and C | A, B, C       | none          |
+| undo             | A, B          | C             |
+| undo             | A             | B, C          |
+| redo             | A, B          | C             |
+| a new edit D     | A, B, D       | none          |
 
 Loading a document starts a new history. With `load(data, { unsaved: true })` it counts as unsaved,
 for example after a crash. Saving is not an edit.
@@ -78,6 +117,17 @@ for example after a crash. Saving is not an edit.
 
 Listeners get one event for each change: `edit`, `undo`, `redo` or `load`. It contains the new and
 previous snapshot, the revision and, except for `load`, the changed nodes.
+
+```ts
+session.subscribe((event) => {
+  if (event.type === 'load') return showEverything(event.document);
+  for (const { nodeId, before, after } of event.changes) {
+    if (!before) showAdded(nodeId);
+    else if (!after) showRemoved(nodeId);
+    else showChanged(nodeId, before, after);
+  }
+});
+```
 
 - The change is complete before any listener runs. A listener that throws cannot revert it or keep
   others from being called; its error goes to the `onListenerError` option.

@@ -1,11 +1,23 @@
 # BrainTornado
 
-A local-first visual brainstorming editor. Ideas form an ordered tree that is edited directly on an
-interactive SVG diagram, saved as JSON, and converted to and from Markdown. The editing engine is
-framework-independent TypeScript, so that other applications can embed it.
+**Think in branches.** BrainTornado is a visual brainstorming editor that runs entirely in your browser:
+no account, no server, no network connection. Its editing engine is a TypeScript library that other
+applications can embed.
 
-It runs entirely in the browser, without an account, a server or a network connection. BrainTornado is
-a working name.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/application-dark.png">
+  <img alt="The application: a tree of ideas about a community garden, with a toolbar above and the notes of the selected idea at the right." src="docs/images/application-light.png">
+</picture>
+
+- **Fast to type.** Tab adds a child, Enter a sibling. Everything works with the keyboard.
+- **Direct.** Drag a branch to move it. The preview shows exactly where it will land.
+- **Safe.** Every step can be undone, files are checked before they replace your work, and unsaved work
+  can be recovered after a crash.
+- **Open.** Documents are readable JSON. Exchange them as Markdown, and export pictures as SVG.
+- **Yours.** Nothing leaves your device.
+- **Embeddable.** The editor needs no framework, and the document engine also works without a browser.
+
+BrainTornado is a working name. There is no released version yet.
 
 ## Start
 
@@ -35,6 +47,10 @@ any path. `npm run preview` serves the result locally.
 
 The toolbar offers the same actions. All controls are listed in [docs/editor.md](docs/editor.md#controls).
 
+| Drag above an idea                                                            | Drag onto an idea                                                          | Rename in place                                                   |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![A blue bar above an idea shows the new place.](docs/images/drop-before.png) | ![A frame shows the new parent of the branch.](docs/images/drop-child.png) | ![A text field lies over the idea.](docs/images/title-editor.png) |
+
 ### Files
 
 | Format   | Open | Save | Contains                                                            |
@@ -50,6 +66,24 @@ browser keeps a copy on this device and offers it after a crash or a closed page
 removed when the document is saved or given up. It is stored unencrypted, so save or discard your work
 before you leave a shared computer.
 
+## How it works
+
+The diagram is calculated from the document. Every input becomes a command that changes the document,
+and the picture follows:
+
+```mermaid
+flowchart LR
+    Input[Key, pointer, button] -->|action| Command[Command]
+    Command -->|checked and applied| Document[(Document)]
+    Document -->|event| Layout[Layout]
+    Layout -->|only what differs| SVG[SVG]
+    Document <-->|codecs| Files[JSON, Markdown]
+```
+
+That is why undo, files and changes from a host application need no drawing code of their own, and why
+the engine can be tested without a browser. [How it works](docs/how-it-works.md) follows one idea all
+the way from the data to the SVG element and back.
+
 ## Embed
 
 ```ts
@@ -57,7 +91,16 @@ import { createDocument, createSession, Editor } from 'brain-tornado';
 
 const opened = createSession(createDocument('Product ideas'));
 if (!opened.ok) throw new Error(opened.error.message);
-const editor = new Editor(document.querySelector('#diagram')!, opened.session);
+const { session } = opened;
+
+const editor = new Editor(document.querySelector('#diagram')!, session);
+
+// Your code edits through the same commands as the user, who can undo them too.
+session.execute({
+  type: 'add-child',
+  parentId: session.document.rootId,
+  node: { title: 'From the host' },
+});
 ```
 
 [docs/embedding.md](docs/embedding.md) explains how to install the package, what the host does, and how
@@ -66,18 +109,15 @@ with two editors.
 
 ## Develop
 
-| Command                 | Purpose                                                       |
-| ----------------------- | ------------------------------------------------------------- |
-| `npm run check`         | Run every check below, also the ones in the browser           |
-| `npm run check:code`    | Format, lint, types, unit tests and library; needs no browser |
-| `npm test`              | Tests that need no browser                                    |
-| `npm run test:library`  | Pack the library and use it in a separate project             |
-| `npm run test:browser`  | Build, then test in Chromium, Firefox and WebKit              |
-| `npm run build`         | Build the application into `dist/`                            |
-| `npm run build:library` | Build the package for other applications into `dist-library/` |
-| `npm run measure`       | Measure the performance of the editor                         |
+```sh
+npm run check:code      # format, lint, types, unit tests and library; needs no browser
+npm run test:browser    # build, then test in Chromium, Firefox and WebKit; needs Docker or local browsers
+npm run check           # both; run it before you commit
+```
 
-Browser tests need Docker or local browsers; see [docs/development.md](docs/development.md).
+TypeScript and Vite, with one package at run time: the Markdown parser. The
+[developer guide](docs/development.md) shows where to change what, with step-by-step recipes for a new
+action, command and file format.
 
 ## Limitations
 
@@ -95,13 +135,14 @@ are described there.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md): responsibilities, dependency rules and design decisions
-- [Embedding](docs/embedding.md): using the package in other applications
-- [Document engine](docs/core.md): commands, undo, events and limits
-- [Visual editor](docs/editor.md): API, controls, SVG export and behavior
-- [File formats](docs/formats.md): JSON structure, Markdown rules and warnings
-- [Performance](docs/performance.md): measurements
-- [Development](docs/development.md): repository layout, tests and conventions
+| You want to                          | Read                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------- |
+| use the editor                       | [Use](#use) above, then [all controls](docs/editor.md#controls)                 |
+| put the editor into your application | [Embedding](docs/embedding.md), then [Visual editor](docs/editor.md)            |
+| work with documents in code          | [Document engine](docs/core.md) and [File formats](docs/formats.md)             |
+| understand how it works              | [How it works](docs/how-it-works.md), then [Architecture](docs/architecture.md) |
+| know why it is built this way        | [Design decisions](docs/decisions.md) and [Performance](docs/performance.md)    |
+| change it                            | [Developer guide](docs/development.md)                                          |
 
 ## License
 

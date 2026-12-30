@@ -32,6 +32,6 @@ pointer event to the updated preview.
   Firefox. WebKit needs up to three frames.
 - Only the first display and large collapses grow noticeably with the number of ideas. Each redraw
   computes the whole layout, for the reasons in
-  [architecture.md](architecture.md#redraw-everything-touch-only-what-differs).
+  [Design decisions](decisions.md#redraw-everything-touch-only-what-differs).
 - More than 1,000 visible ideas were not measured in this way.
 - Real devices, touch screens and Safari on a Mac were not measured.

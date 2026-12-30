@@ -38,6 +38,18 @@ editor.canRun('undo'); // for the state of a button; ask again after session and
 editor.describe('undo'); // "Undo (Ctrl+Z)", for a tooltip
 ```
 
+A host can turn this into a button in a few lines:
+
+```ts
+const button = document.querySelector<HTMLButtonElement>('#undo')!;
+button.title = editor.describe('undo');
+button.addEventListener('click', () => editor.run('undo'));
+const update = () => button.toggleAttribute('disabled', !editor.canRun('undo'));
+session.subscribe(update);
+editor.view.subscribe(update);
+update();
+```
+
 The names are in `src/editor/actions.ts`. The application's toolbar works exactly this way.
 
 `editor.show(id)` selects an idea and brings it into view, also when its branch is collapsed. Together
@@ -50,6 +62,8 @@ missing in it because their branch is collapsed. `exportSvg({ includeCollapsed: 
 The file shows the whole diagram whatever the zoom, always in light colors, without selection or
 controls. It contains no scripts, links or other resources. Titles are shortened as on the screen, and
 the full title is the tooltip. Notes are not included. Characters that XML does not allow are replaced.
+
+![An exported file: the community garden as a picture.](images/exported.svg)
 
 Call `editor.commitTitle()` before saving or exporting. It finishes a title that is being edited and
 returns false when the title is refused.
@@ -101,6 +115,8 @@ const keys = [
 
 ### Editing a title
 
+![A text field with a blue frame lies over the idea Herbs.](images/title-editor.png)
+
 Titles are edited in a normal text field on top of the idea, so text selection, spelling and input
 methods work as everywhere. Enter, Tab and leaving the field keep the text, Shift+Enter starts a new
 line, and Escape restores the old title. While an input method composes a word, Enter and Escape
@@ -108,6 +124,10 @@ belong to it. Adding an idea and typing its title is one undo step, and a new id
 a title is removed again. A title that the session refuses stays open for correction.
 
 ### Moving branches
+
+| Before                                                                          | As a child                                                             | Not allowed                                                                                 |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| ![A blue bar above the idea Money, joined to the root.](images/drop-before.png) | ![A frame around Money and a bar to its right.](images/drop-child.png) | ![A red frame around Beans, which is inside the dragged branch.](images/drop-forbidden.png) |
 
 The upper edge of an idea means before it, the lower edge after it, and its middle or the space
 to its right means as its last child. A bar shows the new place and a frame the new parent. A frame
@@ -150,8 +170,8 @@ elsewhere leave the document as it is. A move is one undo step, however many bra
   reader.
 - Pasting plain text from other programs does nothing.
 - The view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
-- On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but the zoom buttons of the
-  application work.
+- On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but
+  the zoom buttons of the application work.
 - The style is an inline `<style>` element. A page with a Content Security Policy must allow inline
   styles.
 - Tested in the desktop versions of Chromium, Firefox and WebKit that Playwright provides, on Linux.

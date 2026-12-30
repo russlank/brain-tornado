@@ -1,0 +1,294 @@
+# Design decisions
+
+This page explains why BrainTornado is built the way it is. Each entry has the same three parts:
+
+- **Choice:** what we do
+- **Why:** the reason, and what we did not choose
+- **Cost:** what we give up
+
+You do not have to read it from start to end. Look up an entry when you wonder "why is it like this?", or
+before you change it. If you change a decision, update its entry. New words are explained in
+[How it works](how-it-works.md#words-used-in-these-pages).
+
+**Data and undo**
+
+- [Immutable nodes in a table](#immutable-nodes-in-a-table)
+- [Undo by recorded changes](#undo-by-recorded-changes)
+- [Events from listeners are queued](#events-from-listeners-are-queued)
+
+**Drawing**
+
+- [Tree layout with a band for each branch](#tree-layout-with-a-band-for-each-branch)
+- [Redraw everything, touch only what differs](#redraw-everything-touch-only-what-differs)
+- [Text measured with a canvas](#text-measured-with-a-canvas)
+- [Style inside the SVG](#style-inside-the-svg)
+
+**Input**
+
+- [Focus on the diagram, not on its nodes](#focus-on-the-diagram-not-on-its-nodes)
+- [Keys work only in the focused diagram](#keys-work-only-in-the-focused-diagram)
+- [A text field above the diagram for titles](#a-text-field-above-the-diagram-for-titles)
+- [Adding an idea and naming it is one step](#adding-an-idea-and-naming-it-is-one-step)
+
+**Files**
+
+- [markdown-it as the Markdown parser](#markdown-it-as-the-markdown-parser)
+- [Notes keep their Markdown source](#notes-keep-their-markdown-source)
+- [Export draws from the same scene](#export-draws-from-the-same-scene)
+- [Files are downloads](#files-are-downloads)
+- [Recovery is not saving](#recovery-is-not-saving)
+
+**Project**
+
+- [One package with checked boundaries](#one-package-with-checked-boundaries)
+- [The library is compiled, not bundled](#the-library-is-compiled-not-bundled)
+- [The application uses no UI framework](#the-application-uses-no-ui-framework)
+- [Common tools with exact versions](#common-tools-with-exact-versions)
+- [Relative addresses in the build](#relative-addresses-in-the-build)
+
+## Data and undo
+
+### Immutable nodes in a table
+
+**Choice:** All ideas are in one table, by ID. Each idea lists the IDs of its children. An idea is never
+modified; an edit puts a new version in its place.
+
+**Why:** Any idea can be found directly by its ID. Moving a branch changes only the old and the new
+parent. The other obvious form, objects nested inside each other, looks more like the picture, but then
+every lookup means searching the tree. Because nothing is modified, any part of the program can keep an
+old document without copying it, and nobody can change the document except through a command.
+
+**Cost:** Every edit copies the table and checks the whole tree. That took about 0.2 ms for 1,000 ideas
+and 11 to 14 ms for 50,000, measured with Node.js 26 on the development machine. This is fast enough, so
+we keep the simple solution.
+
+### Undo by recorded changes
+
+**Choice:** Every edit records which ideas changed, each before and after. Undo puts the "before" back,
+and redo the "after".
+
+**Why:** This one mechanism works for every command. A new command needs no undo code, so nobody can
+forget or break it. Redo restores the recorded result instead of running the command again, so new ideas
+keep their IDs.
+
+**Cost:** The history keeps old versions of ideas in memory. Unchanged ideas are shared and not copied,
+and the length of the history is limited.
+
+### Events from listeners are queued
+
+**Choice:** A listener may run a command while it handles an event. The command takes effect at once, but
+its event is sent only after all listeners have received the current one.
+
+**Why:** Refusing such a command could lose what the user typed: when an idea disappears, for example,
+its open text field is closed and the text is saved at that moment. Sending the new event immediately
+would let some listeners see the second change before the first.
+
+**Cost:** The document in an event can be older than the current document of the session.
+
+## Drawing
+
+### Tree layout with a band for each branch
+
+**Choice:** Every branch gets a horizontal strip of its own, as high as everything in it.
+
+**Why:** Strips do not overlap, so ideas cannot overlap either. An idea also stays in its place when its
+own branch grows or is collapsed. Other methods push branches into the gaps of their neighbors. That
+saves height, but both advantages are lost.
+
+**Cost:** Diagrams are somewhat higher than necessary.
+
+### Redraw everything, touch only what differs
+
+**Choice:** After every change, all positions are calculated again. The result is compared with what is on
+the screen, and only the differences are written.
+
+**Why:** The alternative is to work out in advance what a change affects. That is faster but easy to get
+wrong, because one longer title can move the whole diagram. A mistake there leaves parts of an old
+picture on the screen.
+
+**Cost:** More calculation for each edit. With 1,000 visible ideas, Chromium and Firefox still show an
+edit in the next frame; see the [measurements](performance.md).
+
+### Text measured with a canvas
+
+**Choice:** The width of a title is measured with a canvas that is never shown. Measuring and drawing both
+use the setting `text-rendering: geometricPrecision`.
+
+**Why:** Measuring in the page itself would make the browser recalculate the page. Without the setting,
+Chromium rounds the size of letters at each zoom level, and Arabic text became 3 % wider than measured.
+
+**Cost:** The font must be known before measuring. When a web font arrives late, titles are measured again.
+
+### Style inside the SVG
+
+**Choice:** The styles are part of the SVG element. All class names start with `bt-`.
+
+**Why:** An application that embeds the editor has no style file to include, and the names do not clash
+with those of its page.
+
+**Cost:** Pages with a Content Security Policy have to allow inline styles.
+
+## Input
+
+### Focus on the diagram, not on its nodes
+
+**Choice:** Only the SVG as a whole can have the keyboard focus. The attribute `aria-activedescendant`
+tells screen readers which idea is active.
+
+**Why:** If a single idea had the focus, redrawing or removing it could lose the focus.
+
+**Cost:** The editor has to draw the mark of the active idea itself.
+
+### Keys work only in the focused diagram
+
+**Choice:** The editor listens for keys on its own diagram, not on the whole page. It uses a key only when
+the action is possible at that moment.
+
+**Why:** Listening on the whole page would be simpler, but would take keys away from text fields, other
+editors and the application around it. The second rule solves the problem of the Tab key: while an idea is
+selected, Tab adds a child. Otherwise it leaves the diagram as usual, so nobody is trapped in it.
+
+**Cost:** The user has to click or tab into the diagram before its keys work.
+
+### A text field above the diagram for titles
+
+**Choice:** While a title is edited, a normal HTML text field lies exactly over the idea.
+
+**Why:** SVG has no text field. We would have to build the cursor, text selection, clipboard and support
+for input methods, such as those for Chinese, ourselves. An HTML text field has all of this.
+
+**Cost:** The field must follow its idea in every redraw. Its text never gets smaller than 85 % of the
+normal size, so it is a little larger than the idea when the diagram is zoomed out.
+
+### Adding an idea and naming it is one step
+
+**Choice:** A new idea appears at once, and then its title is typed. For undo, both are one step.
+
+**Why:** The user sees the place of the idea while typing. When the title is finished, the editor undoes
+the empty idea and adds it again with the same ID and the title. The alternative was a way to join two
+steps in the history, which would make the core more complex for this single use.
+
+**Cost:** Listeners of the session see three events for one new idea.
+
+## Files
+
+### markdown-it as the Markdown parser
+
+**Choice:** Markdown is read with the package markdown-it. It is the only package that the application
+needs at run time.
+
+**Why:** Markdown has too many special cases to write a parser ourselves. We tried three common packages
+with difficult files. Only markdown-it handled every file quickly or refused it at once:
+
+| Package                  | A list with 1,000 levels |
+| ------------------------ | ------------------------ |
+| markdown-it              | 29 ms                    |
+| marked                   | 1.3 s                    |
+| mdast-util-from-markdown | more than 12 s           |
+
+The last one also needed more than 12 s for two of ten files that were made to cause trouble.
+
+**Cost:** markdown-it is about two thirds of the application's script. Only `src/formats/markdown` uses it,
+so it could be replaced.
+
+### Notes keep their Markdown source
+
+**Choice:** Paragraphs, tables and code from a Markdown file become notes exactly as they are written.
+When notes are exported, they become block quotes.
+
+**Why:** Turning them into plain text would lose content. Block quotes are used because any other form
+could be mistaken for an idea when the file is read again.
+
+**Cost:** The notes field shows Markdown signs such as `**` instead of bold text.
+
+### Export draws from the same scene
+
+**Choice:** The screen and the SVG file use the same code for positions, line breaks and colors:
+`scene.ts`, `title-sizer.ts` and `style.ts`. The file then gets newly made elements.
+
+**Why:** Shared code keeps the two pictures alike. Copying the elements from the screen and removing the
+buttons and marks would be shorter, but nobody would notice when a removal is forgotten.
+
+**Cost:** The file always has light colors, written directly at each element, because many programs do not
+understand CSS variables. Each line of text also states its width, so that it stays in its box if the font
+is missing on another computer.
+
+### Files are downloads
+
+**Choice:** Saving downloads a file.
+
+**Why:** This works in every browser. Writing directly into the opened file does not, and can be added
+later in `file-access.ts`.
+
+**Cost:** Saving again creates another file in the download folder.
+
+Two rules make opening safe. A file is read and checked before the application asks about unsaved changes,
+so a wrong file never leads to that question. And if the user chooses several files quickly one after the
+other, only the last one counts.
+
+### Recovery is not saving
+
+**Choice:** While there are unsaved changes, the browser keeps a copy on the device. After a crash, the
+application offers that copy. It is deleted when the document is saved or given up.
+
+**Why:** The user should have only one thing to look after, and that is the file. Restored work
+therefore still counts as unsaved.
+
+**Cost:** Recovery works only on HTTPS pages and localhost. The reason is how a copy is recognized as left
+behind: every open page holds a [Web Lock](https://www.w3.org/TR/web-locks/), which the browser releases
+however the page ends. A copy without a lock belongs to a page that is gone. Browsers offer these locks
+only on secure pages. A time stamp would work everywhere, but could only guess whether a page is gone.
+
+## Project
+
+### One package with checked boundaries
+
+**Choice:** The repository is one npm package with a folder for each part. Tools check which part may use
+which other part.
+
+**Why:** Separate packages would need their own versions and builds, without a benefit today. But rules
+that nobody checks are soon broken. [Architecture](architecture.md#how-the-rules-are-enforced) lists the
+checks.
+
+**Cost:** A new part has to be added to the configuration. In return, moving the core into its own package
+later would be easy.
+
+### The library is compiled, not bundled
+
+**Choice:** `npm run build:library` only runs the TypeScript compiler. The result has one file for each
+source file.
+
+**Why:** It needs no second build configuration, and the bundler of the other application can leave out
+what is not used.
+
+**Cost:** Other applications need a bundler or an import map. There is one entrance for everything,
+`src/index.ts`, and so markdown-it is always installed along.
+
+### The application uses no UI framework
+
+**Choice:** The toolbar, the notes field, the menu and the dialog are plain HTML and TypeScript.
+
+**Why:** The editor manages the diagram itself. A framework would only take care of a few buttons and would
+be a large dependency for that.
+
+**Cost:** If the application gets many more panels, this should be decided again. The editor would not have
+to change.
+
+### Common tools with exact versions
+
+**Choice:** TypeScript in strict mode, Vite, npm, Vitest for tests without a browser and Playwright for
+tests in real browsers. All versions are exact.
+
+**Why:** These tools are widely known and need hardly any scripts of our own. Exact versions give everyone
+the same result.
+
+**Cost:** Updates have to be made on purpose. TypeScript stays at 6.0 for now, because the current
+`typescript-eslint` does not support 6.1 or later.
+
+### Relative addresses in the build
+
+**Choice:** The built page refers to its files with relative addresses.
+
+**Why:** The same build works at the top of a domain and in a subfolder.
+
+**Cost:** None known.

@@ -31,7 +31,31 @@ const editor = new Editor(document.querySelector('#diagram')!, session);
 [examples/embedding](../examples/embedding/main.ts) is a complete page with two independent editors
 and buttons of its own. Run `npm run dev` and open `/examples/embedding/index.html`.
 
+![Two editors on one page, each with its own buttons and its content as Markdown below.](images/embedding.png)
+
 ## Who does what
+
+```mermaid
+sequenceDiagram
+    participant Host as Your code
+    participant Session
+    participant Editor
+    actor User
+
+    Host->>Session: createSession(document)
+    Host->>Editor: new Editor(container, session)
+    Host->>Session: subscribe(listener)
+    User->>Editor: types a title
+    Editor->>Session: execute(command)
+    Session-->>Editor: event: draw
+    Session-->>Host: event: for example update a list
+    Host->>Session: execute(command)
+    Session-->>Editor: event: draw
+    Session-->>Host: event
+    Host->>Editor: dispose()
+```
+
+Your code and the user are equal: both change the document only through the session.
 
 | Task                                             | Done by                              |
 | ------------------------------------------------ | ------------------------------------ |
@@ -40,6 +64,19 @@ and buttons of its own. Run `npm run dev` and open `/examples/embedding/index.ht
 | Converting to and from JSON and Markdown         | Codecs, see [formats.md](formats.md) |
 | Buttons, dialogs, a field for notes              | The host, with `run` and `canRun`    |
 | Loading and storing files, or saving to a server | The host, with codecs and a session  |
+
+A host that keeps the document on a server could do it like this. `upload` stands for your own code:
+
+```ts
+async function save() {
+  if (!editor.commitTitle()) return; // the title being typed was refused
+  const save = session.prepareSave();
+  const encoded = jsonCodec.encode(save.document);
+  if (!encoded.ok) return;
+  await upload(encoded.text);
+  save.confirm(); // only now the changes count as saved
+}
+```
 
 - **Editing from the host.** Run commands with `session.execute`. Every editor on that session follows,
   and the user can undo the change.

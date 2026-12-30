@@ -43,7 +43,7 @@ export default tseslint.config(
   part('layout', ['core', 'geometry']),
   part('view', ['core', 'geometry']),
   part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
-  part('interaction', ['core', 'geometry', 'view']),
+  part('interaction', ['core', 'geometry']),
   part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
   part('app', ['core', 'editor', 'formats']),
 );

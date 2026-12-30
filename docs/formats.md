@@ -14,6 +14,28 @@ const encoded = jsonCodec.encode(session.document);
 if (encoded.ok) await writeFile(encoded.text);
 ```
 
+```mermaid
+flowchart LR
+    Text[Text] -->|decode| Parse[Read the format]
+    Parse --> Rules[Check all rules<br/>of a document]
+    Rules -->|"ok, with warnings"| Document[Document]
+    Parse -->|error| Diagnostics[Diagnostics]
+    Rules -->|error| Diagnostics
+    Document -->|encode| Text2["Text, with warnings"]
+```
+
+Both formats implement the same small interface, and so can [your own](development.md#add-a-file-format):
+
+<!-- source: src/formats/codec.ts -->
+
+```ts
+export interface DocumentCodec {
+  /** Reads untrusted text. The resulting document is valid and within the default limits. */
+  decode(source: string, options?: DecodeOptions): DecodeResult;
+  encode(document: DocumentSnapshot): EncodeResult;
+}
+```
+
 An **error** means that there is no result. A **warning** means that the result differs from the
 source, and says how. Each kind of warning is reported once, with the first line it applies to.
 
@@ -86,6 +108,15 @@ Exporting warns when a document has `metadata` or `presentation`. IDs are new af
   > - and may look like Markdown
   - Core engine
 - Delivery
+```
+
+The picture and the outline above have the same structure:
+
+```mermaid
+flowchart LR
+    P["Product ideas<br/>with notes"] --- A["Architecture<br/>with notes"]
+    P --- D[Delivery]
+    A --- C[Core engine]
 ```
 
 The root is the heading and all other ideas are a nested list, because headings have only six levels.
