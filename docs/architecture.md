@@ -157,8 +157,8 @@ need less height but lose both properties.
 
 Each redraw computes the whole layout and compares it with the existing SVG elements. Tracking which
 nodes a change could affect would be faster but is easy to get wrong, because one long title can move
-the entire diagram. Measured in headless Chromium on the development machine: 1,000 ideas appear in
-about 60 ms, and an edit including the wait for the next frame takes about 21 ms.
+the entire diagram. With 1,000 visible ideas, an edit is still shown in the next frame in Chromium and
+Firefox; see the [measurements](performance.md).
 
 ### Text measured with a canvas
 

@@ -7,7 +7,8 @@ src/index.ts     the public API of the package
 src/<part>/      the parts described in architecture.md, each with an index.ts as its interface
 tests/<part>/    tests that need no browser (*.test.ts)
 tests/browser/   Playwright tests (*.spec.ts); fixture/ is a page that embeds editors, diagram.ts has the helpers
-examples/        small applications that use only the public API
+examples/        an application that uses only the public API, and sample documents
+tests/measure/   performance measurements, see performance.md
 scripts/         helper scripts used by npm commands
 docs/            documentation
 ```
@@ -41,10 +42,18 @@ BROWSER_TESTS=local npm run test:browser
 A test may skip a browser only when Playwright cannot do there what the test needs. Input methods, for
 example, can be simulated only in Chromium.
 
+## Accessibility
+
+`app-accessibility.spec.ts` checks the page with [axe-core](https://github.com/dequelabs/axe-core) in
+its main states, in light and dark colors, and measures the contrast of the diagram itself, which axe
+does not judge. Add new dialogs and menus there. Such tools find only a part of the problems, so also try
+new controls with the keyboard alone.
+
 ## Continuous integration
 
 Woodpecker runs [.woodpecker/ci.yaml](../.woodpecker/ci.yaml) on every push, pull request and tag:
-`npm run check:code` on Node.js 24, then the browser tests in the Playwright image. It publishes
+`npm run check:code` on Node.js 24, then the browser tests with all three engines in the Playwright
+image. It publishes
 nothing. When `@playwright/test` is updated, update the image version in that file too.
 
 ## Conventions

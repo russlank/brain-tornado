@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "documentId": "sample-product-launch",
+  "rootId": "idea-1",
+  "presentation": {
+    "layout": "right"
+  },
+  "nodes": {
+    "idea-1": {
+      "id": "idea-1",
+      "title": "Product launch",
+      "notes": "A sample in the native format. It uses every field of the schema.",
+      "children": [
+        "idea-2",
+        "idea-5",
+        "idea-9",
+        "idea-16"
+      ]
+    },
+    "idea-2": {
+      "id": "idea-2",
+      "title": "Goals",
+      "children": [
+        "idea-3",
+        "idea-4"
+      ]
+    },
+    "idea-3": {
+      "id": "idea-3",
+      "title": "100 active teams after three months",
+      "notes": "Counted as teams that edit in at least two weeks of a month.",
+      "children": []
+    },
+    "idea-4": {
+      "id": "idea-4",
+      "title": "Feedback from every team",
+      "children": []
+    },
+    "idea-5": {
+      "id": "idea-5",
+      "title": "Audience",
+      "children": [
+        "idea-6",
+        "idea-7",
+        "idea-8"
+      ]
+    },
+    "idea-6": {
+      "id": "idea-6",
+      "title": "Small product teams",
+      "children": []
+    },
+    "idea-7": {
+      "id": "idea-7",
+      "title": "Teachers\nand students",
+      "notes": "Ask two schools to try it first.",
+      "children": []
+    },
+    "idea-8": {
+      "id": "idea-8",
+      "title": "Übersetzer, مترجمون, 翻訳者",
+      "notes": "Texts in any language and script work.",
+      "children": []
+    },
+    "idea-9": {
+      "id": "idea-9",
+      "title": "Work",
+      "metadata": {
+        "owner": "Kim",
+        "priority": 1
+      },
+      "children": [
+        "idea-10",
+        "idea-13",
+        "idea-14"
+      ]
+    },
+    "idea-10": {
+      "id": "idea-10",
+      "title": "Website",
+      "children": [
+        "idea-11",
+        "idea-12"
+      ]
+    },
+    "idea-11": {
+      "id": "idea-11",
+      "title": "Write the text",
+      "children": []
+    },
+    "idea-12": {
+      "id": "idea-12",
+      "title": "Screenshots",
+      "metadata": {
+        "sizes": [
+          800,
+          1600
+        ]
+      },
+      "children": []
+    },
+    "idea-13": {
+      "id": "idea-13",
+      "title": "Pricing",
+      "children": []
+    },
+    "idea-14": {
+      "id": "idea-14",
+      "title": "Support",
+      "children": [
+        "idea-15"
+      ]
+    },
+    "idea-15": {
+      "id": "idea-15",
+      "title": "Answer within a day",
+      "children": []
+    },
+    "idea-16": {
+      "id": "idea-16",
+      "title": "Risks",
+      "children": [
+        "idea-17",
+        "idea-18"
+      ]
+    },
+    "idea-17": {
+      "id": "idea-17",
+      "title": "Too many features at once",
+      "notes": "Decide what to leave out:\n\n- import from other tools\n- mobile app",
+      "children": []
+    },
+    "idea-18": {
+      "id": "idea-18",
+      "title": "No time for testing",
+      "children": []
+    }
+  }
+}

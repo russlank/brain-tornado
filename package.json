@@ -32,6 +32,7 @@
     "test:watch": "vitest",
     "test:library": "scripts/test-library.sh",
     "test:browser": "scripts/browser-tests.sh",
+    "measure": "scripts/browser-tests.sh --config playwright.measure.config.ts",
     "check:code": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:library",
     "check": "npm run check:code && npm run test:browser"
   },

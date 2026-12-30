@@ -7,7 +7,7 @@
     "outDir": "node_modules/.tmp/types/tools",
     "tsBuildInfoFile": "node_modules/.tmp/tools.tsbuildinfo"
   },
-  "exclude": ["tests/browser"],
+  "exclude": ["tests/browser", "tests/measure"],
   "include": ["tests", "*.config.ts", "package.json"],
   "references": [{ "path": "./tsconfig.core.json" }, { "path": "./tsconfig.headless.json" }]
 }
