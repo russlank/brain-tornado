@@ -4,7 +4,10 @@ import type { Rect } from '../geometry/index.ts';
 export interface TitleEdit {
   readonly nodeId: NodeId;
   readonly title: string;
-  /** Applies the text. Returns false when it was refused; the text then stays open. */
+  /**
+   * Applies the text; only called when the user has changed it. Returns false when it was refused;
+   * the text then stays open.
+   */
   commit(text: string): boolean;
   cancel(): void;
 }
@@ -29,7 +32,14 @@ export class TitleEditor {
   readonly #font: TitleFont;
   /** Called when a key ended the edit, so that the focus can go back to the diagram. */
   readonly #onKeyboardEnd: () => void;
-  #current: { readonly edit: TitleEdit; readonly field: HTMLTextAreaElement } | undefined;
+  #current:
+    | {
+        readonly edit: TitleEdit;
+        readonly field: HTMLTextAreaElement;
+        /** The title as the field shows it, which may have other line breaks than the document. */
+        readonly shown: string;
+      }
+    | undefined;
 
   constructor(host: HTMLElement, font: TitleFont, onKeyboardEnd: () => void) {
     this.#host = host;
@@ -68,7 +78,7 @@ export class TitleEditor {
       // The field stays the active element when only the browser window loses the focus.
       if (document.activeElement !== field) this.commit();
     });
-    this.#current = { edit, field };
+    this.#current = { edit, field, shown: field.value };
     this.#host.append(field);
     field.focus({ preventScroll: true });
     field.select();
@@ -92,13 +102,27 @@ export class TitleEditor {
     this.#fitHeight();
   }
 
-  /** Ends the edit and keeps the text. Returns false when the text was refused. */
+  /**
+   * Ends the edit and keeps the text. Returns false when the text was refused. A title that was not
+   * touched is not written, because someone else may have changed it meanwhile.
+   */
   commit(): boolean {
     if (!this.#current) return true;
-    const { edit, field } = this.#current;
+    const { edit, field, shown } = this.#current;
+    if (field.value === shown) {
+      this.cancel();
+      return true;
+    }
     if (!edit.commit(field.value)) return false;
     this.close();
     return true;
+  }
+
+  /** Ends the edit and gives the text up. */
+  cancel(): void {
+    const edit = this.#current?.edit;
+    this.close();
+    edit?.cancel();
   }
 
   /** Removes the field without calling the edit, for example because its node is gone. */
@@ -116,9 +140,7 @@ export class TitleEditor {
     const ends = event.key === 'Tab' || (event.key === 'Enter' && !event.shiftKey);
     if (event.key === 'Escape') {
       event.preventDefault();
-      const edit = this.#current?.edit;
-      this.close();
-      edit?.cancel();
+      this.cancel();
       this.#onKeyboardEnd();
     } else if (ends) {
       event.preventDefault();

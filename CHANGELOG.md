@@ -3,6 +3,27 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## [Unreleased]
+
+### Fixed
+
+- Giving up a new idea, with Escape or without a title, no longer leaves an empty idea for redo, and what could be
+  redone before can still be redone.
+- When a document becomes too large for the recovery copy, the last copy that did fit is kept. Before, it was
+  deleted.
+- The recovery copy includes notes that are still being typed.
+- Notes that are refused because they are too long stay with their idea until they are corrected. Before, they
+  were lost when another idea was selected.
+- Opening the field of a title without changing it no longer replaces a title that was changed elsewhere meanwhile.
+- Removing an editor while the title of a new idea is refused leaves no empty idea.
+- A file with the ending `.constructor` is refused with a message instead of nothing happening.
+- The document details say when a recovery copy is not possible or older than the document.
+
+### For embedding
+
+- `session.withdraw()` takes the last edit back without a trace. See [History](docs/core.md#history).
+- The changes in `undo` events are frozen, like those of all other events.
+
 ## [0.2.1] - 2026-12-30
 
 - The application starts with one idea instead of the sample. The sample is in the help (F1).

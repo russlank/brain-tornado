@@ -198,8 +198,61 @@ test.describe('title editing', () => {
       expect(await outline(page)).toBe(START);
       expect(await selected(page)).toEqual(['a2']);
     }
-    const state = () => [window.session.canUndo, window.session.hasUnsavedChanges];
-    expect(await page.evaluate(state)).toEqual([false, false]);
+    const state = () => {
+      const { canUndo, canRedo, hasUnsavedChanges } = window.session;
+      return [canUndo, canRedo, hasUnsavedChanges];
+    };
+    expect(await page.evaluate(state)).toEqual([false, false, false]);
+  });
+
+  for (const key of ['Escape', 'Enter']) {
+    test(`giving up a new idea with ${key} keeps what can be redone`, async ({ page }) => {
+      await openAt(page, 'c');
+      await page.keyboard.press('F2');
+      await page.keyboard.type('renamed');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Control+z');
+      await page.keyboard.press('Tab');
+      // Refused once, which must not change the result.
+      await field(page).fill('x'.repeat(10_001));
+      await page.keyboard.press('Enter');
+      await field(page).fill('');
+      await page.keyboard.press(key);
+      expect(await outline(page)).toBe(START);
+      await page.keyboard.press('Control+y');
+      expect(await outline(page)).toBe('root(a(a1 a2 a3) b(b1) renamed)');
+      expect(await page.evaluate(() => window.session.canRedo)).toBe(false);
+    });
+  }
+
+  test('giving up a new idea keeps an edit that was made meanwhile', async ({ page }) => {
+    await openAt(page, 'c');
+    await page.keyboard.press('Tab');
+    await page.evaluate(() =>
+      window.session.execute({ type: 'update-node', nodeId: 'a', changes: { title: 'other' } }),
+    );
+    await page.keyboard.press('Escape');
+    expect(await outline(page)).toBe('root(other(a1 a2 a3) b(b1) c)');
+  });
+
+  test('an untouched title does not replace a newer one', async ({ page }) => {
+    await openAt(page, 'c');
+    const change = (title: string) =>
+      page.evaluate((value) => {
+        window.session.execute({ type: 'update-node', nodeId: 'c', changes: { title: value } });
+      }, title);
+    await page.keyboard.press('F2');
+    await change('newer');
+    await page.keyboard.press('Enter');
+    expect(await outline(page)).toBe('root(a(a1 a2 a3) b(b1) newer)');
+    // Text that was typed counts, and undo brings the other one back.
+    await page.keyboard.press('F2');
+    await change('newest');
+    await page.keyboard.type('typed');
+    await page.keyboard.press('Enter');
+    expect(await outline(page)).toBe('root(a(a1 a2 a3) b(b1) typed)');
+    await page.keyboard.press('Control+z');
+    expect(await outline(page)).toBe('root(a(a1 a2 a3) b(b1) newest)');
   });
 
   test('holding Enter adds only one idea', async ({ page }) => {
@@ -306,6 +359,14 @@ test.describe('title editing', () => {
     await page.keyboard.type('kept');
     await page.evaluate(() => window.editor.dispose());
     expect(await outline(page)).toBe('root(a(a1 a2 a3) b(b1) kept)');
+  });
+
+  test('disposing leaves no empty idea when its title is refused', async ({ page }) => {
+    await openAt(page, 'c');
+    await page.keyboard.press('Tab');
+    await field(page).fill('x'.repeat(10_001));
+    await page.evaluate(() => window.editor.dispose());
+    expect(await outline(page)).toBe(START);
   });
 });
 

@@ -13,8 +13,13 @@ export function isEffective({ before, after }: NodeChange): boolean {
   return !sameNode(before, after);
 }
 
-export function reverseChanges(changes: readonly NodeChange[]): NodeChange[] {
-  return changes.map(({ nodeId, before, after }) => ({ nodeId, before: after, after: before }));
+/** Frozen, because all event listeners share the result. */
+export function reverseChanges(changes: readonly NodeChange[]): readonly NodeChange[] {
+  return Object.freeze(
+    changes.map(({ nodeId, before, after }) =>
+      Object.freeze({ nodeId, before: after, after: before }),
+    ),
+  );
 }
 
 /** Produces the document that results from the changes. */

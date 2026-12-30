@@ -110,6 +110,11 @@ whatever the command was:
 | redo             | A, B          | C             |
 | a new edit D     | A, B, D       | none          |
 
+`session.withdraw()` takes the last edit back as if it had never been made. Unlike `undo`, it leaves nothing
+to redo, and what could be redone before the edit can be redone again. In the table, withdrawing D leads back
+to the row above it. The editor uses this when a new idea is given up. It is only possible directly after the
+edit, and listeners receive an `undo` event.
+
 Loading a document starts a new history. With `load(data, { unsaved: true })` it counts as unsaved,
 for example after a crash. Saving is not an edit.
 

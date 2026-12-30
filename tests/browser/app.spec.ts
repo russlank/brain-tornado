@@ -185,6 +185,21 @@ test('edits notes of the active idea, one undo step each', async ({ page }) => {
   await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
 });
 
+test('notes that are refused stay with their idea', async ({ page }) => {
+  await node(page, 'Herbs').click();
+  await page.keyboard.press('Shift+F2');
+  const long = 'x'.repeat(100_001);
+  await notes(page).fill(long);
+  await node(page, 'Money').click();
+  await expect(page.getByRole('status')).toContainText('longer than');
+  await expect(node(page, 'Herbs')).toHaveAttribute('aria-selected', 'true');
+  await expect(notes(page)).toHaveValue(long);
+  await notes(page).fill('Basil');
+  await node(page, 'Money').click();
+  await expect(notes(page)).toHaveValue('');
+  await expect(node(page, 'Herbs').locator('.bt-notes')).toHaveCount(1);
+});
+
 for (const action of ['Rename', 'Add child']) {
   test(`shows why an edit was refused: ${action}`, async ({ page }) => {
     await button(page, action).click();

@@ -32,6 +32,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Every control has a key](#every-control-has-a-key)
 - [A text field above the diagram for titles](#a-text-field-above-the-diagram-for-titles)
 - [Adding an idea and naming it is one step](#adding-an-idea-and-naming-it-is-one-step)
+- [Typed text wins](#typed-text-wins)
 
 **Files**
 
@@ -205,11 +206,29 @@ normal size, so it is a little larger than the idea when the diagram is zoomed o
 
 **Choice:** A new idea appears at once, and then its title is typed. For undo, both are one step.
 
-**Why:** The user sees the place of the idea while typing. When the title is finished, the editor undoes
-the empty idea and adds it again with the same ID and the title. The alternative was a way to join two
-steps in the history, which would make the core more complex for this single use.
+An idea that is given up leaves no trace: what could be redone before can still be redone.
 
-**Cost:** Listeners of the session see three events for one new idea.
+**Why:** The user sees the place of the idea while typing. When the title is finished, the editor withdraws
+the empty idea and adds it again with the same ID and the title. Withdrawing is a small addition to the
+history: it puts back the undo and redo steps from before the edit. A plain undo is not enough. It would offer
+the empty idea for redo, and the steps that could be redone before would be lost.
+
+We did not choose to keep the empty idea out of the document until it has a title. The layout, the drawing and
+the selection would then all have to know an idea that does not exist yet.
+
+**Cost:** Listeners of the session see three events for one new idea, and other views of the same session see
+the empty idea while its title is typed.
+
+### Typed text wins
+
+**Choice:** If a title or notes change elsewhere while the user is editing them, the text that the user has
+typed replaces the other one. Text that was only opened and not changed is never written.
+
+**Why:** The user has just typed it and expects to find it. Refusing it would need a question about two
+versions in the middle of typing. Nothing is lost: undo brings the other text back.
+
+**Cost:** A host that changes titles by itself may see its text replaced. It can notice this in the event, which
+has the text before and after.
 
 ## Files
 
@@ -261,7 +280,9 @@ is missing on another computer.
 **Why:** This works in every browser. Writing directly into the opened file does not, and can be added
 later in `file-access.ts`.
 
-**Cost:** Saving again creates another file in the download folder.
+**Cost:** Saving again creates another file in the download folder. And the browser does not tell whether the
+user has kept the file. If the browser asks for a place and the user cancels, the application still believes
+that the document is saved. The [user guide](user-guide.md#files) warns about this.
 
 Two rules make opening safe. A file is read and checked before the application asks about unsaved changes,
 so a wrong file never leads to that question. And if the user chooses several files quickly one after the
@@ -274,6 +295,10 @@ application offers that copy. It is deleted when the document is saved or given 
 
 **Why:** The user should have only one thing to look after, and that is the file. Restored work
 therefore still counts as unsaved.
+
+The copy includes notes that are still being typed, because they can be long. When a new copy does not fit into
+the storage, the previous one stays: older work is better than none. The application says so, and the question
+after a crash shows the time of the copy.
 
 **Cost:** Recovery works only on HTTPS pages and localhost. The reason is how a copy is recognized as left
 behind: every open page holds a [Web Lock](https://www.w3.org/TR/web-locks/), which the browser releases

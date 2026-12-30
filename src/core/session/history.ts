@@ -10,6 +10,12 @@ export interface HistoryEntry {
   readonly stateAfter: number;
 }
 
+interface HistoryState {
+  readonly done: HistoryEntry[];
+  readonly undone: HistoryEntry[];
+  readonly nodeChanges: number;
+}
+
 /** Undo and redo stacks. The oldest entries are dropped when a limit is exceeded. */
 export class History {
   readonly #limits: Limits;
@@ -17,6 +23,8 @@ export class History {
   #undone: HistoryEntry[] = [];
   /** Changed nodes in `#done`. Undone entries were counted there before, so they stay bounded. */
   #nodeChanges = 0;
+  /** What `add` replaced, until anything else happens. */
+  #beforeAdd: HistoryState | undefined;
 
   constructor(limits: Limits) {
     this.#limits = limits;
@@ -30,10 +38,16 @@ export class History {
     return this.#undone.at(-1);
   }
 
+  /** The last edit, unless something else has happened since. */
+  get nextWithdrawal(): HistoryEntry | undefined {
+    return this.#beforeAdd && this.nextUndo;
+  }
+
   /** Records a new edit, which makes undone edits unreachable. */
   add(entry: HistoryEntry): void {
+    this.#beforeAdd = { done: this.#done, undone: this.#undone, nodeChanges: this.#nodeChanges };
     this.#undone = [];
-    this.#done.push(entry);
+    this.#done = [...this.#done, entry];
     this.#nodeChanges += entry.changes.length;
     // The newest edit can always be undone, however large it is.
     while (
@@ -45,7 +59,18 @@ export class History {
     }
   }
 
+  /** Returns to the state before the last `add`. */
+  markWithdrawn(): void {
+    if (!this.#beforeAdd) return;
+    const { done, undone, nodeChanges } = this.#beforeAdd;
+    this.#done = done;
+    this.#undone = undone;
+    this.#nodeChanges = nodeChanges;
+    this.#beforeAdd = undefined;
+  }
+
   markUndone(): void {
+    this.#beforeAdd = undefined;
     const entry = this.#done.pop();
     if (!entry) return;
     this.#nodeChanges -= entry.changes.length;
@@ -53,6 +78,7 @@ export class History {
   }
 
   markRedone(): void {
+    this.#beforeAdd = undefined;
     const entry = this.#undone.pop();
     if (!entry) return;
     this.#nodeChanges += entry.changes.length;
@@ -60,6 +86,7 @@ export class History {
   }
 
   clear(): void {
+    this.#beforeAdd = undefined;
     this.#done = [];
     this.#undone = [];
     this.#nodeChanges = 0;

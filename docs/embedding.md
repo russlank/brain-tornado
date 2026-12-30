@@ -107,8 +107,9 @@ async function save() {
 - **Several editors.** Editors with their own sessions are independent. Editors that share a session show
   the same document, each with its own selection and zoom.
 - **Removing.** `editor.dispose()` keeps a title being typed, then removes the diagram, all listeners
-  and its subscriptions. The session stays usable, for example for a new editor. End your own
-  subscriptions yourself.
+  and its subscriptions. A title that is refused, for example because it is too long, is lost. Call
+  `editor.commitTitle()` first if you want to prevent that. The session stays usable, for example for a
+  new editor. End your own subscriptions yourself.
 
 ## Without a browser
 

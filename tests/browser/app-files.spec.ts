@@ -193,6 +193,7 @@ test.describe('files that cannot be opened', () => {
     ['another format version', 'a.json', FILE.replace(':1', ':7'), /version 7 is not supported/],
     ['a broken tree', 'a.json', FILE.replace('["x"]', '["x","y"]'), /child does not exist/],
     ['a wrong file type', 'a.png', 'x', /Choose a file of type \.json,\.md/],
+    ['a type that JavaScript objects know', 'a.constructor', 'x', /Choose a file of type/],
     ['a file without a type', 'a', 'x', /Choose a file of type/],
     ['a binary file', 'a.md', Buffer.from([0xff, 0xfe, 0x00]), /not UTF-8/],
     ['nested too deeply', 'a.md', '>'.repeat(100_000), /nested too deeply/],

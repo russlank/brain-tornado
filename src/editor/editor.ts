@@ -222,10 +222,12 @@ export class Editor {
     this.#zoomAt({ x: this.#size.width / 2, y: this.#size.height / 2 }, factor);
   }
 
-  /** Keeps a title that is being edited, then removes the diagram and all listeners. */
+  /**
+   * Keeps a title that is being edited, then removes the diagram and all listeners. A title that is
+   * refused is lost; call `commitTitle` first to find out.
+   */
   dispose(): void {
-    this.#titleEditor.commit();
-    this.#titleEditor.close();
+    if (!this.#titleEditor.commit()) this.#titleEditor.cancel();
     this.#disposal.abort();
     this.#frame.cancel();
     this.view.dispose();

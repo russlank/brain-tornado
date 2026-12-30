@@ -1,4 +1,10 @@
-import type { NodeId, OperationError } from '../core/index.ts';
+import {
+  createSession,
+  type DocumentSnapshot,
+  type NodeId,
+  type OperationError,
+  type SingleCommand,
+} from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 
 export interface NotesElements {
@@ -25,6 +31,8 @@ export class NotesPanel {
     elements: NotesElements,
     editor: Editor,
     onRejected: (error: OperationError) => void,
+    /** Text was typed or given up, which is not a change of the document yet. */
+    onDraftChange: () => void,
   ) {
     const { field } = elements;
     this.#elements = elements;
@@ -32,9 +40,11 @@ export class NotesPanel {
     this.#editor = editor;
     this.#onRejected = onRejected;
     field.addEventListener('change', () => this.commit());
+    field.addEventListener('input', onDraftChange);
     field.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.isComposing) return;
       field.value = this.#shown;
+      onDraftChange();
       editor.focus();
     });
     editor.session.subscribe(({ type }) => {
@@ -74,18 +84,33 @@ export class NotesPanel {
   /** Applies the text that is being typed. Returns false when it was refused; it then stays. */
   commit(): boolean {
     const { session } = this.#editor;
-    const nodeId = this.#nodeId;
-    if (!this.#hasDraft || nodeId === undefined || !session.document.get(nodeId)) return true;
-    const notes = this.#field.value;
+    const command = this.#draftCommand;
+    if (!command) return true;
     const previous = this.#shown;
     // Before the edit, whose event would otherwise find a draft and commit it again.
-    this.#shown = notes;
-    const command = { type: 'update-node', nodeId, changes: { notes: notes || null } } as const;
+    this.#shown = this.#field.value;
     const result = session.execute(command, { label: 'Edit notes' });
     if (result.ok) return true;
     this.#shown = previous;
     this.#onRejected(result.error);
     return false;
+  }
+
+  /** The document as it would be after `commit`; the same object as in the session without a draft. */
+  get documentWithDraft(): DocumentSnapshot {
+    const { document } = this.#editor.session;
+    const command = this.#draftCommand;
+    if (!command) return document;
+    const copy = createSession(document.toData());
+    return copy.ok && copy.session.execute(command).ok ? copy.session.document : document;
+  }
+
+  /** Undefined when there is no draft, or when its idea is gone. */
+  get #draftCommand(): SingleCommand | undefined {
+    const nodeId = this.#nodeId;
+    if (!this.#hasDraft || nodeId === undefined) return undefined;
+    if (!this.#editor.session.document.get(nodeId)) return undefined;
+    return { type: 'update-node', nodeId, changes: { notes: this.#field.value || null } };
   }
 
   get #hasDraft(): boolean {
@@ -94,10 +119,14 @@ export class NotesPanel {
 
   /** Follows the selection and the document, but never discards text that is being typed. */
   #update(): void {
-    const { activeId } = this.#editor.view;
+    const { view } = this.#editor;
     if (this.#hasDraft) {
-      if (activeId === this.#nodeId) return;
-      this.commit();
+      if (view.activeId === this.#nodeId) return;
+      if (!this.commit()) {
+        // The text can only be corrected where it belongs.
+        if (this.#nodeId !== undefined) view.select(this.#nodeId);
+        return;
+      }
     }
     this.#show();
   }

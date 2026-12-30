@@ -193,6 +193,9 @@ Undo does not cover zooming, selecting and collapsing. After you open another do
 into the folder "Downloads". Saving again makes another file, because a web page may not overwrite your
 files. Keep the newest one.
 
+Some browsers ask for a place first. If you cancel there, no file is written, but the application cannot notice
+that and treats your work as saved. Press Ctrl+S again in that case.
+
 **Open** (Ctrl+O) reads JSON and Markdown files. Two samples are in
 [examples/documents](../examples/documents).
 
@@ -230,7 +233,7 @@ This is a safety net and does not replace saving:
   window forgets it when it is closed.
 - It is not encrypted. On a shared computer, save or discard your work before you leave.
 - It needs a page with HTTPS, or one on your own computer (`localhost`). For very large documents there may not
-  be enough room; a message then tells you.
+  be enough room. A message then tells you, and the last copy that did fit is kept.
 
 ## Colors
 
@@ -246,7 +249,7 @@ Alt+I, or the last button at the bottom, shows what the program knows about the 
 ![A list with the number of ideas, the file size, the last change, the recovery copy and more.](images/details.png)
 
 The useful lines in daily work are "Undo", which says what Ctrl+Z would take back, and "Recovery copy", which
-says when your unsaved work was last stored. If you report a problem, please include "Version".
+says when your unsaved work was last stored, or that this is not possible. If you report a problem, please include "Version".
 
 ## Work with the keyboard only
 

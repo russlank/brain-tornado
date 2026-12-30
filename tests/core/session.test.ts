@@ -114,6 +114,49 @@ test('undone edits do not count towards the history limit', () => {
   expect([session.undo(), session.undo(), session.undo()]).toEqual([true, true, false]);
 });
 
+describe('withdrawing', () => {
+  test('leaves no trace of the last edit, and brings the redo steps back', () => {
+    const session = open();
+    session.execute(rename('A'), { label: 'first' });
+    session.execute(rename('B'), { label: 'second' });
+    session.prepareSave().confirm();
+    session.undo();
+    const { document } = session;
+    session.execute(add(), { label: 'third' });
+    expect(session.canRedo).toBe(false);
+
+    expect(session.withdraw()).toBe(true);
+    expect(session.document.toData()).toEqual(document.toData());
+    expect([session.undoLabel, session.redoLabel]).toEqual(['first', 'second']);
+    session.redo();
+    expect(session.document.get('a')?.title).toBe('B');
+    expect(session.hasUnsavedChanges).toBe(false);
+  });
+
+  test('brings back the oldest step when the edit had pushed it out', () => {
+    const session = open(sample(), { limits: { historyEntries: 2 } });
+    for (const title of ['A', 'B', 'C']) session.execute(rename(title));
+    session.withdraw();
+    expect([session.undo(), session.undo(), session.undo()]).toEqual([true, true, false]);
+    expect(session.document.get('a')?.title).toBe('a');
+  });
+
+  test('is possible only directly after an edit', () => {
+    const session = open();
+    expect(session.withdraw()).toBe(false);
+    session.execute(rename('A'));
+    session.undo();
+    expect(session.withdraw()).toBe(false);
+    session.redo();
+    expect(session.withdraw()).toBe(false);
+    session.execute(rename('B'));
+    expect([session.withdraw(), session.withdraw()]).toEqual([true, false]);
+    session.execute(rename('C'));
+    session.load(sample());
+    expect([session.withdraw(), session.revision]).toEqual([false, 7]);
+  });
+});
+
 describe('rejected commands', () => {
   test('change nothing and notify nobody', () => {
     const session = open();
@@ -180,15 +223,17 @@ describe('events', () => {
   test('a listener cannot damage the undo history', () => {
     const session = open();
     session.subscribe((event) => {
-      if (event.type !== 'edit') return;
+      if (event.type === 'load') return;
       const changes = event.changes as unknown as { before: unknown }[];
       expect(() => changes.pop()).toThrow(TypeError);
       expect(() => ((changes[0] as { before: unknown }).before = undefined)).toThrow(TypeError);
     });
     session.execute(rename('A'));
     session.undo();
+    session.redo();
+    session.undo();
     expect(session.document.toData()).toEqual(open().document.toData());
-    expect.assertions(3);
+    expect.assertions(9);
   });
 
   test('a failing listener affects neither the commit nor other listeners', () => {

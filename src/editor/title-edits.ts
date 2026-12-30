@@ -4,7 +4,10 @@ import type { TitleEdit } from './title-editor.ts';
 
 type AddCommand = Extract<SingleCommand, { type: 'add-child' | 'insert-sibling' }>;
 
-/** An edit of the title of an existing idea. */
+/**
+ * An edit of the title of an existing idea. If someone else has changed the title meanwhile, the
+ * text that the user has typed wins, and undo brings the other one back.
+ */
 export function renameEdit({ session, execute }: ActionContext, nodeId: NodeId): TitleEdit {
   return {
     nodeId,
@@ -20,8 +23,8 @@ export function renameEdit({ session, execute }: ActionContext, nodeId: NodeId):
 }
 
 /**
- * Adds an idea and returns the edit of its title. Both become one undo step, and an idea that stays
- * without a title is removed again. Returns undefined when the idea could not be added.
+ * Adds an idea and returns the edit of its title. Both become one undo step. An idea that stays
+ * without a title is removed again, together with every trace in the history. Returns undefined when the idea could not be added.
  */
 export function newIdeaEdit(context: ActionContext, command: AddCommand): TitleEdit | undefined {
   const { session, view, execute } = context;
@@ -38,7 +41,7 @@ export function newIdeaEdit(context: ActionContext, command: AddCommand): TitleE
   const isLastEdit = () => session.revision === revision;
   const rename = renameEdit(context, nodeId);
   const discard = () => {
-    if (isLastEdit()) session.undo();
+    if (isLastEdit()) session.withdraw();
     else if (session.document.get(nodeId)) execute({ type: 'delete-branch', nodeId }, 'Delete');
     view.select(...selectedBefore);
   };
@@ -51,10 +54,10 @@ export function newIdeaEdit(context: ActionContext, command: AddCommand): TitleE
         return true;
       }
       if (!isLastEdit()) return rename.commit(title);
-      session.undo();
-      const titled = { ...command, node: { ...command.node, id: nodeId, title } };
-      const result = execute(titled, label, () => {
-        session.redo();
+      session.withdraw();
+      const sameNode = { ...command.node, id: nodeId };
+      const result = execute({ ...command, node: { ...sameNode, title } }, label, () => {
+        session.execute({ ...command, node: sameNode }, { label });
         revision = session.revision;
       });
       view.select(nodeId);

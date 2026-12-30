@@ -113,3 +113,52 @@ test('says so once when there is not enough space', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('too large to be recovered');
   await expect(node(page, 'Large')).toBeVisible();
 });
+
+test('keeps the last copy when a newer one does not fit', async ({ context }) => {
+  let page = await openApp(context);
+  await addIdea(page, 'Stored');
+  await expect.poll(() => entries(page)).toBe(1);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    };
+  });
+  await addIdea(page, 'Too much');
+  await expect(page.getByRole('status')).toContainText('latest changes cannot be recovered');
+  await button(page, 'Document details').click();
+  await expect(page.locator('#details-list')).toContainText('without the latest changes');
+  await page.close();
+
+  page = await openApp(context);
+  await button(page, 'Restore').click();
+  await expect(node(page, 'Stored')).toBeVisible();
+  await expect(node(page, 'Too much')).toHaveCount(0);
+});
+
+test('includes notes that are still being typed', async ({ context }) => {
+  let page = await openApp(context);
+  const notes = () => page.getByRole('textbox', { name: 'Notes' });
+  await page.keyboard.press('Shift+F2');
+  await notes().fill('A long thought');
+  await expect.poll(() => entries(page)).toBe(1);
+  // Typing alone is not an edit yet, and Escape gives it up together with its copy.
+  await expect(state(page)).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => entries(page)).toBe(0);
+
+  await notes().fill('A longer thought');
+  await expect.poll(() => entries(page)).toBe(1);
+  // Closing without the usual events, as in a crash.
+  await page.close();
+  page = await openApp(context);
+  await button(page, 'Restore').click();
+  await page.keyboard.press('Shift+F2');
+  await expect(notes()).toHaveValue('A longer thought');
+});
+
+test('says when work cannot be protected here', async ({ page }) => {
+  await page.addInitScript(() => delete (Navigator.prototype as { locks?: unknown }).locks);
+  await page.goto('/');
+  await button(page, 'Document details').click();
+  await expect(page.locator('#details-list')).toContainText('Not possible');
+});

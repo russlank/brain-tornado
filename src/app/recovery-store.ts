@@ -31,14 +31,15 @@ export class RecoveryStore {
     void navigator.locks.request(this.#ownKey, () => new Promise<void>(() => undefined));
   }
 
-  /** Replaces the entry of this page. Returns false when there is not enough space. */
+  /**
+   * Replaces the entry of this page. Returns false when there is not enough space; the previous entry
+   * then stays, because older work is better than none.
+   */
   write(text: string): boolean {
     try {
       this.#storage.setItem(this.#ownKey, JSON.stringify({ storedAt: Date.now(), text }));
       return true;
     } catch {
-      // An older version would be mistaken for the current one.
-      this.clear();
       return false;
     }
   }

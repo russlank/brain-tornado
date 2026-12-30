@@ -15,14 +15,12 @@ const JSON_FILE: FileFormat = { mimeType: 'application/json', extension: '.json'
 const MARKDOWN_FILE: FileFormat = { mimeType: 'text/markdown', extension: '.md' };
 const SVG_FILE: FileFormat = { mimeType: 'image/svg+xml', extension: '.svg' };
 
-const CODECS: Readonly<Record<string, DocumentCodec>> = {
-  json: jsonCodec,
-  md: markdownCodec,
-  markdown: markdownCodec,
-};
-const ACCEPTED_FILES = Object.keys(CODECS)
-  .map((extension) => `.${extension}`)
-  .join(',');
+const CODECS: ReadonlyMap<string, DocumentCodec> = new Map([
+  ['json', jsonCodec],
+  ['md', markdownCodec],
+  ['markdown', markdownCodec],
+]);
+const ACCEPTED_FILES = [...CODECS.keys()].map((extension) => `.${extension}`).join(',');
 
 const MAX_SHOWN_PROBLEMS = 5;
 
@@ -71,7 +69,7 @@ export class DocumentFiles {
   async open(file: File): Promise<void> {
     const request = ++this.#lastRequest;
     const [, title = file.name, extension = ''] = /^(.*)\.([^.]+)$/.exec(file.name) ?? [];
-    const codec = CODECS[extension.toLowerCase()];
+    const codec = CODECS.get(extension.toLowerCase());
     if (!codec) {
       this.#showMessage(`${file.name} was not opened. Choose a file of type ${ACCEPTED_FILES}.`);
       return;
@@ -97,10 +95,16 @@ export class DocumentFiles {
     await this.#replaceDocument(result.document.toData(), request, success);
   }
 
-  save(): void {
-    if (!this.#commitText()) return;
+  /**
+   * Returns false when no file was offered. What happens to an offered file is not known: the browser
+   * does not tell whether the user has kept it.
+   */
+  save(): boolean {
+    if (!this.#commitText()) return false;
     const pending = this.#session.prepareSave();
-    if (this.#download(jsonCodec.encode(pending.document), JSON_FILE)) pending.confirm();
+    if (!this.#download(jsonCodec.encode(pending.document), JSON_FILE)) return false;
+    pending.confirm();
+    return true;
   }
 
   exportMarkdown(): void {
@@ -138,7 +142,7 @@ export class DocumentFiles {
     if (this.#session.hasUnsavedChanges) {
       const answer = await this.#unsavedDialog.ask();
       if (answer === 'cancel' || request !== this.#lastRequest) return;
-      if (answer === 'save') this.save();
+      if (answer === 'save' && !this.save()) return;
     }
     const result = this.#session.load(data);
     this.#showMessage(result.ok ? message : result.error.message);

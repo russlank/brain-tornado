@@ -395,8 +395,12 @@ applies it like any other change:
 <!-- source: src/core/commands/changes.ts -->
 
 ```ts
-export function reverseChanges(changes: readonly NodeChange[]): NodeChange[] {
-  return changes.map(({ nodeId, before, after }) => ({ nodeId, before: after, after: before }));
+export function reverseChanges(changes: readonly NodeChange[]): readonly NodeChange[] {
+  return Object.freeze(
+    changes.map(({ nodeId, before, after }) =>
+      Object.freeze({ nodeId, before: after, after: before }),
+    ),
+  );
 }
 ```
 

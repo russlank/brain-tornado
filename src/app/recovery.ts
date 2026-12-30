@@ -1,4 +1,4 @@
-import type { DocumentSession } from '../core/index.ts';
+import type { DocumentSession, DocumentSnapshot } from '../core/index.ts';
 import { jsonCodec } from '../formats/index.ts';
 import type { RecoveryStore, StoredWork } from './recovery-store.ts';
 
@@ -6,10 +6,10 @@ import type { RecoveryStore, StoredWork } from './recovery-store.ts';
 const DELAY = 1_000;
 
 export interface RecoveryListener {
-  /** The stored copy was replaced or removed. */
+  /** `description` has changed. */
   onUpdate(): void;
-  /** Work cannot be protected. Called once. */
-  onFailure(): void;
+  /** The latest work does not fit. Called once, until storing works again. */
+  onFailure(hasOlderCopy: boolean): void;
 }
 
 /**
@@ -19,17 +19,26 @@ export interface RecoveryListener {
 export class Recovery {
   readonly #store: RecoveryStore;
   readonly #session: DocumentSession;
+  readonly #unsavedWork: () => DocumentSnapshot | undefined;
   readonly #listener: RecoveryListener;
   #timer: number | undefined;
-  #hasFailed = false;
   #storedAt: Date | undefined;
+  /** The latest work could not be stored. An older copy may exist. */
+  #hasFailed = false;
 
-  constructor(store: RecoveryStore, session: DocumentSession, listener: RecoveryListener) {
+  /** `unsavedWork` returns what a crash would destroy now, or undefined when that is nothing. */
+  constructor(
+    store: RecoveryStore,
+    session: DocumentSession,
+    unsavedWork: () => DocumentSnapshot | undefined,
+    listener: RecoveryListener,
+  ) {
     this.#store = store;
     this.#session = session;
+    this.#unsavedWork = unsavedWork;
     this.#listener = listener;
     session.subscribe(() => {
-      if (session.hasUnsavedChanges) this.#timer ??= setTimeout(() => this.update(), DELAY);
+      if (session.hasUnsavedChanges) this.schedule();
       else this.update();
     });
     // Also happens when the page is closed. A page in the background may end without notice.
@@ -38,30 +47,40 @@ export class Recovery {
     });
   }
 
-  /** When the current unsaved work was stored; undefined when there is no copy of it. */
-  get storedAt(): Date | undefined {
-    return this.#storedAt;
+  /** The state of the copy, for the user. */
+  get description(): string {
+    if (!this.#storedAt) return 'None';
+    const stored = `Stored on this device at ${this.#storedAt.toLocaleTimeString()}`;
+    return this.#hasFailed ? `${stored}, without the latest changes` : stored;
   }
 
-  /** Brings the entry in line with the session. Call it after saving, which has no event. */
+  /** Call it when unsaved work has changed without an event of the session. */
+  schedule(): void {
+    this.#timer ??= setTimeout(() => this.update(), DELAY);
+  }
+
+  /** Brings the entry up to date at once. Call it after saving, which has no event. */
   update(): void {
     clearTimeout(this.#timer);
     this.#timer = undefined;
-    this.#storedAt = undefined;
-    if (!this.#session.hasUnsavedChanges) {
+    const hadFailed = this.#hasFailed;
+    this.#hasFailed = !this.#writeEntry();
+    if (this.#hasFailed && !hadFailed) this.#listener.onFailure(this.#storedAt !== undefined);
+    this.#listener.onUpdate();
+  }
+
+  /** Returns false when the work does not fit. */
+  #writeEntry(): boolean {
+    const document = this.#unsavedWork();
+    if (!document) {
       this.#store.clear();
-      this.#listener.onUpdate();
-      return;
+      this.#storedAt = undefined;
+      return true;
     }
-    const encoded = jsonCodec.encode(this.#session.document);
-    if (encoded.ok && this.#store.write(encoded.text)) {
-      this.#storedAt = new Date();
-      this.#listener.onUpdate();
-      return;
-    }
-    if (this.#hasFailed) return;
-    this.#hasFailed = true;
-    this.#listener.onFailure();
+    const encoded = jsonCodec.encode(document);
+    if (!encoded.ok || !this.#store.write(encoded.text)) return false;
+    this.#storedAt = new Date();
+    return true;
   }
 
   /** Offers the latest work that another page has left behind. */

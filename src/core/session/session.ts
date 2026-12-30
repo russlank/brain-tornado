@@ -171,11 +171,19 @@ export class DocumentSession {
   undo({ origin }: ChangeOptions = {}): boolean {
     const entry = this.#history.nextUndo;
     if (!entry) return false;
-    const { transactionId, label, stateBefore } = entry;
-    const changes = reverseChanges(entry.changes);
-    const document = applyChanges(this.#document, changes);
-    this.#history.markUndone();
-    this.#commit(document, stateBefore, { type: 'undo', origin, transactionId, label, changes });
+    this.#revert(entry, () => this.#history.markUndone(), origin);
+    return true;
+  }
+
+  /**
+   * Takes the last edit back as if it had never been made: it cannot be redone, and what could be
+   * redone before it can be redone again. Listeners receive an `undo` event. Only possible directly
+   * after the edit; returns false when anything else has changed the document since.
+   */
+  withdraw({ origin }: ChangeOptions = {}): boolean {
+    const entry = this.#history.nextWithdrawal;
+    if (!entry) return false;
+    this.#revert(entry, () => this.#history.markWithdrawn(), origin);
     return true;
   }
 
@@ -224,6 +232,14 @@ export class DocumentSession {
    */
   subscribe(listener: DocumentListener): () => void {
     return this.#publisher.subscribe(listener);
+  }
+
+  #revert(entry: HistoryEntry, updateHistory: () => void, origin: string | undefined): void {
+    const { transactionId, label, stateBefore } = entry;
+    const changes = reverseChanges(entry.changes);
+    const document = applyChanges(this.#document, changes);
+    updateHistory();
+    this.#commit(document, stateBefore, { type: 'undo', origin, transactionId, label, changes });
   }
 
   #commit(document: DocumentSnapshot, state: number, details: EventDetails): void {

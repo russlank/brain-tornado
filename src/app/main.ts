@@ -1,4 +1,4 @@
-import { createSession } from '../core/index.ts';
+import { createSession, type DocumentSnapshot } from '../core/index.ts';
 import { Editor } from '../editor/index.ts';
 import './app.css';
 import { connectActionButtons } from './action-buttons.ts';
@@ -46,6 +46,7 @@ const notesPanel = new NotesPanel(
   },
   editor,
   showError,
+  () => recovery?.schedule(),
 );
 onClick('#notes-close', () => notesPanel.close());
 
@@ -77,10 +78,14 @@ onClick('#dismiss', () => {
 const recoveryStore = RecoveryStore.open();
 const recovery =
   recoveryStore &&
-  new Recovery(recoveryStore, session, {
+  new Recovery(recoveryStore, session, unsavedWork, {
     onUpdate: () => detailsPanel.update(),
-    onFailure: () =>
-      showMessage('The document is too large to be recovered after a crash. Save it regularly.'),
+    onFailure: (hasOlderCopy) =>
+      showMessage(
+        hasOlderCopy
+          ? 'The latest changes cannot be recovered after a crash, because the document has become too large. Save it.'
+          : 'The document is too large to be recovered after a crash. Save it regularly.',
+      ),
   });
 
 new StatusBar(
@@ -95,7 +100,7 @@ const detailsPanel = new DetailsPanel(
   element('#details', HTMLElement),
   element('#details-list', HTMLElement),
   editor,
-  () => recovery?.storedAt,
+  () => recovery?.description ?? 'Not possible in this browser or at this address',
 );
 
 const helpDialog = element('#help', HTMLDialogElement);
@@ -212,6 +217,12 @@ function save(): void {
   // Saving is not a change of the document, so there is no event for it.
   showDocumentState();
   recovery?.update();
+}
+
+/** The document with the notes that are being typed, unless all of it is saved. */
+function unsavedWork(): DocumentSnapshot | undefined {
+  const document = notesPanel.documentWithDraft;
+  return session.hasUnsavedChanges || document !== session.document ? document : undefined;
 }
 
 function showDocumentState(): void {

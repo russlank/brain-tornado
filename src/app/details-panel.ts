@@ -12,20 +12,20 @@ export class DetailsPanel {
   readonly #panel: HTMLElement;
   readonly #list: HTMLElement;
   readonly #editor: Editor;
-  readonly #recoveryTime: () => Date | undefined;
+  readonly #describeRecovery: () => string;
   #lastEvent: { readonly event: DocumentEvent; readonly time: Date } | undefined;
 
-  /** `recoveryTime` tells when the unsaved work was last stored on this device. */
+  /** `describeRecovery` tells whether the unsaved work has a copy on this device. */
   constructor(
     panel: HTMLElement,
     list: HTMLElement,
     editor: Editor,
-    recoveryTime: () => Date | undefined,
+    describeRecovery: () => string,
   ) {
     this.#panel = panel;
     this.#list = list;
     this.#editor = editor;
-    this.#recoveryTime = recoveryTime;
+    this.#describeRecovery = describeRecovery;
     panel.addEventListener('beforetoggle', (event) => {
       if (event.newState === 'open') this.#show();
     });
@@ -59,7 +59,6 @@ export class DetailsPanel {
     const { session, view } = this.#editor;
     const facts = factsOf(session.document);
     const encoded = jsonCodec.encode(session.document);
-    const storedAt = this.#recoveryTime();
     return [
       ['Ideas', `${facts.ideas.toLocaleString('en')}, ${this.#countVisible()} shown`],
       ['Levels', `${facts.levels}`],
@@ -71,10 +70,7 @@ export class DetailsPanel {
       ['Last change', this.#describeLastEvent()],
       ['Undo', session.canUndo ? (session.undoLabel ?? 'Edit') : 'Nothing'],
       ['Redo', session.canRedo ? (session.redoLabel ?? 'Edit') : 'Nothing'],
-      [
-        'Recovery copy',
-        storedAt ? `Stored on this device at ${storedAt.toLocaleTimeString()}` : 'None',
-      ],
+      ['Recovery copy', this.#describeRecovery()],
       ['Version', `BrainTornado ${IDENTITY}`],
     ];
   }
