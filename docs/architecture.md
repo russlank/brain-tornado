@@ -406,6 +406,7 @@ flowchart TD
     Help --> Commands
     Main --> Files[document-files]
     Main --> Recovery[recovery]
+    Files --> Linked["linked-file<br/>write into a file"]
     Files --> Access["file-access<br/>choose, read, download"]
     Files --> Codecs[codecs of src/formats]
     Files --> Question[question-dialog]

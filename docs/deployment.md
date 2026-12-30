@@ -120,8 +120,9 @@ another. Files that you saved can be opened everywhere.
 
 ## For other people
 
-- **Use HTTPS.** Browsers offer [recovery after a crash](user-guide.md#unsaved-work-and-recovery) only on HTTPS
-  pages and localhost.
+- **Use HTTPS.** Only on HTTPS pages and localhost do browsers offer
+  [recovery after a crash](user-guide.md#unsaved-work-and-recovery) and
+  [saving into the same file](user-guide.md#files).
 - **There is no login.** Everybody who reaches the address can use the application, but nobody can see the
   documents of others. If only some people should open it, let your proxy ask for a password.
 - **Name the version**, as the examples below do. Then you decide when it changes.

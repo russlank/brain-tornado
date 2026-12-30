@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { withoutLinkedFiles } from './sample.ts';
 
 const question = (page: Page) => page.getByRole('dialog', { name: /has unsaved changes from/ });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -6,6 +7,8 @@ const state = (page: Page) => page.locator('#document-state');
 const node = (page: Page, title: string) =>
   page.getByRole('treeitem', { name: title, exact: true });
 const entries = (page: Page) => page.evaluate(() => Object.keys(localStorage).length);
+
+test.beforeEach(({ context }) => withoutLinkedFiles(context));
 
 async function openApp(context: BrowserContext) {
   const page = await context.newPage();

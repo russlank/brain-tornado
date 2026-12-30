@@ -39,7 +39,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [markdown-it as the Markdown parser](#markdown-it-as-the-markdown-parser)
 - [Notes keep their Markdown source](#notes-keep-their-markdown-source)
 - [Export draws from the same scene](#export-draws-from-the-same-scene)
-- [Files are downloads](#files-are-downloads)
+- [Save into the file where the browser can](#save-into-the-file-where-the-browser-can)
 - [Recovery is not saving](#recovery-is-not-saving)
 
 **Project**
@@ -273,16 +273,27 @@ buttons and marks would be shorter, but nobody would notice when a removal is fo
 understand CSS variables. Each line of text also states its width, so that it stays in its box if the font
 is missing on another computer.
 
-### Files are downloads
+### Save into the file where the browser can
 
-**Choice:** Saving downloads a file.
+**Choice:** In Chromium browsers, a file that was opened or chosen belongs to the document, and saving writes into
+it. In all other browsers, saving downloads a file. Exports are always downloads.
 
-**Why:** This works in every browser. Writing directly into the opened file does not, and can be added
-later in `file-access.ts`.
+**Why:** With the [File System Access API](https://developer.mozilla.org/docs/Web/API/File_System_API), saving works as
+in other programs, and the application knows whether the file was really written. A download does not tell that: if
+the browser asks for a place and the user cancels, the application still believes that the document is saved.
+Firefox and Safari do not let a page write into files that the user has chosen, so downloads have to stay.
 
-**Cost:** Saving again creates another file in the download folder. And the browser does not tell whether the
-user has kept the file. If the browser asks for a place and the user cancels, the application still believes
-that the document is saved. The [user guide](user-guide.md#files) warns about this.
+**Cost:** Saving works in two ways, and both have to be tested. The link to the file is lost when the page is
+reloaded. Keeping it would mean storing it on the device and asking for permission again.
+
+Four rules protect the files and the work of the user:
+
+- Only a file that was completely written counts as saved. After canceling or an error, the changes stay unsaved, and
+  no other document takes their place.
+- Before writing, the file is read and compared with what the application last read or wrote. If it differs, another
+  program or another page has changed it, and it is not replaced.
+- After an error, the document has no file any more. The next save asks for one, so there is always a way to save.
+- Saving never writes into an opened Markdown file, because Markdown cannot keep everything.
 
 Two rules make opening safe. A file is read and checked before the application asks about unsaved changes,
 so a wrong file never leads to that question. And if the user chooses several files quickly one after the

@@ -39,7 +39,7 @@ When you open the application, there is one idea, the **root**. It is selected, 
 
    ![Summer party has the children Food and Music. Food has the child Ask who brings what.](images/first-tree.png)
 
-5. Press Ctrl+S. The browser downloads your tree as the file `Summer party.json`.
+5. Press Ctrl+S. Chrome and Edge ask where to put the file `Summer party.json`. Firefox and Safari download it.
 
 That is most of what you need: **Tab goes deeper, Enter stays on the level, arrow keys go around.** You never
 place anything by hand. The program arranges the ideas. Alt+N starts another document.
@@ -189,19 +189,31 @@ Undo does not cover zooming, selecting and collapsing. After you open another do
 | **Markdown** | An outline as text, for other programs. Can be opened again           | Export |
 | **SVG**      | A picture for documents, slides and web pages. Cannot be opened again | Export |
 
-**Save** (Ctrl+S) downloads a file that is named after the root. The browser decides where it goes, usually
-into the folder "Downloads". Saving again makes another file, because a web page may not overwrite your
-files. Keep the newest one.
+**Save** (Ctrl+S) works in one of two ways. It depends on what your browser allows:
 
-Some browsers ask for a place first. If you cancel there, no file is written, but the application cannot notice
-that and treats your work as saved. Press Ctrl+S again in that case.
+| Browser                                                           | What Save does                                                                                                                      |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Chrome, Edge** and similar, on a page with HTTPS or `localhost` | Asks for a file the first time. After that, Ctrl+S writes into the same file. This also works with a JSON file that you have opened |
+| **Firefox, Safari**, and pages without HTTPS                      | Downloads a new file each time, usually into the folder "Downloads". Keep the newest one                                            |
+
+If your browser writes into files:
+
+- It may ask once whether the page may change the file. It asks again after the page was closed or reloaded.
+- To save in another place, press Ctrl+Shift+S or choose Export, then "Another JSON file". From then on, Ctrl+S
+  writes into that file.
+- If another program has changed the file meanwhile, it is not replaced. A message tells you, and the next
+  Ctrl+S asks for a file.
+- After you have opened a Markdown file, Save asks for a new JSON file. Your Markdown file stays as it is.
+
+If your browser downloads: some browsers ask for a place first. If you cancel there, no file is written, but the
+application cannot notice that and treats your work as saved. Press Ctrl+S again in that case.
 
 **Open** (Ctrl+O) reads JSON and Markdown files. Two samples are in
 [examples/documents](../examples/documents).
 
 **Export** (Ctrl+E) opens a menu:
 
-![The menu has the entries Markdown, SVG as shown, and SVG with collapsed branches.](images/export-menu.png)
+![The menu has the entries Markdown, SVG as shown, SVG with collapsed branches, and Another JSON file.](images/export-menu.png)
 
 "SVG as shown" leaves out what is collapsed, and tells how many ideas that are. The picture always has light
 colors and does not contain notes. It looks like this:
@@ -246,10 +258,10 @@ remembers your choice.
 
 Alt+I, or the last button at the bottom, shows what the program knows about the document:
 
-![A list with the number of ideas, the file size, the last change, the recovery copy and more.](images/details.png)
+![A list with the number of ideas, the last change, the file, the recovery copy and more.](images/details.png)
 
-The useful lines in daily work are "Undo", which says what Ctrl+Z would take back, and "Recovery copy", which
-says when your unsaved work was last stored, or that this is not possible. If you report a problem, please include "Version".
+The useful lines in daily work are "Undo", which says what Ctrl+Z would take back, "File", which says where
+Ctrl+S writes, and "Recovery copy", which says when your unsaved work was last stored, or that this is not possible. If you report a problem, please include "Version".
 
 ## Work with the keyboard only
 
@@ -272,6 +284,7 @@ F1 lists all keys. The same list with more explanation is in [Visual editor](edi
 | A title ends with "…"                            | It is longer than six lines. Point at it to read all of it, or put the rest in the notes   |
 | The map does not appear                          | The whole tree is visible, the window is small, or the map is switched off (Alt+M)         |
 | A file is not opened                             | The message says why, with the line if possible. The document that was open is still there |
+| Saving makes a new file each time                | The browser cannot write into files, or the page has no HTTPS. See [Files](#files)         |
 | Pasting text from another program does nothing   | Only ideas can be pasted. Save the text as a Markdown file and open that                   |
 | No question about unsaved work after a crash     | The address is another one, it has no HTTPS, or the last changes had been saved            |
 

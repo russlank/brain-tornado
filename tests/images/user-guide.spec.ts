@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { boxOf, IMAGES, node } from './helpers.ts';
 import { startWithSample } from '../browser/sample.ts';
@@ -116,7 +117,7 @@ test('several selected ideas', async ({ page }) => {
   await node(page, 'Pumpkins').click({ modifiers: ['Control'] });
   await node(page, 'Herbs').click({ modifiers: ['Control'] });
   const { x, y } = await boxOf(page, 'What to grow');
-  const clip = { x: x - 20, y: y - 100, width: 400, height: 190 };
+  const clip = { x: x - 20, y: y - 100, width: 400, height: 230 };
   await page.screenshot({ path: `${IMAGES}/selection.png`, clip });
 });
 
@@ -131,7 +132,7 @@ test('notes', async ({ page }) => {
   await node(page, 'Vegetables').locator('.bt-notes').hover();
   await expect(page.locator('.bt-notes-preview')).toBeVisible();
   const { x, y } = await boxOf(page, 'Vegetables');
-  const clip = { x: x - 130, y: y - 60, width: 460, height: 190 };
+  const clip = { x: x - 130, y: y - 60, width: 460, height: 230 };
   await page.screenshot({ path: `${IMAGES}/notes-preview.png`, clip });
 });
 
@@ -152,15 +153,22 @@ test('map', async ({ page }) => {
 
 test('export menu', async ({ page }) => {
   await page.keyboard.press('Control+e');
-  const clip = { x: 0, y: 0, width: 460, height: 190 };
+  const clip = { x: 0, y: 0, width: 460, height: 230 };
   await page.screenshot({ path: `${IMAGES}/export-menu.png`, clip });
 });
 
 test('messages and details of an opened file', async ({ page }) => {
   const open = async (file: string) => {
-    const chooser = page.waitForEvent('filechooser');
+    const text = await readFile(`examples/documents/${file}`, 'utf8');
+    // In place of the dialog of the browser, which a test cannot operate.
+    await page.evaluate(
+      ([name, content]) => {
+        const handle = { name, getFile: () => Promise.resolve(new File([content], name)) };
+        Object.assign(window, { showOpenFilePicker: () => Promise.resolve([handle]) });
+      },
+      [file, text] as const,
+    );
     await button(page, 'Open').click();
-    await (await chooser).setFiles(`examples/documents/${file}`);
   };
   await open('weekend-trip.md');
   await expect(page.locator('#status')).toContainText('was opened with changes');

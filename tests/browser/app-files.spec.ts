@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Download, type Locator, type Page } from '@playwright/test';
 import type { DocumentData } from '../../src/core/index.ts';
-import { startWithSample } from './sample.ts';
+import { startWithSample, withoutLinkedFiles } from './sample.ts';
 
 type Box = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 
@@ -13,6 +13,7 @@ test.beforeEach(async ({ page }) => {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  await withoutLinkedFiles(page);
   await startWithSample(page);
 });
 

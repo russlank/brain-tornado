@@ -7,7 +7,14 @@ import {
   type DocumentCodec,
   type EncodeResult,
 } from '../formats/index.ts';
-import { chooseFile, downloadText, readText, type FileFormat } from './file-access.ts';
+import { chooseFile, downloadText, fileNameOf, readText, type FileFormat } from './file-access.ts';
+import {
+  canLinkFiles,
+  chooseFileToOpen,
+  chooseFileToSave,
+  LinkedFile,
+  type FileType,
+} from './linked-file.ts';
 import type { QuestionDialog } from './question-dialog.ts';
 import { createSampleDocument } from './sample-document.ts';
 
@@ -21,6 +28,15 @@ const CODECS: ReadonlyMap<string, DocumentCodec> = new Map([
   ['markdown', markdownCodec],
 ]);
 const ACCEPTED_FILES = [...CODECS.keys()].map((extension) => `.${extension}`).join(',');
+
+const SAVED_FILES: FileType = {
+  description: 'BrainTornado document',
+  accept: { 'application/json': ['.json'] },
+};
+const OPENED_FILES: FileType = {
+  description: 'Documents and outlines',
+  accept: { 'application/json': ['.json'], 'text/markdown': ['.md', '.markdown'] },
+};
 
 const MAX_SHOWN_PROBLEMS = 5;
 
@@ -37,6 +53,10 @@ export class DocumentFiles {
   /** Applies text that is being typed. Returns false when that was refused and reported. */
   readonly #commitText: () => boolean;
   readonly #showMessage: (message: string) => void;
+  readonly #onSaved: () => void;
+  /** A new object for each document, because a save may end after another one was opened. */
+  #target: { file?: LinkedFile } = {};
+  #lastSave: Promise<unknown> = Promise.resolve();
   /** Number of the last request for another document. Only that one may replace the document. */
   #lastRequest = 0;
 
@@ -45,12 +65,20 @@ export class DocumentFiles {
     unsavedDialog: QuestionDialog<'save' | 'discard'>,
     commitText: () => boolean,
     showMessage: (message: string) => void,
+    /** Saving is not a change of the document, so there is no event for it. */
+    onSaved: () => void,
   ) {
     this.#editor = editor;
     this.#session = editor.session;
     this.#unsavedDialog = unsavedDialog;
     this.#commitText = commitText;
     this.#showMessage = showMessage;
+    this.#onSaved = onSaved;
+  }
+
+  /** Where saving goes, for the user. */
+  get description(): string {
+    return this.#target.file?.name ?? (canLinkFiles() ? 'None yet' : 'Each save is a download');
   }
 
   createNew(): Promise<void> {
@@ -61,12 +89,25 @@ export class DocumentFiles {
     return this.#replaceDocument(createSampleDocument(), ++this.#lastRequest);
   }
 
-  chooseAndOpen(): void {
-    chooseFile(ACCEPTED_FILES, (file) => void this.open(file));
+  async chooseAndOpen(): Promise<void> {
+    const choice = await chooseFileToOpen(OPENED_FILES);
+    if (choice === 'canceled') return;
+    if (choice === 'unavailable') {
+      chooseFile(ACCEPTED_FILES, (file) => void this.#open(file));
+      return;
+    }
+    try {
+      await this.#open(await choice.getFile(), choice);
+    } catch {
+      this.#showMessage(`${choice.name} was not opened. It cannot be read.`);
+    }
   }
 
-  /** The current document stays when the file cannot be opened or a later request overtakes it. */
-  async open(file: File): Promise<void> {
+  /**
+   * The current document stays when the file cannot be opened or a later request overtakes it. With a
+   * handle, saving will write into the same file.
+   */
+  async #open(file: File, handle?: FileSystemFileHandle): Promise<void> {
     const request = ++this.#lastRequest;
     const [, title = file.name, extension = ''] = /^(.*)\.([^.]+)$/.exec(file.name) ?? [];
     const codec = CODECS.get(extension.toLowerCase());
@@ -92,18 +133,61 @@ export class DocumentFiles {
       return;
     }
     const success = describe(`${file.name} was opened with changes.`, result.diagnostics);
-    await this.#replaceDocument(result.document.toData(), request, success);
+    // Only the native format keeps everything, so nothing else is replaced by saving.
+    const link = handle && codec === jsonCodec ? new LinkedFile(handle, text) : undefined;
+    await this.#replaceDocument(result.document.toData(), request, success, link);
   }
 
   /**
-   * Returns false when no file was offered. What happens to an offered file is not known: the browser
-   * does not tell whether the user has kept it.
+   * Writes into the file of the document, and asks for one when there is none. Returns false when the
+   * document was not saved. Browsers that cannot write files offer a download, and do not tell
+   * whether the user has kept it.
    */
-  save(): boolean {
+  save(): Promise<boolean> {
+    return this.#saveAfterLast(() => this.#target.file);
+  }
+
+  /** Asks for another file, which then belongs to the document. */
+  saveAs(): Promise<boolean> {
+    return this.#saveAfterLast(() => undefined);
+  }
+
+  /** One at a time, so that the latest content is written last. */
+  #saveAfterLast(fileOf: () => LinkedFile | undefined): Promise<boolean> {
+    const save = this.#lastSave.then(() => this.#save(fileOf()));
+    this.#lastSave = save.catch(() => undefined);
+    return save;
+  }
+
+  async #save(knownFile: LinkedFile | undefined): Promise<boolean> {
     if (!this.#commitText()) return false;
+    const target = this.#target;
     const pending = this.#session.prepareSave();
-    if (!this.#download(jsonCodec.encode(pending.document), JSON_FILE)) return false;
+    const encoded = jsonCodec.encode(pending.document);
+    let file = knownFile;
+    if (encoded.ok && !file) {
+      const choice = await chooseFileToSave(fileNameOf(this.#title) + '.json', SAVED_FILES);
+      if (choice === 'canceled') return false;
+      if (choice !== 'unavailable') file = new LinkedFile(choice);
+    }
+    if (!encoded.ok || !file) {
+      if (!this.#download(encoded, JSON_FILE)) return false;
+    } else {
+      try {
+        await file.write(encoded.text);
+      } catch (error) {
+        // The next attempt asks for a file, so that there is always a way to save.
+        if (target.file === file) delete target.file;
+        const reason = error instanceof Error ? error.message : '';
+        const advice = target.file ? '' : ' Save again to choose a file.';
+        this.#showMessage(`${file.name} was not saved. ${reason}${advice}`);
+        return false;
+      }
+      target.file = file;
+      this.#showMessage(`Saved in ${file.name}.`);
+    }
     pending.confirm();
+    this.#onSaved();
     return true;
   }
 
@@ -137,14 +221,21 @@ export class DocumentFiles {
     return result.ok;
   }
 
-  async #replaceDocument(data: DocumentData, request: number, message = ''): Promise<void> {
+  async #replaceDocument(
+    data: DocumentData,
+    request: number,
+    message = '',
+    file?: LinkedFile,
+  ): Promise<void> {
     if (!this.#commitText()) return;
     if (this.#session.hasUnsavedChanges) {
       const answer = await this.#unsavedDialog.ask();
       if (answer === 'cancel' || request !== this.#lastRequest) return;
-      if (answer === 'save' && !this.save()) return;
+      if (answer === 'save' && !(await this.save())) return;
+      if (request !== this.#lastRequest) return;
     }
     const result = this.#session.load(data);
+    if (result.ok) this.#target = file ? { file } : {};
     this.#showMessage(result.ok ? message : result.error.message);
     this.#editor.focus();
   }

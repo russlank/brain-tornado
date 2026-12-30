@@ -65,7 +65,10 @@ const unsavedDialog = new QuestionDialog(element('#unsaved', HTMLDialogElement),
   'discard',
 ]);
 const commitText = () => editor.commitTitle() && notesPanel.commit();
-const files = new DocumentFiles(editor, unsavedDialog, commitText, showMessage);
+const files = new DocumentFiles(editor, unsavedDialog, commitText, showMessage, () => {
+  showDocumentState();
+  recovery?.update();
+});
 onExportClick('#export-markdown', () => files.exportMarkdown());
 onExportClick('#export-svg', () => files.exportSvg({ includeCollapsed: false }));
 onExportClick('#export-svg-all', () => files.exportSvg({ includeCollapsed: true }));
@@ -100,7 +103,10 @@ const detailsPanel = new DetailsPanel(
   element('#details', HTMLElement),
   element('#details-list', HTMLElement),
   editor,
-  () => recovery?.description ?? 'Not possible in this browser or at this address',
+  () => [
+    ['File', files.description],
+    ['Recovery copy', recovery?.description ?? 'Not possible in this browser or at this address'],
+  ],
 );
 
 const helpDialog = element('#help', HTMLDialogElement);
@@ -131,9 +137,14 @@ const COMMANDS = {
   open: {
     label: 'Open a file',
     keys: [{ key: 'o', mod: true }],
-    run: () => files.chooseAndOpen(),
+    run: () => void files.chooseAndOpen(),
   },
-  save: { label: 'Save as a file', keys: [{ key: 's', mod: true }], run: save },
+  save: { label: 'Save', keys: [{ key: 's', mod: true }], run: () => void files.save() },
+  'save-as': {
+    label: 'Save as another file',
+    keys: [{ key: 's', mod: true, shift: true }],
+    run: () => void files.saveAs(),
+  },
   export: {
     label: 'Export',
     keys: [{ key: 'e', mod: true }],
@@ -214,13 +225,6 @@ void recovery?.offer(async (title, storedAt) => {
     `“${name}” has unsaved changes from ${storedAt.toLocaleString()}. Restore them?`;
   return recoveryDialog.ask();
 });
-
-function save(): void {
-  files.save();
-  // Saving is not a change of the document, so there is no event for it.
-  showDocumentState();
-  recovery?.update();
-}
 
 /** The document with the notes that are being typed, unless all of it is saved. */
 function unsavedWork(): DocumentSnapshot | undefined {

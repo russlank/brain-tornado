@@ -4,6 +4,8 @@ import { jsonCodec } from '../formats/index.ts';
 import { count, factsOf } from './document-facts.ts';
 import { IDENTITY } from './identity.ts';
 
+type Fact = [name: string, value: string];
+
 /**
  * Shows what the engine knows about the document. The values are only collected while the panel is
  * open, because some of them take time in a large document.
@@ -12,20 +14,20 @@ export class DetailsPanel {
   readonly #panel: HTMLElement;
   readonly #list: HTMLElement;
   readonly #editor: Editor;
-  readonly #describeRecovery: () => string;
+  readonly #describeStorage: () => Fact[];
   #lastEvent: { readonly event: DocumentEvent; readonly time: Date } | undefined;
 
-  /** `describeRecovery` tells whether the unsaved work has a copy on this device. */
+  /** `describeStorage` tells where the work is kept, which only the application knows. */
   constructor(
     panel: HTMLElement,
     list: HTMLElement,
     editor: Editor,
-    describeRecovery: () => string,
+    describeStorage: () => Fact[],
   ) {
     this.#panel = panel;
     this.#list = list;
     this.#editor = editor;
-    this.#describeRecovery = describeRecovery;
+    this.#describeStorage = describeStorage;
     panel.addEventListener('beforetoggle', (event) => {
       if (event.newState === 'open') this.#show();
     });
@@ -55,7 +57,7 @@ export class DetailsPanel {
     );
   }
 
-  #collect(): [name: string, value: string][] {
+  #collect(): Fact[] {
     const { session, view } = this.#editor;
     const facts = factsOf(session.document);
     const encoded = jsonCodec.encode(session.document);
@@ -70,7 +72,7 @@ export class DetailsPanel {
       ['Last change', this.#describeLastEvent()],
       ['Undo', session.canUndo ? (session.undoLabel ?? 'Edit') : 'Nothing'],
       ['Redo', session.canRedo ? (session.redoLabel ?? 'Edit') : 'Nothing'],
-      ['Recovery copy', this.#describeRecovery()],
+      ...this.#describeStorage(),
       ['Version', `BrainTornado ${IDENTITY}`],
     ];
   }
