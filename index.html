@@ -11,12 +11,35 @@
     <header>
       <h1>BrainTornado</h1>
       <span id="version"></span>
-      <div role="toolbar" aria-label="View">
+      <div role="group" aria-label="Document">
+        <button type="button" id="new">New</button>
+        <button type="button" id="sample">Sample</button>
+      </div>
+      <div role="group" aria-label="Edit">
+        <button type="button" data-action="undo">Undo</button>
+        <button type="button" data-action="redo">Redo</button>
+        <button type="button" data-action="add-child">Add child</button>
+        <button type="button" data-action="add-sibling">Add sibling</button>
+        <button type="button" data-action="rename">Rename</button>
+        <button type="button" data-action="duplicate">Duplicate</button>
+        <button type="button" data-action="move-up">Move up</button>
+        <button type="button" data-action="move-down">Move down</button>
+        <button type="button" data-action="toggle-collapsed">Collapse</button>
+        <button type="button" data-action="delete">Delete</button>
+      </div>
+      <div role="group" aria-label="View">
         <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
         <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
         <button type="button" id="fit">Fit</button>
       </div>
     </header>
-    <main id="workspace"></main>
+    <main>
+      <div id="workspace"></div>
+      <aside>
+        <label for="notes">Notes</label>
+        <textarea id="notes"></textarea>
+      </aside>
+    </main>
+    <p id="status" role="status"></p>
   </body>
 </html>

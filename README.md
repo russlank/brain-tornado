@@ -4,9 +4,9 @@ A local-first visual brainstorming editor. Ideas form an ordered tree that is ed
 interactive SVG diagram, saved as JSON, and converted to and from Markdown. The editing engine is
 framework-independent TypeScript, so that other applications can embed it.
 
-**Status:** in development. The document engine works, and documents are shown as
-a diagram that can be panned, zoomed and collapsed. Editing on the diagram, files and Markdown are
-not implemented yet. The name is a working name.
+**Status:** in development. Ideas can be edited on the diagram by keyboard, pointer and
+toolbar, with undo. Files, Markdown and automatic recovery are not implemented yet, so closing the
+page loses the document. The name is a working name.
 
 ## Requirements
 
