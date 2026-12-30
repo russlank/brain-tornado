@@ -2,6 +2,7 @@ import type { DocumentEvent } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 import { jsonCodec } from '../formats/index.ts';
 import { count, factsOf } from './document-facts.ts';
+import { IDENTITY } from './identity.ts';
 
 /**
  * Shows what the engine knows about the document. The values are only collected while the panel is
@@ -74,7 +75,7 @@ export class DetailsPanel {
         'Recovery copy',
         storedAt ? `Stored on this device at ${storedAt.toLocaleTimeString()}` : 'None',
       ],
-      ['Version', `BrainTornado ${__APP_VERSION__}`],
+      ['Version', `BrainTornado ${IDENTITY}`],
     ];
   }
 

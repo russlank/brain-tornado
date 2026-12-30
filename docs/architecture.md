@@ -412,7 +412,7 @@ flowchart TD
     Recovery --> Store["recovery-store<br/>one entry for each page"]
 ```
 
-Left out of the picture are two small helpers: `icons`, and `arrow-keys` for moving inside a bar and between
+Left out of the picture are three small helpers: `icons`, `identity` for the version and commit, and `arrow-keys` for moving inside a bar and between
 the areas of the window.
 
 What the application adds to the actions of the editor, such as saving and finding, is one table of

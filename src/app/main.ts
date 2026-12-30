@@ -9,6 +9,7 @@ import { DocumentFiles } from './document-files.ts';
 import { FindBar } from './find-bar.ts';
 import { fillHelp } from './help-dialog.ts';
 import { addIcons, setIcon } from './icons.ts';
+import { showIdentity } from './identity.ts';
 import { NotesPanel } from './notes-panel.ts';
 import { readPreferences, storePreferences, THEMES, type Preferences } from './preferences.ts';
 import { QuestionDialog } from './question-dialog.ts';
@@ -182,6 +183,7 @@ const COMMANDS = {
 } satisfies Record<string, Command>;
 connectCommands(COMMANDS);
 fillHelp(element('#help-list', HTMLElement), editor, COMMANDS);
+showIdentity(element('#identity', HTMLAnchorElement));
 // These buttons open their popover by themselves.
 element('#export', HTMLButtonElement).title = describeCommand(COMMANDS.export);
 element('#show-details', HTMLButtonElement).title = describeCommand(COMMANDS.details);

@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 config="tests/${1:?browser, images or measure}/playwright.config.ts"
 shift
+# Without a commit, so that the pictures do not change with each one.
+[ "$config" != tests/images/playwright.config.ts ] || export CI_COMMIT_SHA=
 npm run build
 if [ "${BROWSER_TESTS:-container}" = local ]; then
   exec npx playwright test --config "$config" "$@"

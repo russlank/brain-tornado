@@ -1,9 +1,20 @@
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import packageJson from './package.json' with { type: 'json' };
 
 /** The examples import the package by its name; here that means the source files. */
 const source = fileURLToPath(new URL('./src/index.ts', import.meta.url));
+
+/** The pipeline and the container build tell the commit; elsewhere Git knows it, if there is one. */
+function findCommit(): string {
+  if (process.env['CI_COMMIT_SHA'] !== undefined) return process.env['CI_COMMIT_SHA'];
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: 'pipe' }).trim();
+  } catch {
+    return '';
+  }
+}
 
 export default defineConfig({
   // Relative asset URLs: the build works from any path on a static host.
@@ -16,5 +27,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
   },
-  define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
+  define: {
+    __APP_VERSION__: JSON.stringify(packageJson.version),
+    __APP_COMMIT__: JSON.stringify(findCommit()),
+  },
 });

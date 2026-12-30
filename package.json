@@ -1,6 +1,6 @@
 {
   "name": "brain-tornado",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Local-first visual brainstorming editor with a reusable, headless TypeScript document engine.",
   "license": "MIT",

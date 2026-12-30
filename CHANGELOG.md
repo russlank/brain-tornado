@@ -3,8 +3,10 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.2.1] - 2026-12-30
 
+- The help (F1) shows the version and the commit that are running, with links to the user guide, the source on
+  GitHub and the place to report problems. The document details show the commit too.
 - A link to the application in a chat now shows a description and a picture. See
   [Previews of links](docs/deployment.md#previews-of-links).
 

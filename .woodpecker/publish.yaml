@@ -31,6 +31,7 @@ steps:
       tags_file: dist/image-tags
       dockerfile: deploy/docker/Dockerfile
       context: .
+      build_args_from_env: [CI_COMMIT_SHA]
       platforms: linux/amd64
       username:
         from_secret: digixoil_registry_username
@@ -47,6 +48,7 @@ steps:
       tags_file: dist/image-tags
       dockerfile: deploy/docker/Dockerfile
       context: .
+      build_args_from_env: [CI_COMMIT_SHA]
       platforms: linux/amd64,linux/arm64
       username:
         from_secret: digixoil_registry_username

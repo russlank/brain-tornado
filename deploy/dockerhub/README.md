@@ -1,17 +1,17 @@
 **Think in branches.** BrainTornado is a visual brainstorming editor that runs entirely in your browser: no
 account, no database, and no content that leaves your device.
 
-![A tree of ideas about a community garden.](https://raw.githubusercontent.com/russlank/brain-tornado/v0.2.0/docs/images/application-light.png)
+![A tree of ideas about a community garden.](https://raw.githubusercontent.com/russlank/brain-tornado/v0.2.1/docs/images/application-light.png)
 
 [Source code](https://github.com/russlank/brain-tornado) ·
-[User guide](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/user-guide.md) ·
-[Deployment](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/deployment.md) ·
-[Changelog](https://github.com/russlank/brain-tornado/blob/v0.2.0/CHANGELOG.md)
+[User guide](https://github.com/russlank/brain-tornado/blob/v0.2.1/docs/user-guide.md) ·
+[Deployment](https://github.com/russlank/brain-tornado/blob/v0.2.1/docs/deployment.md) ·
+[Changelog](https://github.com/russlank/brain-tornado/blob/v0.2.1/CHANGELOG.md)
 
 ## Start
 
 ```sh
-docker run --rm -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.0
+docker run --rm -p 127.0.0.1:8080:8080 russlank/brain-tornado:0.2.1
 ```
 
 Open <http://localhost:8080>. Ctrl+C stops it.
@@ -22,7 +22,7 @@ behind a proxy with HTTPS: the browser offers recovery after a crash only on sec
 nobody for a password, so protect the address in the proxy if not everybody should open it.
 
 How to keep it running, and examples for Docker Compose, Traefik and Kubernetes, are in the
-[deployment guide](https://github.com/russlank/brain-tornado/blob/v0.2.0/docs/deployment.md).
+[deployment guide](https://github.com/russlank/brain-tornado/blob/v0.2.1/docs/deployment.md).
 
 ## The image
 
@@ -33,10 +33,10 @@ How to keep it running, and examples for Docker Compose, Traefik and Kubernetes,
 
 | Tag             | Meaning                                         |
 | --------------- | ----------------------------------------------- |
-| `0.2.0`         | This release. Use this form for an installation |
+| `0.2.1`         | This release. Use this form for an installation |
 | Shorter numbers | The newest release that starts with them        |
 | `latest`        | The newest release                              |
 
 ## License
 
-[MIT](https://github.com/russlank/brain-tornado/blob/v0.2.0/LICENSE)
+[MIT](https://github.com/russlank/brain-tornado/blob/v0.2.1/LICENSE)

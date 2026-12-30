@@ -250,6 +250,8 @@ Keep the name of the file as it is. Chats remember a preview for some time, so a
   finished image.
 - It runs as user 101, without root rights, and works with a read-only file system if `/tmp` can be written.
 - `/healthz` answers `ok` for health checks.
+- The help of the application (F1) shows the version and the commit of the image. If you build it yourself, add
+  `--build-arg CI_COMMIT_SHA="$(git rev-parse HEAD)"` to see the commit there.
 - It is made for `linux/amd64` and `linux/arm64`. The second one has not been tried on real ARM hardware.
 
 `npm run test:image` builds the image, starts it with the Compose example and runs the browser tests of the

@@ -385,7 +385,7 @@ links between the pages and to files.
 **Pictures** are taken from the running application, those of the user guide by
 `tests/images/user-guide.spec.ts` and the others by `tests/images/images.spec.ts`. After a visible change, run
 `npm run docs:images` and look at the results before you commit them. Without a visible change, the files stay
-the same. The picture for [previews of links](deployment.md#previews-of-links),
+the same: they are made without the commit that the help otherwise shows. The picture for [previews of links](deployment.md#previews-of-links),
 `src/app/link-preview.jpg`, is made in the same way. The names beside the buttons are read from the real buttons, and the layout picture is drawn from the
 real layout engine.
 

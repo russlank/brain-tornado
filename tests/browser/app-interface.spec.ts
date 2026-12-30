@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
@@ -73,6 +74,29 @@ test('the help lists the keys and starts with the standard key', async ({ page }
   await expect(diagram(page)).toBeFocused();
   await page.keyboard.press('?');
   await expect(help).toBeVisible();
+});
+
+test('the help tells what is running and where it comes from', async ({ page }) => {
+  await page.keyboard.press('F1');
+  const about = page.locator('#about');
+  const repository = 'https://github.com/russlank/brain-tornado';
+  const identity = about.getByRole('link', { name: /^\d+\.\d+\.\d+\S*( \([0-9a-f]{7}\))?$/ });
+  await expect(identity).toBeInViewport();
+  const { version } = JSON.parse(await readFile('package.json', 'utf8')) as { version: string };
+  await expect(identity).toContainText(version);
+  const shown = /\((.*)\)/.exec((await identity.textContent()) ?? '')?.[1];
+  await expect(identity).toHaveAttribute(
+    'href',
+    shown
+      ? new RegExp(`^${repository}/commit/${shown}[0-9a-f]{33}$`)
+      : `${repository}/releases/tag/v${version}`,
+  );
+  const source = about.getByRole('link', { name: 'Source on GitHub' });
+  await expect(source).toHaveAttribute('href', repository);
+  // Another tab, so that the document stays open.
+  for (const link of await about.getByRole('link').all()) {
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
 });
 
 test('keys that are characters can be typed in a text field', async ({ page }) => {

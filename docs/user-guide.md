@@ -67,7 +67,9 @@ Point at a button to see its name and its key. **F1 shows all keys:**
 
 ![The help lists all keys in groups.](images/help.png)
 
-"Open the sample" in the help brings the community garden back.
+"Open the sample" brings the community garden back. The line at the bottom tells which version you use, and has
+links to this guide, to the source, and for reporting a problem. The version is often followed by the **commit** in
+brackets, which names the exact state of the source. The links open in a new tab, so your document stays open.
 
 ## Add and change ideas
 

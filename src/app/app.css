@@ -350,7 +350,7 @@ dialog p {
 }
 
 #help-content {
-  max-height: calc(100dvh - 9rem);
+  max-height: calc(100dvh - 13rem);
   padding: 0.25rem;
   margin-top: 0.8rem;
   overflow: auto;
@@ -389,6 +389,34 @@ dialog p {
   gap: 0.25rem;
   justify-content: end;
   margin: 0;
+}
+
+#about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  align-items: center;
+  padding-top: 0.8rem;
+  margin-top: 0.8rem;
+  font-size: 0.82rem;
+  border-top: 1px solid var(--line);
+}
+
+#about p {
+  flex: 1;
+  margin: 0;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+#about a {
+  color: var(--accent);
+}
+
+#about a[data-icon] {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
 }
 
 kbd {
