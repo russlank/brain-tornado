@@ -132,6 +132,8 @@ test.describe('unsaved changes', () => {
       await button(page, 'Cancel').click();
       await expect(node(page, 'Mine')).toBeVisible();
       await replace(page);
+      // Opening a file takes a moment before the question appears.
+      await expect(dialog(page)).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dialog(page)).toBeHidden();
       await expect(node(page, 'Mine')).toBeVisible();
@@ -154,6 +156,7 @@ test.describe('unsaved changes', () => {
       // Escape must not repeat the answer given before.
       await addIdea(page, 'Last');
       await replace(page);
+      await expect(dialog(page)).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dialog(page)).toBeHidden();
       await expect(node(page, 'Last')).toBeVisible();
