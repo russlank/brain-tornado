@@ -145,25 +145,30 @@ test.describe('text', () => {
     test.skip(!existsSync(path), 'This system does not have the font.');
     await page.route('**/late-font.ttf', (route) => route.fulfill({ path }));
     await open(page);
-    const [before, after] = await page.evaluate(async () => {
+    await page.evaluate(async () => {
       window.editor.dispose();
       const options = { fontFamily: '"Late Font", monospace' };
       window.editor = window.fixture.edit('#one', window.session, options);
-      await window.fixture.drawn();
       const title = 'A title that is wide enough';
       window.session.execute({ type: 'update-node', nodeId: 'a', changes: { title } });
       await window.fixture.drawn();
-      const width = () =>
-        (document.querySelector('[data-node-id="a"] .bt-box') as SVGRectElement).getBBox().width;
-      const first = width();
+    });
+    const width = () =>
+      node(page, 'a')
+        .locator('.bt-box')
+        .evaluate((box) => (box as SVGRectElement).getBBox().width);
+    const before = await width();
+    await page.evaluate(async () => {
+      // Makes the browser collect garbage. WebKit then dropped listeners for fonts.
+      for (let i = 0; i < 300; i += 1) {
+        Array.from({ length: 20_000 }, (_, value) => ({ value }));
+        if (i % 30 === 0) await new Promise((resolve) => setTimeout(resolve));
+      }
       const font = new FontFace('Late Font', 'url(late-font.ttf)');
       document.fonts.add(font);
       await font.load();
-      await document.fonts.ready;
-      await window.fixture.drawn();
-      return [first, width()] as const;
     });
-    expect(after).toBeLessThan(before - 10);
+    await expect.poll(width).toBeLessThan(before - 10);
   });
 });
 

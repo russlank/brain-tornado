@@ -50,6 +50,8 @@ export class Editor {
   readonly #keys: readonly KeyBinding<ActionName>[];
   readonly #frame = new FrameScheduler(() => this.#draw());
   readonly #disposal = new AbortController();
+  /** Kept, because WebKit drops this object with its listeners when no script refers to it. */
+  readonly #fonts = document.fonts;
 
   #layoutIsStale = true;
   #fitIsPending = true;
@@ -227,11 +229,11 @@ export class Editor {
   #followFonts(): void {
     const { signal } = this.#disposal;
     const measureWhenLoaded = () =>
-      void document.fonts.ready.then(() => {
+      void this.#fonts.ready.then(() => {
         if (!signal.aborted) this.#measureAgain();
       });
-    if (document.fonts.status === 'loading') measureWhenLoaded();
-    document.fonts.addEventListener('loading', measureWhenLoaded, { signal });
+    if (this.#fonts.status === 'loading') measureWhenLoaded();
+    this.#fonts.addEventListener('loading', measureWhenLoaded, { signal });
   }
 
   #execute(command: DocumentCommand, label: string, restore?: () => void) {

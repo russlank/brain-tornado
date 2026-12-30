@@ -39,6 +39,11 @@ npx playwright install --with-deps chromium firefox webkit
 BROWSER_TESTS=local npm run test:browser
 ```
 
+Tests must not depend on the speed of the machine, because the CI server is slower than most
+development machines. Wait for a visible result instead of a time, and let the test itself decide the
+order of overlapping work. To try a test on a slow machine, run the container with `--cpus 2` and
+Playwright with `--repeat-each`.
+
 A test may skip a browser only when Playwright cannot do there what the test needs. Input methods, for
 example, can be simulated only in Chromium.
 

@@ -18,6 +18,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme });
 
     test('every state of the page passes the automatic rules', async ({ page }) => {
+      // The rules are checked five times, which takes long on a slow machine.
+      test.slow();
       await page.goto('/');
       await expectNoViolations(page, 'start');
       await button(page, 'Export').click();

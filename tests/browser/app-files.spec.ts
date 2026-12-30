@@ -204,22 +204,26 @@ test.describe('files that cannot be opened', () => {
 });
 
 test('of two overlapping opens, the last one wins', async ({ page }) => {
-  // The first file takes longer to read than the second one.
+  // Reading the first file ends only when the test says so, however fast the machine is.
   await page.evaluate(() => {
     const read = Blob.prototype.arrayBuffer;
     Blob.prototype.arrayBuffer = async function () {
       const content = await read.call(this);
-      if (this.size > 1000) await new Promise((resolve) => setTimeout(resolve, 400));
-      document.body.dataset['read'] =
-        `${document.body.dataset['read'] ?? ''}${this.size > 1000 ? 'slow' : 'fast'} `;
+      if (this.size > 1000) {
+        await new Promise((resolve) => addEventListener('finish-reading', resolve, { once: true }));
+        // After the application has handled the content, which it gets first.
+        setTimeout(() => (document.body.dataset['slowFile'] = 'handled'));
+      }
       return content;
     };
   });
   await choose(page, 'slow.md', `# Slow\n${'- a\n'.repeat(500)}`);
   await choose(page, 'fast.md', '# Fast\n- b');
-  await expect(page.locator('body')).toHaveAttribute('data-read', 'fast slow ');
-  await expect(items(page)).toHaveCount(2);
   await expect(node(page, 'Fast')).toBeVisible();
+  await page.evaluate(() => dispatchEvent(new Event('finish-reading')));
+  await expect(page.locator('body')).toHaveAttribute('data-slow-file', 'handled');
+  await expect(node(page, 'Fast')).toBeVisible();
+  await expect(items(page)).toHaveCount(2);
 });
 
 test('imports and exports Markdown, and tells what changes', async ({ page }) => {
