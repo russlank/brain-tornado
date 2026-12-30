@@ -13,6 +13,19 @@ function coreLayer(files, forbiddenLayers) {
   return { files: [files], rules: { 'no-restricted-imports': ['error', { patterns }] } };
 }
 
+/** A folder of `src` may import only its own files and the index of the parts listed here. */
+function part(name, allowed) {
+  const own =
+    '\\./|\\.\\./(?!\\.\\./)(?!(?:core|geometry|layout|view|renderer-svg|interaction|editor|app)/)';
+  const others = allowed.length > 0 ? `|\\.\\./(?:${allowed.join('|')})/index\\.ts$` : '';
+  const message = `src/${name} may import only its own files and the index of: ${allowed.join(', ') || 'nothing'}.`;
+  const patterns = [{ regex: `^(?!${own}${others})`, message }];
+  return {
+    files: [`src/${name}/**/*.ts`],
+    rules: { 'no-restricted-imports': ['error', { patterns }] },
+  };
+}
+
 export default tseslint.config(
   { ignores: ['dist', 'node_modules', 'test-results', 'playwright-report'] },
   {
@@ -24,13 +37,11 @@ export default tseslint.config(
   coreLayer('src/core/**/*.ts', []),
   coreLayer('src/core/commands/**/*.ts', ['session']),
   coreLayer('src/core/model/**/*.ts', ['commands', 'session']),
-  {
-    files: ['src/!(core)/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ regex: '/core/(?!index\\.ts$)', message: 'Import from core/index.ts.' }] },
-      ],
-    },
-  },
+  part('geometry', []),
+  part('layout', ['core', 'geometry']),
+  part('view', ['core', 'geometry']),
+  part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
+  part('interaction', ['core', 'geometry', 'view']),
+  part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
+  part('app', ['core', 'editor']),
 );

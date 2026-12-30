@@ -1,5 +1,5 @@
 {
-  // Tests and tool configuration, which run in Node.js.
+  // Tests that need no browser, and tool configuration.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
@@ -7,6 +7,7 @@
     "outDir": "node_modules/.tmp/types/tools",
     "tsBuildInfoFile": "node_modules/.tmp/tools.tsbuildinfo"
   },
+  "exclude": ["tests/browser"],
   "include": ["tests", "*.config.ts", "package.json"],
   "references": [{ "path": "./tsconfig.core.json" }, { "path": "./tsconfig.headless.json" }]
 }

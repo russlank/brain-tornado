@@ -8,10 +8,15 @@
     <script type="module" src="/src/app/main.ts"></script>
   </head>
   <body>
-    <main>
+    <header>
       <h1>BrainTornado</h1>
-      <p>Project skeleton: the editor is not implemented yet.</p>
-      <p id="build-info"></p>
-    </main>
+      <span id="version"></span>
+      <div role="toolbar" aria-label="View">
+        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <button type="button" id="fit">Fit</button>
+      </div>
+    </header>
+    <main id="workspace"></main>
   </body>
 </html>

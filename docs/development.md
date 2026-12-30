@@ -3,16 +3,15 @@
 ## Repository layout
 
 ```text
-src/core/        headless document engine: no DOM, no packages
-src/app/         the web application
-tests/core/      tests that run in Node.js without a DOM (*.test.ts)
-tests/browser/   Playwright tests of the production build (*.spec.ts)
+src/<part>/      the parts described in architecture.md, each with an index.ts as its interface
+tests/<part>/    tests that need no browser (*.test.ts)
+tests/browser/   Playwright tests (*.spec.ts); fixture/ is a page that embeds editors
 scripts/         helper scripts used by npm commands
 docs/            documentation
 ```
 
-Folders for the other parts described in [architecture.md](architecture.md) are added together with
-their first code.
+To add a part, create `src/<part>/index.ts`, add it to `tsconfig.headless.json` or
+`tsconfig.browser.json`, and list what it may import in `eslint.config.js`.
 
 ## Before committing
 
@@ -21,8 +20,9 @@ formatting.
 
 ## Browser tests
 
-`npm run test:browser` builds the application and tests the result in the Playwright container image
-that matches the installed version. The first run downloads that image, which is several gigabytes.
+`npm run test:browser` builds the application and runs two groups of tests in the Playwright container
+image that matches the installed version: `app` tests the production build, and `editor` tests editors
+embedded in a bare page. The first run downloads that image, which is several gigabytes.
 
 To use local browsers instead:
 

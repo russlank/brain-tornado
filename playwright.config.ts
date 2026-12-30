@@ -1,16 +1,37 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const url = 'http://127.0.0.1:4173';
+const host = '127.0.0.1';
+const appUrl = `http://${host}:4173`;
+const fixtureUrl = `http://${host}:4174/tests/browser/fixture/index.html`;
 
 export default defineConfig({
   testDir: 'tests/browser',
   forbidOnly: Boolean(process.env.CI),
-  use: { baseURL: url },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  webServer: {
-    // Tests the production build, which scripts/browser-tests.sh makes first.
-    command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
-    url,
-    reuseExistingServer: false,
-  },
+  fullyParallel: true,
+  projects: [
+    {
+      // The production build, which scripts/browser-tests.sh makes first.
+      name: 'app',
+      testMatch: 'app.spec.ts',
+      use: { ...devices['Desktop Chrome'], baseURL: appUrl },
+    },
+    {
+      // Editors embedded in a bare page, served from the source files.
+      name: 'editor',
+      testIgnore: 'app.spec.ts',
+      use: { ...devices['Desktop Chrome'], baseURL: fixtureUrl },
+    },
+  ],
+  webServer: [
+    {
+      command: `npm run preview -- --host ${host} --port 4173 --strictPort`,
+      url: appUrl,
+      reuseExistingServer: false,
+    },
+    {
+      command: `npm run dev -- --host ${host} --port 4174 --strictPort`,
+      url: fixtureUrl,
+      reuseExistingServer: false,
+    },
+  ],
 });

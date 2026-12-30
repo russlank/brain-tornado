@@ -1,7 +1,7 @@
 # Architecture
 
 This document describes the intended structure and the decisions made so far. The document engine
-exists; each part below is marked with its state.
+and the diagram exist; each part below is marked with its state.
 
 ## Principles
 
@@ -14,35 +14,38 @@ exists; each part below is marked with its state.
 
 ## Parts
 
-| Part         | Folder              | Responsibility                                                          | State                            |
-| ------------ | ------------------- | ----------------------------------------------------------------------- | -------------------------------- |
-| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md) |
-| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; no DOM                | Planned                          |
-| View state   | `src/view/`         | Selection, focus, collapsed branches and camera, for each view          | Planned                          |
-| SVG renderer | `src/renderer-svg/` | Scene, text measurement, geometry cache                                 | Planned                          |
-| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into commands and view changes    | Planned                          |
-| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Planned                          |
-| Editor       | `src/editor/`       | Connects the parts; the public embedding API                            | Planned                          |
-| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Placeholder page                 |
+| Part         | Folder              | Responsibility                                                          | State                                       |
+| ------------ | ------------------- | ----------------------------------------------------------------------- | ------------------------------------------- |
+| Core         | `src/core/`         | Document model, commands, transactions, history, session, change events | Complete, see [core.md](core.md)            |
+| Geometry     | `src/geometry/`     | Points, sizes and rectangles                                            | Complete                                    |
+| Layout       | `src/layout/`       | Positions from tree structure and measured sizes; line breaking; no DOM | Complete                                    |
+| View state   | `src/view/`         | Selection, collapsed branches and camera, for each view; no DOM         | Complete                                    |
+| SVG renderer | `src/renderer-svg/` | Scene, text measurement, hit testing                                    | Complete, without export                    |
+| Interaction  | `src/interaction/`  | Pointer and keyboard input translated into actions                      | Pan, zoom, select, collapse                 |
+| Editor       | `src/editor/`       | Connects the parts; the embedding API                                   | Shows a session, see [editor.md](editor.md) |
+| Formats      | `src/formats/`      | JSON and Markdown codecs with diagnostics                               | Planned                                     |
+| Application  | `src/app/`          | Shell, menus, dialogs, file access                                      | Sample document and view buttons            |
 
 ```mermaid
 flowchart TD
-    App[Application or other host] --> Editor[Editor: public API]
+    App[Application or other host] --> Editor[Editor]
     Editor --> Interaction[Interaction]
     Editor --> Renderer[SVG renderer]
     Editor --> View[View state]
-    Editor --> Formats[JSON and Markdown codecs]
     Interaction --> View
-    Interaction --> Core[Headless core]
     Renderer --> Layout[Layout]
     Renderer --> View
-    Renderer --> Core
-    Formats --> Core
+    View --> Core[Headless core]
     Layout --> Core
-    View --> Core
+    Formats[JSON and Markdown codecs, planned] --> Core
 ```
 
-An arrow means "may depend on". Nothing points out of the core.
+An arrow means "may depend on". Every part may also use the core and, except for the application, the
+geometry. Nothing points out of the core. ESLint enforces these rules: a part can import only the
+`index.ts` of the parts that it may use.
+
+A change flows in one direction. Input becomes an action, the action changes the view state or runs a
+command, and the editor schedules one redraw from the result. The renderer never changes either.
 
 ### Inside the core
 
@@ -77,6 +80,7 @@ The repository is one npm package with a folder for each part, not a monorepo. T
 today, and separate packages would add versioning and build work without a benefit. The boundary that
 matters most is checked by tools, not only by convention:
 
+- `tsconfig.headless.json` compiles geometry, layout and view state without the DOM library.
 - `tsconfig.core.json` compiles `src/core` without the DOM library and rejects imports from other
   source folders.
 - ESLint rejects package imports in `src/core`, imports from a lower to a higher core layer, and
@@ -120,3 +124,33 @@ command, so generated IDs stay the same. Unchanged nodes are shared, which keeps
 A command run inside a listener is applied at once, but its event waits. Rejecting such commands
 would lose input, for example text that is committed because the view removes the text field.
 Delivering the event immediately would show later listeners the changes in the wrong order.
+
+### Tree layout with a band for each branch
+
+Every branch gets a horizontal band as high as its content, and children start right after their
+parent. Overlaps are impossible by construction, which matters more here than using every gap. A node
+also stays in place when its own branch grows or is collapsed. Algorithms that interlock branches
+need less height but lose both properties.
+
+### Redraw everything, touch only what differs
+
+Each redraw computes the whole layout and compares it with the existing SVG elements. Tracking which
+nodes a change could affect would be faster but is easy to get wrong, because one long title can move
+the entire diagram. Measured in headless Chromium on the development machine: 1,000 ideas appear in
+about 60 ms, and an edit including the wait for the next frame takes about 21 ms.
+
+### Text measured with a canvas
+
+Titles are measured with a canvas, which causes no layout work in the page. Drawing and measuring both
+use `text-rendering: geometricPrecision`. Without it, Chromium rounds glyph sizes at each zoom level,
+and Arabic text became 3 % wider than measured.
+
+### Focus on the diagram, not on its nodes
+
+The SVG is the only focusable element and names the active node with `aria-activedescendant`. Nodes
+can therefore be moved and redrawn without losing the keyboard focus.
+
+### Style inside the SVG
+
+The style sheet is part of the SVG element. A host needs no extra file, and an exported diagram can
+carry its own style. All class names start with `bt-` to stay out of the way of the page.

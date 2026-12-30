@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "outDir": "node_modules/.tmp/types/browser-tests",
+    "tsBuildInfoFile": "node_modules/.tmp/browser-tests.tsbuildinfo"
+  },
+  "include": ["tests/browser"],
+  "references": [{ "path": "./tsconfig.core.json" }, { "path": "./tsconfig.browser.json" }]
+}

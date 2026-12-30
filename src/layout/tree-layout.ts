@@ -35,6 +35,9 @@ export const DEFAULT_SPACING: LayoutSpacing = { level: 56, sibling: 14 };
  * Places children to the right of their parent. Every branch gets a horizontal band of its own, as
  * high as its root or all its children, so nodes cannot overlap. The left center of the root is at
  * the origin.
+ *
+ * A branch grows and shrinks evenly around its top node, so a node stays in place when only its own
+ * branch changes, for example when it is collapsed.
  */
 export function layoutTree(source: LayoutSource, spacing = DEFAULT_SPACING): TreeLayout {
   const order = preorder(source.rootId, (id) => source.childrenOf(id));

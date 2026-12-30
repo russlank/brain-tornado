@@ -1,0 +1,37 @@
+import type { DocumentData, IdeaNode } from '../core/index.ts';
+
+type Outline = readonly [title: string, ...children: Outline[]];
+
+const SAMPLE: Outline = [
+  'Community garden',
+  [
+    'Find a place',
+    ['Ask the city about unused land'],
+    ['Sun for at least six hours a day'],
+    ['Water connection nearby'],
+  ],
+  [
+    'People',
+    ['Invite the neighborhood', ['Poster at the library'], ['Evening meeting in March']],
+    ['Share the work', ['Watering plan for the summer'], ['One contact person for each bed']],
+  ],
+  [
+    'What to grow',
+    ['Vegetables', ['Tomatoes'], ['Beans'], ['Pumpkins']],
+    ['Herbs'],
+    ['Flowers for bees'],
+  ],
+  ['Money', ['Tools: buy used or borrow'], ['Apply for a grant'], ['Small yearly fee']],
+];
+
+/** The document that is shown on first use. */
+export function createSampleDocument(): DocumentData {
+  const nodes: Record<string, IdeaNode> = {};
+  const add = ([title, ...children]: Outline): string => {
+    const id = `sample-${Object.keys(nodes).length + 1}`;
+    nodes[id] = { id, title, children: [] };
+    nodes[id] = { id, title, children: children.map(add) };
+    return id;
+  };
+  return { documentId: 'sample', rootId: add(SAMPLE), nodes };
+}

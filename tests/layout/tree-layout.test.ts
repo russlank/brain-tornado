@@ -51,6 +51,14 @@ describe('positions', () => {
     expect(boxes.get('a')).toMatchObject({ x: 130, y: -15 });
   });
 
+  test('a node stays in place when its own branch changes', () => {
+    const tree = { root: ['a', 'b', 'c'], b: ['b1', 'b2', 'b3'], b2: ['x', 'y'], c: ['c1'] };
+    for (const id of ['b', 'b2', 'c']) {
+      const collapsed = layout({ ...tree, [id]: [] }).boxes.get(id);
+      expect(collapsed, id).toEqual(layout(tree).boxes.get(id));
+    }
+  });
+
   test('boxes are listed in reading order', () => {
     const { boxes } = layout({ root: ['a', 'b'], a: ['a1', 'a2'], b: ['b1'] });
     expect([...boxes.keys()]).toEqual(['root', 'a', 'a1', 'a2', 'b', 'b1']);
