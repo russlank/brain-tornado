@@ -1,0 +1,76 @@
+# Embedding
+
+Other applications can use the editor, or only the document engine, as a package. The complete public
+API is what [src/index.ts](../src/index.ts) exports; everything else can change without notice.
+
+## Installing
+
+The package is not published to a registry. Build a file and install that:
+
+```sh
+npm pack                                         # in this repository; builds the library first
+npm install ../brain-tornado/brain-tornado-0.0.0.tgz   # in the other application
+```
+
+It consists of JavaScript modules with TypeScript types. Applications need a bundler, or an import map
+in the page, because the package imports markdown-it.
+
+## A minimal host
+
+```ts
+import { createDocument, createSession, Editor } from 'brain-tornado';
+
+const opened = createSession(createDocument('Product ideas'));
+if (!opened.ok) throw new Error(opened.error.message);
+const { session } = opened;
+
+// The container needs a width and height of its own.
+const editor = new Editor(document.querySelector('#diagram')!, session);
+```
+
+[examples/embedding](../examples/embedding/main.ts) is a complete page with two independent editors
+and buttons of its own. Run `npm run dev` and open `/examples/embedding/index.html`.
+
+## Who does what
+
+| Task                                             | Done by                              |
+| ------------------------------------------------ | ------------------------------------ |
+| Editing on the diagram, keys, clipboard          | `Editor`, see [editor.md](editor.md) |
+| Content, commands, undo, change events           | Session, see [core.md](core.md)      |
+| Converting to and from JSON and Markdown         | Codecs, see [formats.md](formats.md) |
+| Buttons, dialogs, a field for notes              | The host, with `run` and `canRun`    |
+| Loading and storing files, or saving to a server | The host, with codecs and a session  |
+
+- **Editing from the host.** Run commands with `session.execute`. Every editor on that session follows,
+  and the user can undo the change.
+- **Following changes.** `session.subscribe` reports changes of the document and `editor.view.subscribe`
+  those of selection, camera and collapsed branches. Both return a function that ends the subscription.
+- **Saving.** Call `editor.commitTitle()` first, so that a title being typed is included. Then write
+  `session.prepareSave().document` and confirm, as described under
+  [unsaved changes](core.md#unsaved-changes).
+- **Another document.** `session.load(data)` replaces the document in the same editor.
+- **Several editors.** Editors with their own sessions are independent. Editors that share a session show
+  the same document, each with its own selection and zoom.
+- **Removing.** `editor.dispose()` keeps a title being typed, then removes the diagram, all listeners
+  and its subscriptions. The session stays usable, for example for a new editor. End your own
+  subscriptions yourself.
+
+## Without a browser
+
+The document engine and the codecs also work in Node.js. Importing the package there is safe; only
+creating an `Editor` needs a page.
+
+```ts
+import { jsonCodec, markdownCodec } from 'brain-tornado';
+
+const decoded = markdownCodec.decode(await readFile('plan.md', 'utf8'));
+if (decoded.ok) {
+  const encoded = jsonCodec.encode(decoded.document);
+  if (encoded.ok) await writeFile('plan.json', encoded.text);
+}
+```
+
+## Requirements
+
+The editor needs a browser with `light-dark()` in CSS, that is Chrome or Edge 123, Firefox 120,
+Safari 17.5, or later. A page with a Content Security Policy must allow inline styles.

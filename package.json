@@ -5,12 +5,24 @@
   "description": "Local-first visual brainstorming editor with a reusable, headless TypeScript document engine.",
   "license": "MIT",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist-library/index.d.ts",
+      "default": "./dist-library/index.js"
+    }
+  },
+  "files": [
+    "dist-library"
+  ],
+  "sideEffects": false,
   "engines": {
     "node": "^24.0.0 || >=26.0.0"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:library": "rm -rf dist-library && tsc -p tsconfig.library.json",
+    "prepack": "npm run build:library",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint . --max-warnings 0",
@@ -18,8 +30,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:library": "scripts/test-library.sh",
     "test:browser": "scripts/browser-tests.sh",
-    "check:code": "npm run format:check && npm run lint && npm run typecheck && npm run test",
+    "check:code": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run test:library",
     "check": "npm run check:code && npm run test:browser"
   },
   "devDependencies": {

@@ -342,6 +342,35 @@ test.describe('embedding', () => {
     expect(result).toEqual({ unchanged: true, children: 0 });
   });
 
+  test('leaves no memory in use after disposing', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Playwright can collect garbage only in Chromium.');
+    await open(page);
+    const created = 20;
+    // The session outlives the editors, so a forgotten subscription would keep them.
+    await page.evaluate(async (count) => {
+      const editors: WeakRef<object>[] = [];
+      for (let i = 0; i < count; i += 1) {
+        const editor = window.fixture.edit('#two', window.session);
+        await window.fixture.drawn();
+        editor.run('rename');
+        editor.dispose();
+        editors.push(new WeakRef(editor));
+      }
+      Object.assign(window, { editors });
+    }, created);
+    await page.locator('#one svg').click({ position: { x: 5, y: 5 } });
+    const client = await page.context().newCDPSession(page);
+    const remaining = async () => {
+      await client.send('HeapProfiler.collectGarbage');
+      return page.evaluate(() => {
+        const { editors } = window as unknown as { editors: WeakRef<object>[] };
+        return editors.filter((editor) => editor.deref()).length;
+      });
+    };
+    // The browser itself may hold on to the last one, for example because it had the focus.
+    await expect.poll(remaining).toBeLessThanOrEqual(1);
+  });
+
   test('can be created again and again without doubled input', async ({ page }) => {
     await open(page);
     await page.evaluate(async () => {

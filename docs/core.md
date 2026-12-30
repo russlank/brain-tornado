@@ -1,10 +1,11 @@
 # Document engine
 
 `src/core` holds a document, changes it through commands, and can undo every change. It has no
-dependencies and runs in browsers and Node.js alike. Import only from `src/core/index.ts`.
+dependencies and runs in browsers and Node.js alike. Code in this repository imports only from `src/core/index.ts`; other applications use
+the [package](embedding.md).
 
 ```ts
-import { createDocument, createSession } from './core/index.ts';
+import { createDocument, createSession } from 'brain-tornado';
 
 const opened = createSession(createDocument('Product ideas'));
 if (!opened.ok) throw new Error(opened.error.message);

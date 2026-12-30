@@ -89,17 +89,25 @@ View changes such as zooming or collapsing are not document edits and do not ent
 
 ### One package with enforced boundaries
 
-The repository is one npm package with a folder for each part, not a monorepo. There is one consumer
-today, and separate packages would add versioning and build work without a benefit. The boundary that
+The repository is one npm package with a folder for each part, not a monorepo. Separate packages would add versioning and build work without a benefit. The boundary that
 matters most is checked by tools, not only by convention:
 
 - `tsconfig.headless.json` compiles geometry, layout and view state without the DOM library.
 - `tsconfig.core.json` compiles `src/core` without the DOM library and rejects imports from other
   source folders.
+- `scripts/test-library.sh` packs the library and uses it in a separate project, in the browser build
+  and in Node.js.
 - ESLint rejects package imports in `src/core`, imports from a lower to a higher core layer, and
   imports from outside that bypass `src/core/index.ts`.
 
 Splitting the core into its own package later is then mostly a matter of moving files.
+
+### The library is compiled, not bundled
+
+`npm run build:library` runs only the TypeScript compiler. That gives modules and types with the same
+structure as the source, which bundlers can reduce to what is used, and needs no second build
+configuration. All public names come from one entry, `src/index.ts`. Separate entries for the core and
+the formats would let an application avoid markdown-it, but bundlers already leave out unused modules.
 
 ### Toolchain
 

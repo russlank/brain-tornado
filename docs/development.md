@@ -3,9 +3,11 @@
 ## Repository layout
 
 ```text
+src/index.ts     the public API of the package
 src/<part>/      the parts described in architecture.md, each with an index.ts as its interface
 tests/<part>/    tests that need no browser (*.test.ts)
 tests/browser/   Playwright tests (*.spec.ts); fixture/ is a page that embeds editors, diagram.ts has the helpers
+examples/        small applications that use only the public API
 scripts/         helper scripts used by npm commands
 docs/            documentation
 ```

@@ -5,8 +5,7 @@ needs no framework, style sheet or server. The user edits on the diagram, and th
 follows every change made through the session.
 
 ```ts
-import { createDocument, createSession } from './core/index.ts';
-import { Editor } from './editor/index.ts';
+import { createDocument, createSession, Editor } from 'brain-tornado';
 
 const opened = createSession(createDocument('Product ideas'));
 if (!opened.ok) throw new Error(opened.error.message);
@@ -22,6 +21,8 @@ editor.fitToView();
 // When the page no longer needs it:
 editor.dispose();
 ```
+
+[Embedding](embedding.md) describes how to install the package and what the host does.
 
 Several editors can show the same session. Each has its own selection, camera and collapsed
 branches in `editor.view`, which are not part of the document or its undo history.

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Two embedded editors</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      /* An editor fills its container, which therefore needs a size of its own. */
+      .diagram {
+        height: 20rem;
+        border: 1px solid;
+      }
+    </style>
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <h1>Two embedded editors</h1>
+    <section id="goals" aria-label="Goals">
+      <button type="button" class="undo">Undo</button>
+      <button type="button" class="remove">Remove editor</button>
+      <div class="diagram"></div>
+      <pre></pre>
+    </section>
+    <section id="risks" aria-label="Risks">
+      <button type="button" class="undo">Undo</button>
+      <button type="button" class="remove">Remove editor</button>
+      <div class="diagram"></div>
+      <pre></pre>
+    </section>
+  </body>
+</html>

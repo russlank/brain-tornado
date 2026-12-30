@@ -7,6 +7,6 @@
     "outDir": "node_modules/.tmp/types/browser",
     "tsBuildInfoFile": "node_modules/.tmp/browser.tsbuildinfo"
   },
-  "include": ["src/renderer-svg", "src/interaction", "src/editor", "src/app"],
+  "include": ["src/index.ts", "src/renderer-svg", "src/interaction", "src/editor", "src/app"],
   "references": [{ "path": "./tsconfig.core.json" }, { "path": "./tsconfig.headless.json" }]
 }

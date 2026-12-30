@@ -4,6 +4,7 @@
     { "path": "./tsconfig.core.json" },
     { "path": "./tsconfig.headless.json" },
     { "path": "./tsconfig.browser.json" },
+    { "path": "./tsconfig.examples.json" },
     { "path": "./tsconfig.tools.json" },
     { "path": "./tsconfig.browser-tests.json" }
   ]

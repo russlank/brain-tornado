@@ -4,7 +4,7 @@
 so a failed conversion cannot damage the open document.
 
 ```ts
-import { jsonCodec, markdownCodec } from './formats/index.ts';
+import { jsonCodec, markdownCodec } from 'brain-tornado';
 
 const decoded = markdownCodec.decode(source, { fallbackTitle: 'notes' });
 if (decoded.ok) session.load(decoded.document.toData());
