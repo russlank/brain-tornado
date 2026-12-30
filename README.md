@@ -22,6 +22,7 @@ implemented yet. The name is a working name.
 | `npm run preview`      | Serve the built application locally                               |
 | `npm test`             | Run the tests that need no browser                                |
 | `npm run test:browser` | Build, then run the browser tests                                 |
+| `npm run check:code`   | Run the format, lint, type and unit checks, which need no browser |
 | `npm run check`        | Run every check: format, lint, types, tests, build, browser tests |
 
 `dist/` uses relative URLs and works from any path on an ordinary static web host. The application
@@ -34,5 +35,4 @@ needs no server of its own.
 
 ## License
 
-No license has been chosen yet; all rights are reserved until one is added. The application has no
-runtime dependencies. Development dependencies are listed in `package.json`.
+[MIT](LICENSE). The application has no runtime dependencies. Development dependencies are listed in `package.json`.

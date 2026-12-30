@@ -33,6 +33,12 @@ BROWSER_TESTS=local npm run test:browser
 
 Only Chromium is configured at present.
 
+## Continuous integration
+
+Woodpecker runs [.woodpecker/ci.yaml](../.woodpecker/ci.yaml) on every push, pull request and tag:
+`npm run check:code` on Node.js 24, then the browser tests in the Playwright image. It publishes
+nothing. When `@playwright/test` is updated, update the image version in that file too.
+
 ## Conventions
 
 - Import source files with their `.ts` extension.

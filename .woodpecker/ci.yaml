@@ -1,0 +1,20 @@
+# Runs the same checks as local development on every push, pull request and tag.
+# The Playwright image must have the version of @playwright/test in package.json.
+when:
+  - event: [push, pull_request, tag, manual]
+
+steps:
+  code:
+    image: node:24.19.0-slim
+    commands:
+      - npm ci
+      - npm run check:code
+
+  # The steps share the workspace, so this one uses the packages installed by `code`.
+  browser:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    depends_on: [code]
+    environment:
+      BROWSER_TESTS: local
+    commands:
+      - npm run test:browser
