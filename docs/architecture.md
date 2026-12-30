@@ -60,7 +60,7 @@ the core and the application use `src/geometry`.
 | SVG renderer | `src/renderer-svg/` | Measures and draws; tells what is under the pointer      | Commands, keys               |
 | Interaction  | `src/interaction/`  | Recognizes gestures and keys                             | What they mean               |
 | Editor       | `src/editor/`       | Connects the parts; actions; API for hosts               | Files, page around it        |
-| Application  | `src/app/`          | Toolbar, notes, search, files, recovery                  | Everything inside the editor |
+| Application  | `src/app/`          | Bars, notes, search, help, files, recovery               | Everything inside the editor |
 
 The last column is the useful one when you wonder where new code belongs.
 
@@ -346,6 +346,7 @@ flowchart LR
     Sizer["title-sizer.ts<br/>line breaks, box sizes"] --> Scene
     Style["style.ts<br/>colors, sizes"] --> Live
     Style --> Export
+    Scene --> Map["overview-map.ts<br/>small map"]
     Drop["drop-preview.ts"] --> Live
 ```
 
@@ -372,6 +373,7 @@ svg.bt-diagram            role="tree", the only element that takes the focus
 | `title-editor.ts`, `title-edits.ts` | The text field, and what its text does to the document     |
 | `branch-move.ts`                    | Turns a drag into a preview and one command                |
 | `clipboard.ts`                      | Copy, cut and paste                                        |
+| `notes-preview.ts`                  | Shows notes while the pointer rests on their mark          |
 | `frame-scheduler.ts`                | Combines all requests before the next frame into one       |
 
 Keys, toolbar buttons and hosts all go through `editor.run(name)`, so they cannot behave differently:
@@ -395,7 +397,13 @@ whatever it does, your application can do too.
 flowchart TD
     Main[main.ts] --> Buttons[action-buttons]
     Main --> Notes[notes-panel]
-    Main --> Search[search-box]
+    Main --> Commands["commands<br/>keys and buttons"]
+    Main --> Find[find-bar]
+    Main --> Status["status-bar, details-panel"]
+    Main --> Help[help-dialog]
+    Main --> Preferences["preferences<br/>colors, map"]
+    Status --> Facts[document-facts]
+    Help --> Commands
     Main --> Files[document-files]
     Main --> Recovery[recovery]
     Files --> Access["file-access<br/>choose, read, download"]
@@ -403,6 +411,11 @@ flowchart TD
     Files --> Question[question-dialog]
     Recovery --> Store["recovery-store<br/>one entry for each page"]
 ```
+
+What the application adds to the actions of the editor, such as saving and finding, is one table of
+commands in `main.ts`. Each has a name, its keys and a function. Keys, tooltips, buttons and the help are
+all made from this table. The help lists the actions of the editor beside it, which it gets from
+`editor.shortcuts`.
 
 ## Errors and untrusted input
 

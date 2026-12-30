@@ -3,6 +3,30 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+### The application
+
+- New look: icons instead of words, one slim bar above the diagram and a status bar below. The diagram has
+  the rest of the window.
+- Light and dark colors can be chosen (Alt+T). Before, they always followed the system.
+- F1 shows all keys.
+- Everything can be reached with the keyboard: F6 goes from area to area, and arrow keys go through the
+  buttons of a bar.
+- Finding works with the usual keys, Ctrl+F and F3, in a field that opens above the diagram.
+- Notes open beside the diagram with Shift+F2 or a click on the mark of an idea.
+- The status bar shows the way to the active idea, the size of the document and the zoom. Document details
+  (Alt+I) show more, such as what undo would do and whether a copy for recovery exists.
+- "Sample" has moved into the help.
+
+### The editor
+
+- A small map while a part of the diagram is out of view, with the new option `map`.
+- A clearer mark for notes. Pointing at it shows them, and the new option `onShowNotes` opens them.
+- New keys: Alt+Left and Alt+Right move a branch out and in; +, − and 0 zoom; Ctrl with arrow keys pans.
+- `editor.shortcuts` lists all keys, for a help page.
+- Fixed: in WebKit, a change was sometimes not shown until the next key or pointer movement.
+
 ## [0.1.0] - 2026-12-30
 
 The first version.

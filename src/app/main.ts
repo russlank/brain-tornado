@@ -2,15 +2,24 @@ import { createSession } from '../core/index.ts';
 import { Editor } from '../editor/index.ts';
 import './app.css';
 import { connectActionButtons } from './action-buttons.ts';
+import { attachArrowKeys, goToArea, type Area } from './arrow-keys.ts';
+import { connectCommands, describeCommand, keysOf, type Command } from './commands.ts';
+import { DetailsPanel } from './details-panel.ts';
 import { DocumentFiles } from './document-files.ts';
+import { FindBar } from './find-bar.ts';
+import { fillHelp } from './help-dialog.ts';
+import { addIcons, setIcon } from './icons.ts';
 import { NotesPanel } from './notes-panel.ts';
+import { readPreferences, storePreferences, THEMES, type Preferences } from './preferences.ts';
 import { QuestionDialog } from './question-dialog.ts';
 import { RecoveryStore } from './recovery-store.ts';
 import { Recovery } from './recovery.ts';
 import { createSampleDocument } from './sample-document.ts';
-import { SearchBox } from './search-box.ts';
+import { StatusBar } from './status-bar.ts';
 
-const ZOOM_STEP = 1.25;
+let preferences = readPreferences();
+// First, so that the page appears in the right colors.
+applyTheme();
 
 const opened = createSession(createSampleDocument());
 if (!opened.ok) throw new Error(opened.error.message);
@@ -21,15 +30,34 @@ const showMessage = (message: string) => (status.textContent = message);
 const showError = (error: { readonly message: string }) => showMessage(error.message);
 session.subscribe(() => showMessage(''));
 
-const editor = new Editor(element('#workspace', HTMLElement), session, { onRejected: showError });
+const editor = new Editor(element('#workspace', HTMLElement), session, {
+  onRejected: showError,
+  onShowNotes: () => notesPanel.open(),
+  map: preferences.map,
+});
+addIcons(document);
 connectActionButtons(document, editor);
-const notesPanel = new NotesPanel(element('#notes', HTMLTextAreaElement), editor, showError);
 
-const searchBox = new SearchBox(
-  element('#search', HTMLInputElement),
-  element('#search-result', HTMLElement),
+const notesPanel = new NotesPanel(
+  {
+    panel: element('#notes-panel', HTMLElement),
+    field: element('#notes', HTMLTextAreaElement),
+    toggle: element('#toggle-notes', HTMLButtonElement),
+  },
+  editor,
+  showError,
+);
+onClick('#notes-close', () => notesPanel.close());
+
+const findBar = new FindBar(
+  {
+    bar: element('#find-bar', HTMLElement),
+    field: element('#find', HTMLInputElement),
+    result: element('#find-result', HTMLElement),
+  },
   editor,
 );
+onClick('#find-close', () => findBar.close());
 
 const unsavedDialog = new QuestionDialog(element('#unsaved', HTMLDialogElement), [
   'save',
@@ -37,10 +65,6 @@ const unsavedDialog = new QuestionDialog(element('#unsaved', HTMLDialogElement),
 ]);
 const commitText = () => editor.commitTitle() && notesPanel.commit();
 const files = new DocumentFiles(editor, unsavedDialog, commitText, showMessage);
-onClick('#new', () => void files.createNew());
-onClick('#sample', () => void files.createSample());
-onClick('#open', () => files.chooseAndOpen());
-onClick('#save', () => save());
 onExportClick('#export-markdown', () => files.exportMarkdown());
 onExportClick('#export-svg', () => files.exportSvg({ includeCollapsed: false }));
 onExportClick('#export-svg-all', () => files.exportSvg({ includeCollapsed: true }));
@@ -50,23 +74,118 @@ onClick('#dismiss', () => {
   editor.focus();
 });
 
-onClick('#zoom-in', () => editor.zoomBy(ZOOM_STEP));
-onClick('#zoom-out', () => editor.zoomBy(1 / ZOOM_STEP));
-onClick('#fit', () => editor.fitToView());
+const recoveryStore = RecoveryStore.open();
+const recovery =
+  recoveryStore &&
+  new Recovery(recoveryStore, session, {
+    onUpdate: () => detailsPanel.update(),
+    onFailure: () =>
+      showMessage('The document is too large to be recovered after a crash. Save it regularly.'),
+  });
 
-const SHORTCUTS: Readonly<Record<string, () => void>> = {
-  s: save,
-  o: () => files.chooseAndOpen(),
-  f: () => searchBox.focus(),
-};
-document.addEventListener('keydown', (event) => {
-  const isPlainMod = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
-  const shortcut = isPlainMod ? SHORTCUTS[event.key.toLowerCase()] : undefined;
-  if (!shortcut) return;
-  // Otherwise the browser would save, open or search the web page.
-  event.preventDefault();
-  if (!event.repeat && !document.querySelector('dialog[open]')) shortcut();
+new StatusBar(
+  {
+    path: element('#path', HTMLElement),
+    facts: element('#facts', HTMLElement),
+    zoom: element('#zoom', HTMLElement),
+  },
+  editor,
+);
+const detailsPanel = new DetailsPanel(
+  element('#details', HTMLElement),
+  element('#details-list', HTMLElement),
+  editor,
+  () => recovery?.storedAt,
+);
+
+const helpDialog = element('#help', HTMLDialogElement);
+onClick('#sample', () => {
+  helpDialog.close();
+  void files.createSample();
 });
+
+const toolbar = element('#toolbar', HTMLElement);
+const viewBar = element('#view-bar', HTMLElement);
+const exportMenu = element('#export-menu', HTMLElement);
+for (const bar of [toolbar, viewBar, exportMenu]) attachArrowKeys(bar);
+const AREAS: readonly Area[] = [
+  { element: element('#workspace', HTMLElement), focus: () => editor.focus() },
+  { element: element('#find-bar', HTMLElement), focus: () => findBar.open() },
+  { element: element('#notes-panel', HTMLElement), focus: () => notesPanel.open() },
+  { element: viewBar, focus: () => focusStopOf(viewBar) },
+  { element: toolbar, focus: () => focusStopOf(toolbar) },
+];
+
+/** Everything that the application adds to the actions of the editor, with its keys. */
+const COMMANDS = {
+  new: {
+    label: 'New document',
+    keys: [{ key: 'n', alt: true }],
+    run: () => void files.createNew(),
+  },
+  open: {
+    label: 'Open a file',
+    keys: [{ key: 'o', mod: true }],
+    run: () => files.chooseAndOpen(),
+  },
+  save: { label: 'Save as a file', keys: [{ key: 's', mod: true }], run: save },
+  export: {
+    label: 'Export',
+    keys: [{ key: 'e', mod: true }],
+    run: () => element('#export', HTMLButtonElement).click(),
+  },
+  find: { label: 'Find', keys: [{ key: 'f', mod: true }], run: () => findBar.open() },
+  'find-next': {
+    label: 'Next match',
+    keys: [
+      { key: 'F3', repeat: true },
+      { key: 'g', mod: true, repeat: true },
+    ],
+    run: () => findBar.goTo(1),
+  },
+  'find-previous': {
+    label: 'Previous match',
+    keys: [
+      { key: 'F3', shift: true, repeat: true },
+      { key: 'g', mod: true, shift: true, repeat: true },
+    ],
+    run: () => findBar.goTo(-1),
+  },
+  // In the diagram, the action of the editor with the same keys comes first and only opens them.
+  notes: {
+    label: 'Show or hide notes',
+    keys: [{ key: 'F2', shift: true }],
+    run: () => notesPanel.toggle(),
+  },
+  map: { label: 'Show or hide the map', keys: [{ key: 'm', alt: true }], run: toggleMap },
+  theme: { label: 'Change the theme', keys: [{ key: 't', alt: true }], run: nextTheme },
+  details: {
+    label: 'Document details',
+    keys: [{ key: 'i', alt: true }],
+    run: () => element('#show-details', HTMLButtonElement).click(),
+  },
+  'next-area': {
+    label: 'Next area of the window',
+    keys: [{ key: 'F6' }],
+    run: () => goToArea(AREAS, 1),
+  },
+  'previous-area': {
+    label: 'Previous area of the window',
+    keys: [{ key: 'F6', shift: true }],
+    run: () => goToArea(AREAS, -1),
+  },
+  help: {
+    label: 'All shortcuts',
+    keys: [{ key: 'F1' }, { key: '?' }, { key: '?', shift: true }],
+    run: () => helpDialog.showModal(),
+  },
+} satisfies Record<string, Command>;
+connectCommands(COMMANDS);
+fillHelp(element('#help-list', HTMLElement), editor, COMMANDS);
+// These buttons open their popover by themselves.
+element('#export', HTMLButtonElement).title = describeCommand(COMMANDS.export);
+element('#show-details', HTMLButtonElement).title = describeCommand(COMMANDS.details);
+showPreferences();
 
 window.addEventListener('beforeunload', (event) => {
   if (!commitText() || session.hasUnsavedChanges) event.preventDefault();
@@ -74,15 +193,8 @@ window.addEventListener('beforeunload', (event) => {
 
 session.subscribe(showDocumentState);
 showDocumentState();
-element('#version', HTMLElement).textContent = `Version ${__APP_VERSION__}`;
 editor.focus();
 
-const recoveryStore = RecoveryStore.open();
-const recovery =
-  recoveryStore &&
-  new Recovery(recoveryStore, session, () =>
-    showMessage('The document is too large to be recovered after a crash. Save it regularly.'),
-  );
 const recoveryDialog = new QuestionDialog(element('#recovery', HTMLDialogElement), [
   'restore',
   'discard',
@@ -105,13 +217,47 @@ function showDocumentState(): void {
   const title = session.document.get(session.document.rootId)?.title.trim() || 'Untitled';
   const isUnsaved = session.hasUnsavedChanges;
   document.title = `${isUnsaved ? '• ' : ''}${title} – BrainTornado`;
-  // Its place stays reserved: when the page moves during a click, the click misses.
-  element('#document-state', HTMLElement).style.visibility = isUnsaved ? 'visible' : 'hidden';
+  element('#document-state', HTMLElement).hidden = !isUnsaved;
+}
+
+function nextTheme(): void {
+  const next = THEMES[(THEMES.indexOf(preferences.theme) + 1) % THEMES.length];
+  changePreferences({ theme: next ?? 'system' });
+}
+
+function toggleMap(): void {
+  changePreferences({ map: !preferences.map });
+}
+
+function changePreferences(changes: Partial<Preferences>): void {
+  preferences = { ...preferences, ...changes };
+  storePreferences(preferences);
+  applyTheme();
+  editor.setMapShown(preferences.map);
+  showPreferences();
+}
+
+function applyTheme(): void {
+  document.documentElement.dataset['theme'] = preferences.theme;
+}
+
+function showPreferences(): void {
+  const theme = element('#theme', HTMLButtonElement);
+  theme.setAttribute('aria-label', `Theme: ${preferences.theme}`);
+  theme.title = `Theme: ${preferences.theme} (${keysOf(COMMANDS.theme)[0]})`;
+  setIcon(theme, `theme-${preferences.theme}`);
+  const map = element('#toggle-map', HTMLButtonElement);
+  map.setAttribute('aria-pressed', String(preferences.map));
+}
+
+/** A toolbar has one button that the Tab key reaches. */
+function focusStopOf(bar: HTMLElement): void {
+  bar.querySelector<HTMLElement>('button[tabindex="0"]')?.focus();
 }
 
 function onExportClick(selector: string, action: () => void): void {
   onClick(selector, () => {
-    element('#export-menu', HTMLElement).hidePopover();
+    exportMenu.hidePopover();
     action();
   });
 }

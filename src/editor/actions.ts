@@ -7,7 +7,7 @@ import type {
 } from '../core/index.ts';
 import type { TitleEdit } from './title-editor.ts';
 import { newIdeaEdit, renameEdit } from './title-edits.ts';
-import { neighborOf, type Direction, type ViewState } from '../view/index.ts';
+import { neighborOf, panBy, type Direction, type ViewState } from '../view/index.ts';
 
 /** What actions work with. */
 export interface ActionContext {
@@ -23,6 +23,10 @@ export interface ActionContext {
     restore?: () => void,
   ): ExecuteSuccess | undefined;
   editTitle(edit: TitleEdit): void;
+  zoomBy(factor: number): void;
+  fitToView(): void;
+  /** Missing when the host does not show notes. */
+  readonly showNotes?: ((id: NodeId) => void) | undefined;
 }
 
 export interface Action {
@@ -30,7 +34,13 @@ export interface Action {
   readonly label: string;
   isAvailable(): boolean;
   run(): void;
+  /** The action places the view itself, so the active idea is not brought into view after it. */
+  readonly placesView?: true;
 }
+
+const ZOOM_STEP = 1.25;
+/** Pixels that one key press pans. */
+const PAN_STEP = 80;
 
 export type ActionName = keyof ReturnType<typeof createActions>;
 
@@ -76,8 +86,19 @@ export function createActions(context: ActionContext) {
     },
   });
 
-  const move = (label: string, step: -1 | 1): Action => {
-    const destination = () => siblingMove(session, branches(), step);
+  /** Moves the view, so the diagram goes the other way. */
+  const pan = (direction: Direction, x: number, y: number): Action => ({
+    label: `Pan ${direction}`,
+    isAvailable: always,
+    run: () => view.setCamera(panBy(view.camera, { x: -x * PAN_STEP, y: -y * PAN_STEP })),
+    placesView: true,
+  });
+
+  const move = (
+    label: string,
+    moveOf: (session: DocumentSession, ids: readonly NodeId[]) => SingleCommand | undefined,
+  ): Action => {
+    const destination = () => moveOf(session, branches());
     return {
       label,
       isAvailable: () => destination() !== undefined,
@@ -135,8 +156,10 @@ export function createActions(context: ActionContext) {
         if (result) view.select(...result.created);
       },
     },
-    'move-up': move('Move up', -1),
-    'move-down': move('Move down', 1),
+    'move-up': move('Move up', (...args) => siblingMove(...args, -1)),
+    'move-down': move('Move down', (...args) => siblingMove(...args, 1)),
+    'move-out': move('Move out one level', moveOut),
+    'move-in': move('Move into the idea above', moveIn),
     undo: { label: 'Undo', isAvailable: () => session.canUndo, run: () => void session.undo() },
     redo: { label: 'Redo', isAvailable: () => session.canRedo, run: () => void session.redo() },
     'toggle-collapsed': {
@@ -147,6 +170,36 @@ export function createActions(context: ActionContext) {
         if (id !== undefined) view.setCollapsed(id, !view.isCollapsed(id));
       },
     },
+    'show-notes': {
+      label: 'Notes',
+      isAvailable: () => hasActive() && context.showNotes !== undefined,
+      run: () => {
+        const id = active();
+        if (id !== undefined) context.showNotes?.(id);
+      },
+    },
+    'zoom-in': {
+      label: 'Zoom in',
+      isAvailable: always,
+      run: () => context.zoomBy(ZOOM_STEP),
+      placesView: true,
+    },
+    'zoom-out': {
+      label: 'Zoom out',
+      isAvailable: always,
+      run: () => context.zoomBy(1 / ZOOM_STEP),
+      placesView: true,
+    },
+    'fit-to-view': {
+      label: 'Show the whole diagram',
+      isAvailable: always,
+      run: () => context.fitToView(),
+      placesView: true,
+    },
+    'pan-left': pan('left', -1, 0),
+    'pan-right': pan('right', 1, 0),
+    'pan-up': pan('up', 0, -1),
+    'pan-down': pan('down', 0, 1),
     'clear-selection': {
       label: 'Clear selection',
       isAvailable: hasActive,
@@ -168,17 +221,49 @@ export function createActions(context: ActionContext) {
   } satisfies Record<string, Action>;
 }
 
-/** Moves branches one step among their siblings; undefined when that is not possible. */
-function siblingMove(
+interface SiblingGroup {
+  readonly first: NodeId;
+  readonly parentId: NodeId;
+  readonly siblings: readonly NodeId[];
+}
+
+/** Where the nodes are, if all of them have the same parent. */
+function siblingGroup(
   { document }: DocumentSession,
   nodeIds: readonly NodeId[],
-  step: -1 | 1,
-): SingleCommand | undefined {
+): SiblingGroup | undefined {
   const [first] = nodeIds;
   const parentId = first === undefined ? undefined : document.parentOf(first);
   if (first === undefined || parentId === undefined) return undefined;
   if (nodeIds.some((id) => document.parentOf(id) !== parentId)) return undefined;
-  const siblings = document.get(parentId)?.children ?? [];
+  return { first, parentId, siblings: document.get(parentId)?.children ?? [] };
+}
+
+/** Makes branches the next siblings of their parent. */
+function moveOut(session: DocumentSession, nodeIds: readonly NodeId[]): SingleCommand | undefined {
+  const group = siblingGroup(session, nodeIds);
+  const parentId = group && session.document.parentOf(group.parentId);
+  if (!group || parentId === undefined) return undefined;
+  const index = (session.document.get(parentId)?.children ?? []).indexOf(group.parentId) + 1;
+  return { type: 'move-branches', nodeIds, parentId, index };
+}
+
+/** Makes branches the last children of the sibling before them. */
+function moveIn(session: DocumentSession, nodeIds: readonly NodeId[]): SingleCommand | undefined {
+  const group = siblingGroup(session, nodeIds);
+  const parentId = group?.siblings[group.siblings.indexOf(group.first) - 1];
+  return parentId === undefined ? undefined : { type: 'move-branches', nodeIds, parentId };
+}
+
+/** Moves branches one step among their siblings; undefined when that is not possible. */
+function siblingMove(
+  session: DocumentSession,
+  nodeIds: readonly NodeId[],
+  step: -1 | 1,
+): SingleCommand | undefined {
+  const group = siblingGroup(session, nodeIds);
+  if (!group) return undefined;
+  const { first, parentId, siblings } = group;
   // The nodes are in sibling order, so all others before the first one stay before it.
   const index = siblings.indexOf(first) + step;
   if (index < 0 || index > siblings.length - nodeIds.length) return undefined;

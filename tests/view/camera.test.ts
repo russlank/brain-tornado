@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import {
+  centerAt,
   fitCamera,
   MAX_SCALE,
   MIN_SCALE,
@@ -72,4 +73,10 @@ test('revealing a rectangle that is larger than the view shows its start', () =>
   const shown = revealRect({ x: 0, y: 0, scale: 1 }, rect, { width: 800, height: 600 }, 20);
   expect(toScreen(shown, rect)).toEqual({ x: 20, y: 20 });
   expect(revealRect(shown, rect, { width: 800, height: 600 }, 20)).toEqual(shown);
+});
+
+test('a world point comes into the center at the same scale', () => {
+  const moved = centerAt(camera, { x: 40, y: 60 }, { width: 200, height: 100 });
+  expect(toScreen(moved, { x: 40, y: 60 })).toEqual({ x: 100, y: 50 });
+  expect(moved.scale).toBe(camera.scale);
 });

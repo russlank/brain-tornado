@@ -22,11 +22,14 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Redraw everything, touch only what differs](#redraw-everything-touch-only-what-differs)
 - [Text measured with a canvas](#text-measured-with-a-canvas)
 - [Style inside the SVG](#style-inside-the-svg)
+- [A map of a few shapes](#a-map-of-a-few-shapes)
+- [A timer beside the animation frame](#a-timer-beside-the-animation-frame)
 
 **Input**
 
 - [Focus on the diagram, not on its nodes](#focus-on-the-diagram-not-on-its-nodes)
 - [Keys work only in the focused diagram](#keys-work-only-in-the-focused-diagram)
+- [Every control has a key](#every-control-has-a-key)
 - [A text field above the diagram for titles](#a-text-field-above-the-diagram-for-titles)
 - [Adding an idea and naming it is one step](#adding-an-idea-and-naming-it-is-one-step)
 
@@ -128,6 +131,28 @@ with those of its page.
 
 **Cost:** Pages with a Content Security Policy have to allow inline styles.
 
+### A map of a few shapes
+
+**Choice:** The small map draws all ideas of one color as a single shape, without titles or lines. The
+frame around the visible part is an element of its own. The map is hidden while everything is in view.
+
+**Why:** A smaller copy of the diagram would double the number of elements. This way there are seven
+shapes however many ideas there are, and panning moves only the frame. The
+[measurements](performance.md) show what it costs.
+
+**Cost:** The map shows where something is, but not what it is.
+
+### A timer beside the animation frame
+
+**Choice:** The editor draws in the next animation frame. If the browser has delivered none after 100 ms, it
+draws anyway.
+
+**Why:** In automatic tests with WebKit, on about one page in a hundred a frame never came until something
+else happened there. A key press then seemed to do nothing. With the timer, this did not happen once on
+796 pages.
+
+**Cost:** A page in the background, which gets no frames, draws changes that nobody sees.
+
 ## Input
 
 ### Focus on the diagram, not on its nodes
@@ -148,7 +173,21 @@ the action is possible at that moment.
 editors and the application around it. The second rule solves the problem of the Tab key: while an idea is
 selected, Tab adds a child. Otherwise it leaves the diagram as usual, so nobody is trapped in it.
 
-**Cost:** The user has to click or tab into the diagram before its keys work.
+**Cost:** The user has to click or tab into the diagram before its keys work. There is one exception to the
+second rule: Alt+Left and Alt+Right are used even when a branch cannot move, because the browser would
+otherwise leave the page.
+
+### Every control has a key
+
+**Choice:** Keys follow what other programs use, such as Ctrl+F, F3, F1 and F6. Each bar is one stop for the
+Tab key, and arrow keys go through its buttons. The help is made from the tables that the keys really come
+from.
+
+**Why:** Known keys need no learning. With one stop for each bar, nobody has to press Tab twenty times to
+get past it. A help text written by hand would soon be wrong.
+
+**Cost:** The application takes some keys from the browser, for example Ctrl+F. The search of the browser
+would not find ideas in collapsed branches.
 
 ### A text field above the diagram for titles
 
@@ -266,10 +305,12 @@ what is not used.
 
 ### The application uses no UI framework
 
-**Choice:** The toolbar, the notes field, the menu and the dialog are plain HTML and TypeScript.
+**Choice:** The bars, panels, menus and dialogs are plain HTML and TypeScript. The icons are drawn for this
+program, as short paths in `src/app/icons.ts`.
 
-**Why:** The editor manages the diagram itself. A framework would only take care of a few buttons and would
-be a large dependency for that.
+**Why:** The editor manages the diagram itself. A framework would only take care of some buttons and panels,
+and would be a large dependency for that. An icon package would be another one for some thirty small
+pictures.
 
 **Cost:** If the application gets many more panels, this should be decided again. The editor would not have
 to change.

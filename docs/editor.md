@@ -53,7 +53,28 @@ update();
 The names are in `src/editor/actions.ts`. The application's toolbar works exactly this way.
 
 `editor.show(id)` selects an idea and brings it into view, also when its branch is collapsed. Together
-with `findNodes` from the core it makes a search, as in `src/app/search-box.ts`.
+with `findNodes` from the core it makes a search, as in `src/app/find-bar.ts`.
+
+`editor.shortcuts` lists all actions that have keys, with their names and keys as the user sees them. The
+application makes its help from it, so the help cannot be out of date.
+
+## Notes
+
+The editor marks ideas with notes and shows the text while the pointer rests on the mark. Editing notes
+is up to the host. With the option `onShowNotes`, a click on the mark and Shift+F2 ask it to do so:
+
+```ts
+new Editor(container, session, { onShowNotes: (id) => openMyNotesField(id) });
+```
+
+Without the option, the mark is still there and a click on it selects the idea.
+
+## Map
+
+With the option `map: true`, a small map of the whole diagram appears in the corner while a part of the
+diagram is out of view. A frame shows the visible part. Click or drag on the map to go somewhere else.
+`editor.setMapShown(false)` switches it off and `editor.isMapShown` tells its state. The map is left out
+when the diagram is smaller than 480 × 320 pixels.
 
 ## SVG export
 
@@ -81,6 +102,11 @@ do not disturb each other. On a Mac, Cmd works like Ctrl.
 | Delete or Backspace    | Delete the selected branches                                              |
 | Ctrl+D                 | Duplicate the selected branches                                           |
 | Alt+Up, Alt+Down       | Move the selected siblings up or down                                     |
+| Alt+Left               | Move the selected siblings out one level, to after their parent           |
+| Alt+Right              | Move the selected siblings into the idea above them                       |
+| Shift+F2               | Show the notes, if the host can                                           |
+| +, −, 0                | Zoom in, zoom out, show the whole diagram                                 |
+| Ctrl+arrow keys        | Pan                                                                       |
 | Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, and paste as children of the active idea                       |
 | Ctrl+Z                 | Undo                                                                      |
 | Ctrl+Shift+Z, Ctrl+Y   | Redo                                                                      |
@@ -100,6 +126,9 @@ again.
 | Double-click an idea                                | Rename it                                                               |
 | Drag an idea                                        | Move its branch, or all selected branches                               |
 | Click the circle beside an idea                     | Collapse or expand its branch; a number tells how many ideas are hidden |
+| Rest on the notes mark                              | Read the notes                                                          |
+| Click the notes mark                                | Show the notes, if the host can                                         |
+| Click or drag on the map                            | Go to that place                                                        |
 | Drag the background, or drag with the middle button | Pan                                                                     |
 | Wheel or two fingers on a trackpad                  | Pan; with Shift, a wheel pans sideways                                  |
 | Ctrl with the wheel, or pinch on a trackpad         | Zoom at the pointer                                                     |
@@ -149,8 +178,6 @@ elsewhere leave the document as it is. A move is one undo step, however many bra
   indented outline as text for other programs. Pasted ideas always get new IDs, and pasted data is
   checked like a file. When a browser hands over only the text, as Firefox may do, branches copied in
   the same page are still pasted as branches.
-- **Notes** are marked with a dot on the idea. The editor has no field for them; the application
-  shows one beside the diagram.
 - **Titles** wrap at 260 units and show at most 6 lines, then an ellipsis. The tooltip and the
   accessible name have the full title.
 - **Fitting** shows all visible ideas and never enlarges beyond 100 %. A new or newly loaded document

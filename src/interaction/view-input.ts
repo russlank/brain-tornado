@@ -4,7 +4,7 @@ import type { Point } from '../geometry/index.ts';
 export interface ViewInputTarget {
   hitTest(
     target: EventTarget | null,
-  ): { readonly nodeId: NodeId; readonly part: 'node' | 'toggle' } | undefined;
+  ): { readonly nodeId: NodeId; readonly part: 'node' | 'toggle' | 'notes' } | undefined;
 }
 
 /** What the user can do to a view. Points and distances are CSS pixels within the element. */
@@ -16,6 +16,7 @@ export interface ViewActions {
   toggleSelected(id: NodeId): void;
   rename(id: NodeId): void;
   toggle(id: NodeId): void;
+  openNotes(id: NodeId): void;
 }
 
 /** Pixels for one line or page of a mouse wheel that does not report pixels. */
@@ -31,6 +32,7 @@ const MAX_WHEEL_ZOOM = 50;
  * - click a node: select it; with Ctrl, Cmd or Shift: add it to the selection or remove it
  * - double-click a node: rename it
  * - click the toggle of a node: collapse or expand it
+ * - click the notes mark of a node: open its notes
  */
 export function attachViewInput(
   element: SVGSVGElement,
@@ -45,6 +47,7 @@ export function attachViewInput(
     (event) => {
       const hit = target.hitTest(event.target);
       if (hit?.part === 'toggle') actions.toggle(hit.nodeId);
+      else if (hit?.part === 'notes') actions.openNotes(hit.nodeId);
       else if (hit && (event.ctrlKey || event.metaKey || event.shiftKey)) {
         actions.toggleSelected(hit.nodeId);
       } else if (hit) actions.select(hit.nodeId);

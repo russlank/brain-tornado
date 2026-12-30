@@ -1,0 +1,86 @@
+import { findNodes, type NodeId } from '../core/index.ts';
+import type { Editor } from '../editor/index.ts';
+
+export interface FindBarElements {
+  readonly bar: HTMLElement;
+  readonly field: HTMLInputElement;
+  readonly result: HTMLElement;
+}
+
+/**
+ * Finds ideas by title and notes in a bar above the diagram. Nothing moves while the text is being
+ * typed; Enter and Shift+Enter go through the matches. Escape closes the bar and keeps the text, so
+ * that the search can go on later.
+ */
+export class FindBar {
+  readonly #elements: FindBarElements;
+  readonly #editor: Editor;
+
+  constructor(elements: FindBarElements, editor: Editor) {
+    this.#elements = elements;
+    this.#editor = editor;
+    const { bar, field } = elements;
+    field.addEventListener('input', () => this.#showResult());
+    field.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      this.goTo(event.shiftKey ? -1 : 1);
+    });
+    bar.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      event.preventDefault();
+      this.close();
+    });
+    editor.session.subscribe(() => this.#showResult());
+    editor.view.subscribe((change) => {
+      if (change === 'selection') this.#showResult();
+    });
+  }
+
+  open(): void {
+    const { bar, field } = this.#elements;
+    bar.hidden = false;
+    this.#showResult();
+    field.focus();
+    field.select();
+  }
+
+  close(): void {
+    this.#elements.bar.hidden = true;
+    this.#editor.focus();
+  }
+
+  /** Goes on from the active idea, and from the last match to the first one. */
+  goTo(step: 1 | -1): void {
+    if (this.#text === '') return this.open();
+    const matches = this.#findMatches();
+    const { activeId } = this.#editor.view;
+    const current = activeId === undefined ? -1 : matches.indexOf(activeId);
+    const start = current < 0 && step < 0 ? 0 : current;
+    const next = matches[(start + step + matches.length) % matches.length];
+    if (next !== undefined) this.#editor.show(next);
+  }
+
+  get #text(): string {
+    return this.#elements.field.value.trim();
+  }
+
+  #showResult(): void {
+    const { bar, result } = this.#elements;
+    // A search takes time in a large document, so a closed bar does not follow the changes.
+    if (bar.hidden) return;
+    const matches = this.#findMatches();
+    const { activeId } = this.#editor.view;
+    const position = activeId === undefined ? 0 : matches.indexOf(activeId) + 1;
+    result.textContent =
+      this.#text === ''
+        ? ''
+        : position > 0
+          ? `${position} of ${matches.length}`
+          : `${matches.length} found`;
+  }
+
+  #findMatches(): readonly NodeId[] {
+    return findNodes(this.#editor.session.document, this.#elements.field.value);
+  }
+}

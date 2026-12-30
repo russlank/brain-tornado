@@ -19,7 +19,6 @@ const node = (page: Page, title: string) =>
 test('shows the whole sample document', async ({ page }) => {
   await expect(page.getByRole('treeitem')).toHaveCount(23);
   await expect(page.locator('.bt-edge')).toHaveCount(22);
-  await expect(page.getByText(/^Version \d+\.\d+\.\d+$/)).toBeVisible();
   const workspace = await page.locator('#workspace').boundingBox();
   for (const item of await page.getByRole('treeitem').all()) {
     const box = await item.boundingBox();
@@ -110,20 +109,23 @@ test('buttons show when they are unavailable, and then do nothing', async ({ pag
   const unavailable = () =>
     page
       .locator('[data-action][aria-disabled="true"]')
-      .evaluateAll((all) => all.map((item) => item.textContent));
+      .evaluateAll((all) => all.map((item) => item.getAttribute('aria-label')));
   expect(await unavailable()).toEqual([
     'Undo',
     'Redo',
     'Duplicate',
+    'Delete',
     'Move up',
     'Move down',
-    'Delete',
+    'Move out',
+    'Move in',
   ]);
   // Forced, because Playwright would wait until the button is available.
   await button(page, 'Delete').click({ force: true });
   await expect(page.getByRole('treeitem')).toHaveCount(23);
   await page.keyboard.press('Escape');
-  expect(await unavailable()).toHaveLength(10);
+  expect(await unavailable()).toHaveLength(12);
+  await button(page, 'Show notes').click();
   await expect(notes(page)).toBeDisabled();
 });
 
@@ -138,6 +140,8 @@ test('the edit buttons work with the keyboard', async ({ page }) => {
 
 test('edits notes of the active idea, one undo step each', async ({ page }) => {
   await node(page, 'Herbs').click();
+  await page.keyboard.press('Shift+F2');
+  await expect(notes(page)).toBeFocused();
   await notes(page).fill('Basil\nMint');
   // Selecting another idea keeps the text with the first one.
   await node(page, 'Money').click();
@@ -149,7 +153,7 @@ test('edits notes of the active idea, one undo step each', async ({ page }) => {
   await page.keyboard.type(' and more');
   await page.keyboard.press('Escape');
   await expect(notes(page)).toHaveValue('Basil\nMint');
-  await expect(page.locator('#workspace svg')).toBeFocused();
+  await expect(page.getByRole('tree')).toBeFocused();
   await page.keyboard.press('Control+z');
   await expect(notes(page)).toHaveValue('');
   await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
@@ -170,6 +174,7 @@ for (const action of ['Rename', 'Add child']) {
 
 test('fits a small screen', async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 700 });
+  await button(page, 'Show notes').click();
   await button(page, 'Fit').click();
   await expect(notes(page)).toBeInViewport({ ratio: 1 });
   await expect(node(page, 'Community garden')).toBeInViewport({ ratio: 1 });

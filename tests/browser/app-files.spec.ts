@@ -44,6 +44,11 @@ const exportAs = (page: Page, name: string) =>
     await button(page, name).click();
   });
 
+async function openSample(page: Page) {
+  await button(page, 'Help').click();
+  await button(page, 'Open the sample').click();
+}
+
 async function addIdea(page: Page, title: string) {
   await button(page, 'Add child').click();
   await page.keyboard.type(title);
@@ -101,6 +106,7 @@ test('saving includes the text that is being typed', async ({ page }) => {
   const first = await download(page, () => page.keyboard.press('Control+s'));
   expect(first.name).toBe('Typed title.json');
   const notes = page.getByRole('textbox', { name: 'Notes' });
+  await page.keyboard.press('Shift+F2');
   await notes.fill('Typed notes');
   const second = await download(page, () => page.keyboard.press('Control+s'));
   expect(second.text).toContain('"Typed notes"');
@@ -121,7 +127,7 @@ test('does not save while a typed title is refused', async ({ page }) => {
 test.describe('unsaved changes', () => {
   const actions: [string, (page: Page) => Promise<unknown>, number][] = [
     ['New', (page) => button(page, 'New').click(), 1],
-    ['Sample', (page) => button(page, 'Sample').click(), 23],
+    ['Sample', openSample, 23],
     ['Open', (page) => choose(page, 'plan.json', FILE), 2],
   ];
   for (const [name, replace, count] of actions) {
@@ -272,6 +278,7 @@ test('hostile files run nothing and load nothing', async ({ page, baseURL }) => 
   );
   await expect(items(page)).toHaveCount(6);
   await node(page, `x ${payloads[0]}`).click();
+  await page.keyboard.press('Shift+F2');
   await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue(payloads[0] as string);
 
   const nodes = Object.fromEntries(
@@ -300,6 +307,7 @@ test('nothing moves when a message or the unsaved state appears', async ({ page 
     const { x, y, width, height } = (await node(page, 'Money').boundingBox()) as Box;
     return { x: x + width / 2, y: y + height / 2 };
   };
+  await page.keyboard.press('Shift+F2');
   const before = await position();
   const expectUnmoved = async () => {
     const { x, y } = await position();

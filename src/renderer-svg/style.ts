@@ -11,6 +11,7 @@ export const NODE_STYLE = {
   paddingY: 8,
   minWidth: 48,
   cornerRadius: 10,
+  notesRadius: 8,
   toggleRadius: 9,
   /** Distance of the toggle's center from the right edge of the node. */
   toggleOffset: 13,
@@ -59,8 +60,11 @@ const colorVariables = [
  * follows the `color-scheme` of the host page.
  */
 export const DIAGRAM_CSS = `
-.bt-diagram {
+/* Everything that the editor draws shares the colors. */
+.bt-diagram, .bt-map, .bt-notes-preview {
 ${colorVariables}
+}
+.bt-diagram {
   /* Not only a height of 100 %, which WebKit does not resolve in some nested layouts. */
   position: absolute;
   inset: 0;
@@ -88,7 +92,57 @@ ${Array.from(
 .bt-edge { fill: none; stroke: var(--bt-color); stroke-width: 2; }
 .bt-node[aria-selected="true"] .bt-box { stroke: var(--bt-focus); stroke-width: 2.5; }
 .bt-node.bt-active .bt-box { stroke-width: 4; }
-.bt-notes { fill: var(--bt-color); stroke: var(--bt-surface); stroke-width: 1.5; }
+.bt-notes { cursor: pointer; }
+.bt-notes circle { fill: var(--bt-color); stroke: var(--bt-surface); stroke-width: 1.5; }
+.bt-notes path { fill: none; stroke: var(--bt-surface); stroke-width: 1.5; stroke-linecap: round; }
+.bt-notes:hover circle { stroke: var(--bt-focus); }
+.bt-notes-preview {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20rem, 90%);
+  max-height: 14rem;
+  overflow: auto;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--bt-text);
+  background: var(--bt-surface);
+  border: 1px solid color-mix(in srgb, var(--bt-text) 25%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 22%);
+}
+.bt-map {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 200px;
+  height: 130px;
+  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  background: var(--bt-surface);
+  border: 1px solid color-mix(in srgb, var(--bt-text) 25%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 15%);
+}
+.bt-map[hidden] { display: none; }
+.bt-map svg { position: absolute; width: 100%; height: 100%; }
+.bt-map path { fill: var(--bt-color, var(--bt-root)); }
+.bt-map path { stroke: var(--bt-color, var(--bt-root)); vector-effect: non-scaling-stroke; }
+.bt-map-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--bt-focus) 14%, transparent);
+  border: 1.5px solid var(--bt-focus);
+  border-radius: 3px;
+  will-change: transform;
+}
 .bt-node.bt-dragged { opacity: 0.4; }
 .bt-diagram.bt-dragging, .bt-diagram.bt-dragging .bt-node { cursor: grabbing; }
 .bt-diagram.bt-drop-invalid, .bt-diagram.bt-drop-invalid .bt-node { cursor: not-allowed; }

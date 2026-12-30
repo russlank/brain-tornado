@@ -1,4 +1,5 @@
 export {
+  centerAt,
   fitCamera,
   MAX_SCALE,
   MIN_SCALE,

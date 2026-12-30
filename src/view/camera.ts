@@ -48,6 +48,15 @@ export function fitCamera(bounds: Rect, viewport: Size, padding: number): Camera
   };
 }
 
+/** Puts a world point into the center of the view. */
+export function centerAt(camera: Camera, world: Point, viewport: Size): Camera {
+  return {
+    ...camera,
+    x: viewport.width / 2 - world.x * camera.scale,
+    y: viewport.height / 2 - world.y * camera.scale,
+  };
+}
+
 /** Moves the camera as little as possible so that a world rectangle is inside the view. */
 export function revealRect(camera: Camera, rect: Rect, viewport: Size, margin: number): Camera {
   const start = toScreen(camera, rect);

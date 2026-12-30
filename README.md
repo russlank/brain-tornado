@@ -14,10 +14,11 @@ applications can embed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/application-dark.png">
-  <img alt="The application: a tree of ideas about a community garden, with a toolbar above and the notes of the selected idea at the right." src="docs/images/application-light.png">
+  <img alt="The application: a tree of ideas about a community garden, with a row of icons above and a status bar below." src="docs/images/application-light.png">
 </picture>
 
-- **Fast to type.** Tab adds a child, Enter a sibling. Everything works with the keyboard.
+- **Fast to type.** Tab adds a child, Enter a sibling. Everything works with the keyboard, and F1 shows all
+  keys.
 - **Direct.** Drag a branch to move it. The preview shows exactly where it will land.
 - **Safe.** Every step can be undone, files are checked before they replace your work, and unsaved work
   can be recovered after a crash.
@@ -93,19 +94,25 @@ any path. `npm run preview` serves the result locally.
 
 ## Use
 
-| To                 | Do this                                                                    |
-| ------------------ | -------------------------------------------------------------------------- |
-| Add ideas          | Tab adds a child and Enter a sibling; type the title and press Enter       |
-| Rename             | F2 or a double-click                                                       |
-| Move a branch      | Drag it onto, above or below another idea, or press Alt+Up and Alt+Down    |
-| Get around         | Arrow keys; drag the background to pan, Ctrl with the wheel to zoom        |
-| Collapse or expand | Space, or a click on the circle beside an idea                             |
-| Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                    |
-| Find               | Ctrl+F, then Enter for the next match and Shift+Enter for the previous one |
-| Save and open      | Ctrl+S and Ctrl+O                                                          |
-| Leave the diagram  | Shift+Tab, or Escape and then Tab                                          |
+| To                 | Do this                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| Add ideas          | Tab adds a child and Enter a sibling; type the title and press Enter                        |
+| Rename             | F2 or a double-click                                                                        |
+| Move a branch      | Drag it onto, above or below another idea, or press Alt with an arrow key                   |
+| Get around         | Arrow keys; drag the background to pan, Ctrl with the wheel to zoom; click on the small map |
+| Write notes        | Shift+F2, or a click on the notes mark of an idea. Point at the mark to read them           |
+| Collapse or expand | Space, or a click on the circle beside an idea                                              |
+| Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                                     |
+| Find               | Ctrl+F, then Enter or F3 for the next match, with Shift for the previous one                |
+| Save and open      | Ctrl+S and Ctrl+O                                                                           |
+| Change the colors  | Alt+T: as the system, light or dark                                                         |
+| Reach the bars     | F6 goes from area to area, arrow keys from button to button                                 |
+| Leave the diagram  | Shift+Tab, or Escape and then Tab                                                           |
+| See all keys       | F1                                                                                          |
 
-The toolbar offers the same actions. All controls are listed in [docs/editor.md](docs/editor.md#controls).
+The icons offer the same actions; point at one to see its name and key. The status bar tells where you
+are, and its last button shows details of the document, such as its size, what undo would do and whether
+a copy for recovery exists. All controls of the diagram are listed in [docs/editor.md](docs/editor.md#controls).
 
 | Drag above an idea                                                            | Drag onto an idea                                                          | Rename in place                                                   |
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -121,10 +128,11 @@ The toolbar offers the same actions. All controls are listed in [docs/editor.md]
 
 Two samples to open are in [examples/documents](examples/documents).
 
-Saving downloads a file; nothing is saved without being asked. While there are unsaved changes, the
+Saving downloads a file; no file is written without being asked. While there are unsaved changes, the
 browser keeps a copy on this device and offers it after a crash or a closed page. The copy is
 removed when the document is saved or given up. It is stored unencrypted, so save or discard your work
-before you leave a shared computer.
+before you leave a shared computer. If you change the colors or switch off the map, the browser remembers
+that too.
 
 ## Embed
 

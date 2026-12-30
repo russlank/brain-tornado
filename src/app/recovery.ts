@@ -5,6 +5,13 @@ import type { RecoveryStore, StoredWork } from './recovery-store.ts';
 /** Long enough to combine quick edits, short enough to lose little. */
 const DELAY = 1_000;
 
+export interface RecoveryListener {
+  /** The stored copy was replaced or removed. */
+  onUpdate(): void;
+  /** Work cannot be protected. Called once. */
+  onFailure(): void;
+}
+
 /**
  * Protects unsaved work against a crash or a closed page. It is not saving: the entry disappears
  * when the document is saved or given up, and restored work still counts as unsaved.
@@ -12,15 +19,15 @@ const DELAY = 1_000;
 export class Recovery {
   readonly #store: RecoveryStore;
   readonly #session: DocumentSession;
-  /** Called once when work cannot be protected. */
-  readonly #onFailure: () => void;
+  readonly #listener: RecoveryListener;
   #timer: number | undefined;
   #hasFailed = false;
+  #storedAt: Date | undefined;
 
-  constructor(store: RecoveryStore, session: DocumentSession, onFailure: () => void) {
+  constructor(store: RecoveryStore, session: DocumentSession, listener: RecoveryListener) {
     this.#store = store;
     this.#session = session;
-    this.#onFailure = onFailure;
+    this.#listener = listener;
     session.subscribe(() => {
       if (session.hasUnsavedChanges) this.#timer ??= setTimeout(() => this.update(), DELAY);
       else this.update();
@@ -31,18 +38,30 @@ export class Recovery {
     });
   }
 
+  /** When the current unsaved work was stored; undefined when there is no copy of it. */
+  get storedAt(): Date | undefined {
+    return this.#storedAt;
+  }
+
   /** Brings the entry in line with the session. Call it after saving, which has no event. */
   update(): void {
     clearTimeout(this.#timer);
     this.#timer = undefined;
+    this.#storedAt = undefined;
     if (!this.#session.hasUnsavedChanges) {
       this.#store.clear();
+      this.#listener.onUpdate();
       return;
     }
     const encoded = jsonCodec.encode(this.#session.document);
-    if ((encoded.ok && this.#store.write(encoded.text)) || this.#hasFailed) return;
+    if (encoded.ok && this.#store.write(encoded.text)) {
+      this.#storedAt = new Date();
+      this.#listener.onUpdate();
+      return;
+    }
+    if (this.#hasFailed) return;
     this.#hasFailed = true;
-    this.#onFailure();
+    this.#listener.onFailure();
   }
 
   /** Offers the latest work that another page has left behind. */

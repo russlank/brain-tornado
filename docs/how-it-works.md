@@ -108,26 +108,30 @@ the group of _Mint_, as Chromium has it:
   aria-level="3"
   aria-posinset="1"
   aria-setsize="1"
+  aria-description="Has notes"
 >
   <title>Mint</title>
   <rect class="bt-box" rx="10" width="55" height="36"></rect>
-  <circle class="bt-notes" r="4.5" cx="49" cy="1"></circle>
   <text class="bt-text"><tspan x="27.5" y="22.9">Mint</tspan></text>
+  <g class="bt-notes" aria-hidden="true" transform="translate(47 0)">
+    <circle r="8"></circle>
+    <path d="M-3.5 -3h7M-3.5 0h7M-3.5 3h4"></path>
+  </g>
 </g>
 ```
 
 Every value in it has a source:
 
-| In the SVG                               | Comes from                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------------- |
-| `data-node-id="m"`                       | The ID in the document. It links the element to the data                  |
-| `transform="translate(249 -43)"`         | The layout: the position of the box                                       |
-| `width="55"`                             | The measured width of the title plus padding                              |
-| `<tspan>`, one for each line             | The title, broken into lines                                              |
-| `<circle class="bt-notes">`              | There are notes                                                           |
-| `class="bt-branch-0"`                    | The first branch below the root, which gives _Herbs_ and _Mint_ one color |
-| `aria-level`, `-posinset` and `-setsize` | The place in the hierarchy                                                |
-| `aria-selected`                          | The view, not the document                                                |
+| In the SVG                                 | Comes from                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------- |
+| `data-node-id="m"`                         | The ID in the document. It links the element to the data                  |
+| `transform="translate(249 -43)"`           | The layout: the position of the box                                       |
+| `width="55"`                               | The measured width of the title plus padding                              |
+| `<tspan>`, one for each line               | The title, broken into lines                                              |
+| `<g class="bt-notes">`, `aria-description` | There are notes                                                           |
+| `class="bt-branch-0"`                      | The first branch below the root, which gives _Herbs_ and _Mint_ one color |
+| `aria-level`, `-posinset` and `-setsize`   | The place in the hierarchy                                                |
+| `aria-selected`                            | The view, not the document                                                |
 
 Lines between ideas are `<path>` elements with `data-edge-to="m"`. The line is named after the idea at its right end, because only one line leads to each idea.
 
@@ -298,10 +302,12 @@ export interface NodeChange {
   if (this.#layoutIsStale) {
     this.#layoutIsStale = false;
     this.#diagram.render(this.view);
+    if (this.#diagram.scene) this.#map?.setScene(this.#diagram.scene);
   }
   this.#adjustCamera();
   this.#diagram.setSelection(this.view.selectedIds);
   this.#diagram.setCamera(this.view.camera);
+  this.#map?.update(this.view.camera, this.#size);
   this.#placeTitleEditor();
 }
 ```

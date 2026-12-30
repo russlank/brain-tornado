@@ -3,65 +3,205 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/src/app/icon.svg" />
     <title>BrainTornado</title>
     <script type="module" src="/src/app/main.ts"></script>
   </head>
   <body>
     <header>
-      <h1>BrainTornado</h1>
-      <span id="document-state">Unsaved changes</span>
-      <div role="group" aria-label="Document">
-        <button type="button" id="new">New</button>
-        <button type="button" id="sample">Sample</button>
-        <button type="button" id="open">Open</button>
-        <button type="button" id="save">Save</button>
-        <button type="button" id="export" popovertarget="export-menu">Export</button>
-        <div id="export-menu" popover>
-          <button type="button" id="export-markdown">Markdown</button>
-          <button type="button" id="export-svg">SVG as shown</button>
-          <button type="button" id="export-svg-all">SVG with collapsed branches</button>
+      <h1>
+        <img src="/src/app/icon.svg" alt="" width="22" height="22" /><span>BrainTornado</span>
+      </h1>
+      <div id="toolbar" role="toolbar" aria-label="Tools">
+        <div role="group" aria-label="Document">
+          <button type="button" data-command="new" data-icon="new" aria-label="New"></button>
+          <button type="button" data-command="open" data-icon="open" aria-label="Open"></button>
+          <button type="button" data-command="save" data-icon="save" aria-label="Save"></button>
+          <button
+            type="button"
+            id="export"
+            data-icon="export"
+            aria-label="Export"
+            popovertarget="export-menu"
+          ></button>
+        </div>
+        <div role="group" aria-label="History">
+          <button type="button" data-action="undo" data-icon="undo" aria-label="Undo"></button>
+          <button type="button" data-action="redo" data-icon="redo" aria-label="Redo"></button>
+        </div>
+        <div role="group" aria-label="Edit">
+          <button
+            type="button"
+            data-action="add-child"
+            data-icon="add-child"
+            aria-label="Add child"
+          ></button>
+          <button
+            type="button"
+            data-action="add-sibling"
+            data-icon="add-sibling"
+            aria-label="Add sibling"
+          ></button>
+          <button
+            type="button"
+            data-action="rename"
+            data-icon="rename"
+            aria-label="Rename"
+          ></button>
+          <button
+            type="button"
+            data-action="duplicate"
+            data-icon="duplicate"
+            aria-label="Duplicate"
+          ></button>
+          <button
+            type="button"
+            data-action="delete"
+            data-icon="delete"
+            aria-label="Delete"
+          ></button>
+        </div>
+        <div role="group" aria-label="Move">
+          <button
+            type="button"
+            data-action="move-up"
+            data-icon="move-up"
+            aria-label="Move up"
+          ></button>
+          <button
+            type="button"
+            data-action="move-down"
+            data-icon="move-down"
+            aria-label="Move down"
+          ></button>
+          <button
+            type="button"
+            data-action="move-out"
+            data-icon="move-out"
+            aria-label="Move out"
+          ></button>
+          <button
+            type="button"
+            data-action="move-in"
+            data-icon="move-in"
+            aria-label="Move in"
+          ></button>
+          <button
+            type="button"
+            data-action="toggle-collapsed"
+            data-icon="collapse"
+            aria-label="Collapse"
+          ></button>
+        </div>
+        <div role="group" aria-label="Window" class="end">
+          <button type="button" data-command="find" data-icon="find" aria-label="Find"></button>
+          <button
+            type="button"
+            id="toggle-notes"
+            data-command="notes"
+            data-icon="notes"
+            aria-label="Show notes"
+            aria-pressed="false"
+          ></button>
+          <button
+            type="button"
+            id="theme"
+            data-command="theme"
+            data-icon="theme-system"
+            aria-label="Theme: system"
+          ></button>
+          <button type="button" data-command="help" data-icon="help" aria-label="Help"></button>
         </div>
       </div>
-      <div role="group" aria-label="Edit">
-        <button type="button" data-action="undo">Undo</button>
-        <button type="button" data-action="redo">Redo</button>
-        <button type="button" data-action="add-child">Add child</button>
-        <button type="button" data-action="add-sibling">Add sibling</button>
-        <button type="button" data-action="rename">Rename</button>
-        <button type="button" data-action="duplicate">Duplicate</button>
-        <button type="button" data-action="move-up">Move up</button>
-        <button type="button" data-action="move-down">Move down</button>
-        <button type="button" data-action="toggle-collapsed">Collapse</button>
-        <button type="button" data-action="delete">Delete</button>
-      </div>
-      <div role="group" aria-label="View">
-        <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-        <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-        <button type="button" id="fit">Fit</button>
-      </div>
-      <div role="search">
-        <input
-          type="search"
-          id="search"
-          aria-label="Find ideas"
-          placeholder="Find ideas"
-          title="Enter: next match, Shift+Enter: previous match"
-        />
-        <span id="search-result" aria-live="polite"></span>
+      <div id="export-menu" popover role="group" aria-label="Export as">
+        <button type="button" id="export-markdown" autofocus>Markdown</button>
+        <button type="button" id="export-svg">SVG as shown</button>
+        <button type="button" id="export-svg-all">SVG with collapsed branches</button>
       </div>
     </header>
     <main>
-      <div id="workspace"></div>
-      <aside>
-        <label for="notes">Notes</label>
-        <textarea id="notes"></textarea>
-        <span id="version"></span>
+      <div id="stage">
+        <div id="workspace"></div>
+        <div id="find-bar" role="search" hidden>
+          <input
+            type="search"
+            id="find"
+            aria-label="Find ideas"
+            placeholder="Find ideas"
+            autocomplete="off"
+          />
+          <span id="find-result" aria-live="polite"></span>
+          <button
+            type="button"
+            data-command="find-previous"
+            data-icon="previous"
+            aria-label="Previous match"
+          ></button>
+          <button
+            type="button"
+            data-command="find-next"
+            data-icon="next"
+            aria-label="Next match"
+          ></button>
+          <button type="button" id="find-close" data-icon="close" aria-label="Close"></button>
+        </div>
+      </div>
+      <aside id="notes-panel" aria-label="Notes" hidden>
+        <div class="panel-title">
+          <h2>Notes</h2>
+          <button
+            type="button"
+            id="notes-close"
+            data-icon="close"
+            aria-label="Close notes"
+          ></button>
+        </div>
+        <textarea id="notes" aria-label="Notes"></textarea>
       </aside>
     </main>
+    <footer>
+      <span id="document-state">Unsaved changes</span>
+      <span id="path"></span>
+      <span id="facts"></span>
+      <div id="view-bar" role="toolbar" aria-label="View">
+        <button
+          type="button"
+          data-action="zoom-out"
+          data-icon="zoom-out"
+          aria-label="Zoom out"
+        ></button>
+        <span id="zoom"></span>
+        <button
+          type="button"
+          data-action="zoom-in"
+          data-icon="zoom-in"
+          aria-label="Zoom in"
+        ></button>
+        <button type="button" data-action="fit-to-view" data-icon="fit" aria-label="Fit"></button>
+        <button
+          type="button"
+          id="toggle-map"
+          data-command="map"
+          data-icon="map"
+          aria-label="Map"
+          aria-pressed="true"
+        ></button>
+        <button
+          type="button"
+          id="show-details"
+          data-icon="details"
+          popovertarget="details"
+          aria-label="Document details"
+        ></button>
+      </div>
+    </footer>
+    <section id="details" popover aria-labelledby="details-title" tabindex="-1">
+      <h2 id="details-title">Document details</h2>
+      <dl id="details-list"></dl>
+    </section>
     <div id="message">
       <p id="status" role="status"></p>
-      <button type="button" id="dismiss" aria-label="Dismiss message">×</button>
+      <button type="button" id="dismiss" data-icon="close" aria-label="Dismiss message"></button>
     </div>
     <dialog id="unsaved" aria-labelledby="unsaved-question">
       <form method="dialog">
@@ -77,6 +217,18 @@
         <button value="restore" autofocus>Restore</button>
         <button value="discard">Discard</button>
         <button value="cancel">Ask again later</button>
+      </form>
+    </dialog>
+    <dialog id="help" aria-labelledby="help-title">
+      <form method="dialog">
+        <div class="panel-title">
+          <h2 id="help-title">Keyboard and mouse</h2>
+          <button type="button" id="sample">Open the sample</button>
+          <button value="close" data-icon="close" aria-label="Close help" autofocus></button>
+        </div>
+        <div id="help-content" tabindex="0" role="region" aria-label="All shortcuts">
+          <div id="help-list"></div>
+        </div>
       </form>
     </dialog>
   </body>

@@ -76,23 +76,25 @@ To get to know the code, read these files in this order. They are the main road 
 
 ## Where to change what
 
-| You want to change                      | Start in                           | Tests in                                  |
-| --------------------------------------- | ---------------------------------- | ----------------------------------------- |
-| What a key does                         | `src/editor/default-keys.ts`       | `tests/browser/editing.spec.ts`           |
-| What the user can do                    | `src/editor/actions.ts`            | `tests/browser/editing.spec.ts`           |
-| How the document can change             | `src/core/commands/`               | `tests/core/commands.test.ts`             |
-| The rules for a valid document          | `src/core/model/`                  | `tests/core/document.test.ts`             |
-| Undo, events, unsaved changes           | `src/core/session/`                | `tests/core/session.test.ts`              |
-| Positions and distances                 | `src/layout/tree-layout.ts`        | `tests/layout/tree-layout.test.ts`        |
-| Line breaks in titles                   | `src/layout/wrap-text.ts`          | `tests/layout/wrap-text.test.ts`          |
-| Where a dragged branch lands            | `src/layout/drop-place.ts`         | `tests/layout/drop-place.test.ts`         |
-| When a movement counts as a drag        | `src/interaction/`                 | `tests/browser/editing.spec.ts`           |
-| Colors, fonts, sizes in the diagram     | `src/renderer-svg/style.ts`        | `tests/browser/app-accessibility.spec.ts` |
-| The elements of an idea                 | `src/renderer-svg/node-element.ts` | `tests/browser/editor.spec.ts`            |
-| The exported picture                    | `src/renderer-svg/export-svg.ts`   | `tests/browser/export.spec.ts`            |
-| Selection, collapsing, zoom             | `src/view/`                        | `tests/view/`                             |
-| A file format                           | `src/formats/`                     | `tests/formats/`                          |
-| Toolbar, notes, search, files, recovery | `src/app/`, `index.html`           | `tests/browser/app*.spec.ts`              |
+| You want to change                   | Start in                           | Tests in                                  |
+| ------------------------------------ | ---------------------------------- | ----------------------------------------- |
+| What a key does                      | `src/editor/default-keys.ts`       | `tests/browser/editing.spec.ts`           |
+| What the user can do                 | `src/editor/actions.ts`            | `tests/browser/editing.spec.ts`           |
+| How the document can change          | `src/core/commands/`               | `tests/core/commands.test.ts`             |
+| The rules for a valid document       | `src/core/model/`                  | `tests/core/document.test.ts`             |
+| Undo, events, unsaved changes        | `src/core/session/`                | `tests/core/session.test.ts`              |
+| Positions and distances              | `src/layout/tree-layout.ts`        | `tests/layout/tree-layout.test.ts`        |
+| Line breaks in titles                | `src/layout/wrap-text.ts`          | `tests/layout/wrap-text.test.ts`          |
+| Where a dragged branch lands         | `src/layout/drop-place.ts`         | `tests/layout/drop-place.test.ts`         |
+| When a movement counts as a drag     | `src/interaction/`                 | `tests/browser/editing.spec.ts`           |
+| Colors, fonts, sizes in the diagram  | `src/renderer-svg/style.ts`        | `tests/browser/app-accessibility.spec.ts` |
+| The elements of an idea              | `src/renderer-svg/node-element.ts` | `tests/browser/editor.spec.ts`            |
+| The exported picture                 | `src/renderer-svg/export-svg.ts`   | `tests/browser/export.spec.ts`            |
+| Selection, collapsing, zoom          | `src/view/`                        | `tests/view/`                             |
+| A file format                        | `src/formats/`                     | `tests/formats/`                          |
+| The small map                        | `src/renderer-svg/overview-map.ts` | `tests/browser/overview.spec.ts`          |
+| Keys of the application              | the commands in `src/app/main.ts`  | `tests/browser/app-interface.spec.ts`     |
+| Bars, notes, search, files, recovery | `src/app/`, `index.html`           | `tests/browser/app*.spec.ts`              |
 
 ## The way of a change
 
@@ -142,12 +144,23 @@ Give it a key in `src/editor/default-keys.ts`, and a button in `index.html` if i
 ```
 
 ```html
-<button type="button" data-action="sort-children">Sort children</button>
+<button
+  type="button"
+  data-action="sort-children"
+  data-icon="move-down"
+  aria-label="Sort children"
+></button>
+```
+
+The help lists every action in a group. `npm run typecheck` asks you for it in `src/app/help-dialog.ts`:
+
+```ts
+'sort-children': 'Move',
 ```
 
 The name of the action is now part of the type `ActionName`, so a spelling mistake in the key table does
 not compile. The button needs no code: it is connected through `data-action`, disabled through
-`isAvailable`, and its tooltip shows the key. Test it in `tests/browser/editing.spec.ts`:
+`isAvailable`, and its tooltip shows the key. The icons are in `src/app/icons.ts`. Test it in `tests/browser/editing.spec.ts`:
 
 ```ts
 test('sorts children in one undo step', async ({ page }) => {

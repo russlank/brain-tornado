@@ -8,12 +8,14 @@ export interface KeyBinding<Action extends string> {
   readonly shift?: boolean;
   /** Whether holding the key down repeats the action. */
   readonly repeat?: boolean;
+  /** Keeps the key from the browser even when the action is not available now. */
+  readonly reserved?: boolean;
   readonly action: Action;
 }
 
 type KeyPress = Pick<
   KeyboardEvent,
-  'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'repeat' | 'isComposing'
+  'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'repeat' | 'isComposing'
 >;
 
 export function findBinding<Action extends string>(
@@ -21,7 +23,7 @@ export function findBinding<Action extends string>(
   press: KeyPress,
 ): KeyBinding<Action> | undefined {
   if (press.isComposing) return undefined;
-  const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
+  const key = keyOf(press);
   return bindings.find(
     (binding) =>
       binding.key === key &&
@@ -29,6 +31,13 @@ export function findBinding<Action extends string>(
       (binding.alt ?? false) === press.altKey &&
       (binding.shift ?? false) === press.shiftKey,
   );
+}
+
+function keyOf({ key, code, altKey }: KeyPress): string {
+  // With Option, a Mac types other characters, such as "˜" for N.
+  const letter = altKey && !/^[a-z]$/i.test(key) ? /^Key([A-Z])$/.exec(code)?.[1] : undefined;
+  if (letter) return letter.toLowerCase();
+  return key.length === 1 ? key.toLowerCase() : key;
 }
 
 const KEY_NAMES: Readonly<Record<string, string>> = {
@@ -40,13 +49,16 @@ const KEY_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** The keys as shown to the user, for example `Ctrl+Shift+Z`. */
-export function describeBinding(binding: KeyBinding<string>, isMac: boolean): string {
+export function describeBinding(binding: KeyBinding<string>): string {
+  const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
   const { key } = binding;
+  // The sign itself tells how to type it.
+  const shift = binding.shift && !/^[^a-z\s]$/.test(key);
   const name = KEY_NAMES[key] ?? (key.length === 1 ? key.toUpperCase() : key);
   return [
     binding.mod && (isMac ? 'Cmd' : 'Ctrl'),
     binding.alt && (isMac ? 'Option' : 'Alt'),
-    binding.shift && 'Shift',
+    shift && 'Shift',
     name,
   ]
     .filter(Boolean)
@@ -67,7 +79,7 @@ export function attachKeyboard<Action extends string>(
     const binding = findBinding(bindings, event);
     if (!binding) return;
     if (event.repeat && !binding.repeat) event.preventDefault();
-    else if (run(binding.action)) event.preventDefault();
+    else if (run(binding.action) || binding.reserved) event.preventDefault();
   };
   element.addEventListener('keydown', onKeyDown, { signal });
 }

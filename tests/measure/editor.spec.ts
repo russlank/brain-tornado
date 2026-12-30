@@ -59,8 +59,25 @@ test('editor', async ({ page, browser, browserName }) => {
         });
         const collapse = await repeat((i) => view.setCollapsed('n1', i % 2 === 0));
         view.setCollapsed('n1', false);
-        const pan = await repeat((i) => view.setCamera({ ...view.camera, x: view.camera.x + i }));
-        return { show, edit, collapse, pan };
+        const move = (i: number) => view.setCamera({ ...view.camera, x: view.camera.x + i });
+        const pan = await repeat(move);
+        // Zoomed in, because the map is hidden while everything is in view. The same steps with and
+        // without it tell what it costs.
+        const rename = (i: number) => {
+          const changes = { title: `Changed again ${i}` };
+          session.execute({ type: 'update-node', nodeId: 'n1', changes });
+        };
+        view.setCamera({ x: 0, y: 0, scale: 2 });
+        const zoomedPan = await repeat(move);
+        const zoomedEdit = await repeat(rename);
+        window.editor.setMapShown(true);
+        const mapPan = await repeat(move);
+        const mapEdit = await repeat((i) => rename(i + repetitions));
+        if (document.querySelector<HTMLElement>('.bt-map')?.hidden !== false) {
+          throw new Error('The map is hidden, so its times would mean nothing.');
+        }
+        window.editor.setMapShown(false);
+        return { show, edit, collapse, pan, zoomedPan, mapPan, zoomedEdit, mapEdit };
       },
       [JSON.stringify(data), REPETITIONS] as const,
     );

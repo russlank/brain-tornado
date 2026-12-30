@@ -3,24 +3,35 @@ import type { Point, Size } from '../geometry/index.ts';
 import {
   attachBranchDrag,
   attachKeyboard,
+  attachMapInput,
   attachViewInput,
   describeBinding,
   type KeyBinding,
 } from '../interaction/index.ts';
 import {
   exportSvg,
+  OverviewMap,
   SvgDiagram,
   TEXT_STYLE,
   type DiagramOptions,
   type DiagramSource,
   type SvgExport,
 } from '../renderer-svg/index.ts';
-import { fitCamera, panBy, revealRect, toScreen, ViewState, zoomAt } from '../view/index.ts';
+import {
+  centerAt,
+  fitCamera,
+  panBy,
+  revealRect,
+  toScreen,
+  ViewState,
+  zoomAt,
+} from '../view/index.ts';
 import { createActions, type Action, type ActionContext, type ActionName } from './actions.ts';
 import { BranchMove } from './branch-move.ts';
 import { attachClipboard } from './clipboard.ts';
 import { DEFAULT_KEYS } from './default-keys.ts';
 import { FrameScheduler } from './frame-scheduler.ts';
+import { NotesPreview } from './notes-preview.ts';
 import { TitleEditor, type TitleEdit } from './title-editor.ts';
 
 export interface EditorOptions extends DiagramOptions {
@@ -28,10 +39,22 @@ export interface EditorOptions extends DiagramOptions {
   readonly keys?: readonly KeyBinding<ActionName>[];
   /** Receives edits that were refused, to tell the user why. */
   readonly onRejected?: (error: OperationError) => void;
+  /** Shows the notes of an idea, which the editor itself only previews. */
+  readonly onShowNotes?: (id: NodeId) => void;
+  /** Shows a small map in the corner while a part of the diagram is out of view. */
+  readonly map?: boolean;
+}
+
+/** An action with all its keys, for a list of shortcuts. */
+export interface Shortcut {
+  readonly action: ActionName;
+  readonly label: string;
+  readonly keys: readonly string[];
 }
 
 const FIT_PADDING = 40;
-const REVEAL_MARGIN = 24;
+/** Leaves room for what a host may show above the edge of the diagram, such as a search field. */
+const REVEAL_MARGIN = 64;
 
 /**
  * Shows a session as a diagram inside an element, which must have a size of its own, and lets the
@@ -50,6 +73,8 @@ export class Editor {
   readonly #keys: readonly KeyBinding<ActionName>[];
   readonly #frame = new FrameScheduler(() => this.#draw());
   readonly #disposal = new AbortController();
+  readonly #notesPreview: NotesPreview;
+  #map: OverviewMap | undefined;
   /** Kept, because WebKit drops this object with its listeners when no script refers to it. */
   readonly #fonts = document.fonts;
 
@@ -84,10 +109,15 @@ export class Editor {
       view: this.view,
       execute: (command, label, restore) => this.#execute(command, label, restore),
       editTitle: (edit) => this.#editTitle(edit),
+      zoomBy: (factor) => this.zoomBy(factor),
+      fitToView: () => this.fitToView(),
+      showNotes: options.onShowNotes,
     };
     this.#actions = createActions(context);
     const cancelDrag = this.#attachInput(context);
+    this.#notesPreview = this.#attachNotesPreview();
     this.#followChanges(cancelDrag);
+    this.setMapShown(options.map ?? false);
     this.#frame.request();
   }
 
@@ -98,7 +128,7 @@ export class Editor {
     const action = this.#actions[name];
     if (!action.isAvailable()) return false;
     action.run();
-    this.#requestReveal();
+    if (!action.placesView) this.#requestReveal();
     return true;
   }
 
@@ -109,9 +139,40 @@ export class Editor {
   /** Name and keys of an action for a button or menu, for example `Undo (Ctrl+Z)`. */
   describe(name: ActionName): string {
     const { label } = this.#actions[name];
-    const binding = this.#keys.find(({ action }) => action === name);
-    const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
-    return binding ? `${label} (${describeBinding(binding, isMac)})` : label;
+    const [key] = this.#keysOf(name);
+    return key === undefined ? label : `${label} (${key})`;
+  }
+
+  /** All actions that have keys, in the order of the actions. */
+  get shortcuts(): readonly Shortcut[] {
+    return (Object.keys(this.#actions) as ActionName[])
+      .map((action) => ({
+        action,
+        label: this.#actions[action].label,
+        keys: this.#keysOf(action),
+      }))
+      .filter(({ keys }) => keys.length > 0);
+  }
+
+  /** Whether the map may appear in the corner of the diagram. */
+  get isMapShown(): boolean {
+    return this.#map !== undefined;
+  }
+
+  setMapShown(shown: boolean): void {
+    if (shown === this.isMapShown) return;
+    if (!shown) {
+      this.#map?.remove();
+      this.#map = undefined;
+      return;
+    }
+    const map = new OverviewMap(this.#root);
+    this.#map = map;
+    const goTo = (point: Point) =>
+      this.view.setCamera(centerAt(this.view.camera, map.toWorld(point), this.#size));
+    attachMapInput(map.element, goTo, this.#disposal.signal);
+    // The next frame draws it, together with a layout that may be missing yet.
+    this.#requestLayout();
   }
 
   /**
@@ -188,6 +249,10 @@ export class Editor {
           this.run('rename');
         },
         toggle: (id) => this.view.setCollapsed(id, !this.view.isCollapsed(id)),
+        openNotes: (id) => {
+          this.view.select(id);
+          this.run('show-notes');
+        },
       },
       signal,
     );
@@ -199,6 +264,21 @@ export class Editor {
     return attachBranchDrag(svg, this.#diagram, branchMove, signal);
   }
 
+  #attachNotesPreview(): NotesPreview {
+    const source = {
+      hitTest: (target: EventTarget | null) => this.#diagram.hitTest(target),
+      notesOf: (id: NodeId) => this.session.document.get(id)?.notes,
+    };
+    return new NotesPreview(this.#root, this.#diagram.svg, source, this.#disposal.signal);
+  }
+
+  #keysOf(name: ActionName): string[] {
+    const keys = this.#keys
+      .filter(({ action }) => action === name)
+      .map((binding) => describeBinding(binding));
+    return [...new Set(keys)];
+  }
+
   #followChanges(cancelDrag: () => void): void {
     const { signal } = this.#disposal;
     const onAbort = (cleanUp: () => void) => signal.addEventListener('abort', cleanUp);
@@ -206,6 +286,7 @@ export class Editor {
       this.session.subscribe((event) => {
         // The places that a drag refers to may no longer exist.
         cancelDrag();
+        this.#notesPreview.close();
         if (event.type === 'load') {
           this.#titleEditor.close();
           this.#fitIsPending = true;
@@ -215,6 +296,7 @@ export class Editor {
     );
     onAbort(
       this.view.subscribe((change) => {
+        if (change !== 'selection') this.#notesPreview.close();
         if (change === 'collapse') this.#requestLayout();
         else this.#frame.request();
       }),
@@ -292,10 +374,12 @@ export class Editor {
     if (this.#layoutIsStale) {
       this.#layoutIsStale = false;
       this.#diagram.render(this.view);
+      if (this.#diagram.scene) this.#map?.setScene(this.#diagram.scene);
     }
     this.#adjustCamera();
     this.#diagram.setSelection(this.view.selectedIds);
     this.#diagram.setCamera(this.view.camera);
+    this.#map?.update(this.view.camera, this.#size);
     this.#placeTitleEditor();
   }
 

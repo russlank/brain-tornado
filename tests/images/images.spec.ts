@@ -29,9 +29,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.goto('/');
     await node(page, 'Vegetables').click();
-    await page.getByRole('textbox', { name: 'Notes' }).fill('Start with what is easy to grow.');
-    await page.getByRole('button', { name: 'Fit' }).click();
-    await node(page, 'Vegetables').click();
+    await page.keyboard.press('Shift+F2');
+    await page.keyboard.type('Start with what is easy to grow.');
+    await page.keyboard.press('Shift+F2');
+    await page.keyboard.press('0');
     await page.screenshot({ path: `${IMAGES}/application-${colorScheme}.png` });
   });
 }
@@ -45,7 +46,8 @@ test('drop places', async ({ page }) => {
   for (const [name, from, to, share] of places) {
     await page.goto('/');
     await dragTo(page, from, to, share);
-    const clip = { x: 160, y: 335, width: 460, height: 275 };
+    const { x, y } = await boxOf(page, 'Community garden');
+    const clip = { x: x - 15, y: y - 20, width: 420, height: 275 };
     await page.screenshot({ path: `${IMAGES}/drop-${name}.png`, clip });
     await page.keyboard.press('Escape');
     await page.mouse.up();

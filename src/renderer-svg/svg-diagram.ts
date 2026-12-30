@@ -18,7 +18,7 @@ export interface DiagramOptions {
 /** What is at a place in the diagram. */
 export interface DiagramHit {
   readonly nodeId: NodeId;
-  readonly part: 'node' | 'toggle';
+  readonly part: 'node' | 'toggle' | 'notes';
 }
 
 /** A drag in progress, as the diagram shows it. */
@@ -49,7 +49,7 @@ export class SvgDiagram {
   #elementCount = 0;
   #selectedIds: readonly NodeId[] = [];
   #draggedIds: readonly NodeId[] = [];
-  #layout: TreeLayout | undefined;
+  #scene: Scene | undefined;
 
   constructor(container: Element, options: DiagramOptions = {}) {
     this.fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY;
@@ -71,7 +71,7 @@ export class SvgDiagram {
 
   /** Bounds of all visible nodes in world coordinates. */
   get bounds(): Rect {
-    return this.#layout?.bounds ?? { x: 0, y: 0, width: 0, height: 0 };
+    return this.layout?.bounds ?? { x: 0, y: 0, width: 0, height: 0 };
   }
 
   get size(): Size {
@@ -81,7 +81,12 @@ export class SvgDiagram {
 
   /** The current layout; undefined before the first `render`. */
   get layout(): TreeLayout | undefined {
-    return this.#layout;
+    return this.#scene?.layout;
+  }
+
+  /** Layout and colors of the last `render`. */
+  get scene(): Scene | undefined {
+    return this.#scene;
   }
 
   /** Measures again on the next `render`, for use after a font has loaded. */
@@ -91,8 +96,8 @@ export class SvgDiagram {
 
   /** Lays out the visible tree and updates the elements that differ. */
   render(source: DiagramSource): void {
-    const { layout, places } = createScene(source, this.#sizer);
-    this.#layout = layout;
+    this.#scene = createScene(source, this.#sizer);
+    const { layout, places } = this.#scene;
     this.#updateNodes(source, layout, places);
     this.#updateEdges(layout, places);
     this.setSelection(this.#selectedIds);
@@ -121,8 +126,8 @@ export class SvgDiagram {
     for (const id of this.#draggedIds) this.#nodes.get(id)?.setDragged(true);
 
     const { place, parentId } = preview ?? {};
-    const target = place && this.#layout?.boxes.get(place.targetId);
-    const parent = parentId === undefined ? undefined : this.#layout?.boxes.get(parentId);
+    const target = place && this.layout?.boxes.get(place.targetId);
+    const parent = parentId === undefined ? undefined : this.layout?.boxes.get(parentId);
     this.#dropLayer.replaceChildren(
       ...(place && target ? drawDropPreview(place.position, target, parent) : []),
     );
@@ -134,7 +139,8 @@ export class SvgDiagram {
     if (!(target instanceof Element) || !this.svg.contains(target)) return undefined;
     const nodeId = target.closest('[data-node-id]')?.getAttribute('data-node-id');
     if (nodeId === null || nodeId === undefined) return undefined;
-    return { nodeId, part: target.closest('.bt-toggle') ? 'toggle' : 'node' };
+    if (target.closest('.bt-toggle')) return { nodeId, part: 'toggle' };
+    return { nodeId, part: target.closest('.bt-notes') ? 'notes' : 'node' };
   }
 
   #createSizer(): TitleSizer {

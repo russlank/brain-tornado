@@ -25,7 +25,7 @@ export class NodeElement {
   readonly #tooltip = createSvg('title');
   readonly #box = createSvg('rect', { class: 'bt-box', rx: NODE_STYLE.cornerRadius });
   readonly #text = createSvg('text', { class: 'bt-text' });
-  readonly #notesMark = createSvg('circle', { class: 'bt-notes', r: 4.5 });
+  #notesMark: SVGGElement | undefined;
   #toggle: { group: SVGGElement; label: SVGTextElement } | undefined;
   #sizedTitle: SizedTitle | undefined;
   #classes = '';
@@ -59,9 +59,7 @@ export class NodeElement {
     setAttributes(this.#box, { width: box.width, height: box.height });
     if (this.#tooltip.textContent !== title) this.#tooltip.textContent = title;
     this.#updateText(appearance.sizedTitle);
-    setAttributes(this.#notesMark, { cx: box.width - 6, cy: 1 });
-    if (!appearance.hasNotes) this.#notesMark.remove();
-    else if (!this.#notesMark.parentNode) this.#box.after(this.#notesMark);
+    this.#updateNotesMark(appearance);
     this.#updateToggle(appearance);
   }
 
@@ -94,6 +92,21 @@ export class NodeElement {
     );
   }
 
+  #updateNotesMark({ box, hasNotes }: NodeAppearance): void {
+    if (!hasNotes) {
+      this.#notesMark?.remove();
+      this.#notesMark = undefined;
+      this.group.removeAttribute('aria-description');
+      return;
+    }
+    if (!this.#notesMark) {
+      this.#notesMark = createNotesMark();
+      this.group.append(this.#notesMark);
+      setAttributes(this.group, { 'aria-description': 'Has notes' });
+    }
+    setAttributes(this.#notesMark, { transform: `translate(${box.width - 8} 0)` });
+  }
+
   #updateToggle({ box, collapsed, hiddenCount }: NodeAppearance): void {
     if (collapsed === undefined) {
       this.#toggle?.group.remove();
@@ -112,4 +125,12 @@ export class NodeElement {
     });
     this.#toggle.label.textContent = !collapsed ? '−' : hiddenCount > 99 ? '99+' : `${hiddenCount}`;
   }
+}
+
+/** A small sheet with lines of text on a disk in the color of the branch. */
+function createNotesMark(): SVGGElement {
+  const mark = createSvg('g', { class: 'bt-notes', 'aria-hidden': 'true' });
+  const lines = createSvg('path', { d: 'M-3.5 -3h7M-3.5 0h7M-3.5 3h4' });
+  mark.append(createSvg('circle', { r: NODE_STYLE.notesRadius }), lines);
+  return mark;
 }

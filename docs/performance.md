@@ -30,6 +30,9 @@ pointer event to the updated preview.
 
 - Up to 1,000 visible ideas, edits, panning and dragging finish within one frame in Chromium and
   Firefox. WebKit needs up to three frames.
+- The small map costs little. With 1,000 ideas, zoomed in so that the map is shown, a pan took 17 ms with
+  and without it in Chromium and Firefox, and 19 instead of 16 ms in WebKit. An edit took the same time with
+  and without it, give or take 1 ms.
 - Only the first display and large collapses grow noticeably with the number of ideas. Each redraw
   computes the whole layout, for the reasons in
   [Design decisions](decisions.md#redraw-everything-touch-only-what-differs).

@@ -1,11 +1,19 @@
 import type { NodeId, OperationError } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 
+export interface NotesElements {
+  readonly panel: HTMLElement;
+  readonly field: HTMLTextAreaElement;
+  /** The button that opens and closes the panel. */
+  readonly toggle: HTMLButtonElement;
+}
+
 /**
- * Edits the notes of the active idea in a text field of the page. Leaving the field or selecting
+ * Edits the notes of the active idea in a panel beside the diagram. Leaving the field or selecting
  * another idea commits the text as one undo step; Escape restores it and returns to the diagram.
  */
 export class NotesPanel {
+  readonly #elements: NotesElements;
   readonly #field: HTMLTextAreaElement;
   readonly #editor: Editor;
   readonly #onRejected: (error: OperationError) => void;
@@ -14,10 +22,12 @@ export class NotesPanel {
   #shown = '';
 
   constructor(
-    field: HTMLTextAreaElement,
+    elements: NotesElements,
     editor: Editor,
     onRejected: (error: OperationError) => void,
   ) {
+    const { field } = elements;
+    this.#elements = elements;
     this.#field = field;
     this.#editor = editor;
     this.#onRejected = onRejected;
@@ -36,6 +46,29 @@ export class NotesPanel {
       if (change === 'selection') this.#update();
     });
     this.#show();
+  }
+
+  /** Shows the notes of the active idea, ready to type. */
+  open(): void {
+    this.#setOpen(true);
+    this.#field.focus();
+  }
+
+  /** Stays open when the text was refused. */
+  close(): void {
+    if (!this.commit()) return;
+    this.#setOpen(false);
+    this.#editor.focus();
+  }
+
+  toggle(): void {
+    if (this.#elements.panel.hidden) this.open();
+    else this.close();
+  }
+
+  #setOpen(open: boolean): void {
+    this.#elements.panel.hidden = !open;
+    this.#elements.toggle.setAttribute('aria-pressed', String(open));
   }
 
   /** Applies the text that is being typed. Returns false when it was refused; it then stays. */

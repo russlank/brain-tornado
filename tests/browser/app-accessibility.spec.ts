@@ -18,7 +18,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.use({ colorScheme });
 
     test('every state of the page passes the automatic rules', async ({ page }) => {
-      // The rules are checked five times, which takes long on a slow machine.
+      // The rules are checked many times, which takes long on a slow machine.
       test.slow();
       await page.goto('/');
       await expectNoViolations(page, 'start');
@@ -33,7 +33,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectNoViolations(page, 'message');
       await page.getByRole('textbox', { name: 'Title' }).fill('Idea');
       await page.keyboard.press('Enter');
+      await page.keyboard.press('Control+f');
       await page.getByRole('searchbox').fill('a');
+      await page.getByRole('searchbox').press('Enter');
+      await button(page, 'Show notes').click();
+      await page.getByRole('textbox', { name: 'Notes' }).fill('Text');
+      for (let i = 0; i < 5; i += 1) await button(page, 'Zoom in').click();
+      // Away and back, so that the idea with the notes is in view again.
+      await page.keyboard.press('F3');
+      await page.keyboard.press('Shift+F3');
+      await page.locator('.bt-notes').hover();
+      await expect(page.getByRole('tooltip')).toBeVisible();
+      await expectNoViolations(page, 'find bar, notes, preview and map');
+      await button(page, 'Document details').click();
+      await expectNoViolations(page, 'details');
+      await page.keyboard.press('Escape');
+      await button(page, 'Help').click();
+      await expectNoViolations(page, 'help');
+      await page.keyboard.press('Escape');
       await button(page, 'New').click();
       await expect(page.getByRole('dialog')).toBeVisible();
       await expectNoViolations(page, 'dialog');
@@ -89,9 +106,17 @@ test('the focus is always visible', async ({ page }) => {
     });
   expect(await focusOutline()).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
-  // Backwards from the diagram through the whole header.
-  for (const name of ['Find ideas', 'Fit', 'Zoom in']) {
-    await page.keyboard.press('Shift+Tab');
+  // Each toolbar is one stop, and arrow keys go through its buttons.
+  const steps = [
+    ['Shift+Tab', 'New'],
+    ['ArrowRight', 'Open'],
+    ['End', 'Help'],
+    ['ArrowRight', 'New'],
+    ['Shift+F6', 'Zoom out'],
+    ['ArrowLeft', 'Document details'],
+  ] as const;
+  for (const [key, name] of steps) {
+    await page.keyboard.press(key);
     await expect(page.locator(':focus')).toHaveAccessibleName(name);
     expect(await focusOutline(), name).toBeGreaterThan(0);
   }
@@ -124,7 +149,7 @@ test('works at a width of 320 pixels', async ({ page }) => {
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(320);
   const { height } = (await diagram(page).boundingBox()) ?? { height: 0 };
   expect(height).toBeGreaterThan(200);
-  for (const control of await page.locator('header button:visible, header input').all()) {
+  for (const control of await page.locator('header button:visible, footer button:visible').all()) {
     await expect(control).toBeInViewport({ ratio: 1 });
   }
 });
