@@ -356,4 +356,8 @@ read-only file system. A release is built once in the project's registry and cop
 **Why:** The application needs no server program, so there is nothing to configure and little to attack.
 Copying makes sure that everybody gets the image that was built from the tag.
 
+The one thing that nginx changes is the address of the picture for previews of links. Chats need the full address,
+and the files cannot know it, because they work anywhere. The other choice was a fixed address on GitHub, but then
+every chat would ask a server that has nothing to do with the installation.
+
 **Cost:** nginx has to be updated, which means a new release even when the application has not changed.

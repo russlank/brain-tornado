@@ -21,6 +21,7 @@ An installation therefore needs no database, no volumes and no backup.
 - [Docker Compose](#docker-compose)
 - [Kubernetes](#kubernetes)
 - [Any web host](#any-web-host)
+- [Previews of links](#previews-of-links)
 - [The image](#the-image)
 - [When something does not work](#when-something-does-not-work)
 
@@ -224,6 +225,24 @@ build the same files with `npm run build` and copy `dist/app/`. It works from an
 
 [deploy/docker/nginx.conf](../deploy/docker/nginx.conf) does this for nginx. It also has a Content Security
 Policy that forbids the page to load or run anything from elsewhere.
+
+## Previews of links
+
+When somebody sends the address in a chat, most chats show a title, a sentence and a picture:
+
+![The logo of BrainTornado beside a tree of ideas.](../src/app/link-preview.jpg)
+
+The chat fetches them from your server, so it must be able to reach the address without a password. Many chats also
+need the full address of the picture. **The container image fills it in by itself**, from the address of the request.
+The proxy has to pass on the host name and `X-Forwarded-Proto`, which Traefik does.
+
+On [any web host](#any-web-host), write it into `index.html` yourself, if you want the picture. Look for `og:image`:
+
+```html
+<meta property="og:image" content="https://ideas.example.com/assets/link-preview-….jpg" />
+```
+
+Keep the name of the file as it is. Chats remember a preview for some time, so a change may not show at once.
 
 ## The image
 

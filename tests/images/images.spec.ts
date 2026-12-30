@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { boundsOf, type Rect } from '../../src/geometry/index.ts';
 import { DEFAULT_SPACING, layoutTree } from '../../src/layout/index.ts';
@@ -49,6 +49,44 @@ test('collapsed branch', async ({ page }) => {
   const { x, y } = await boxOf(page, 'What to grow');
   const clip = { x: x - 145, y: y - 90, width: 460, height: 175 };
   await page.screenshot({ path: `${IMAGES}/collapsed.png`, clip });
+});
+
+/** Shown by chats beside a link to the application, so it is delivered with it. */
+test('link preview', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.goto('/');
+  await page.keyboard.press('Escape');
+  const corner = await boxOf(page, 'Community garden');
+  const top = await boxOf(page, 'Ask the city about unused land');
+  const right = await boxOf(page, 'Evening meeting in March');
+  const bottom = await boxOf(page, 'Small yearly fee');
+  const clip = {
+    x: corner.x - 14,
+    y: top.y - 14,
+    width: right.x + right.width - corner.x + 28,
+    height: bottom.y + bottom.height - top.y + 28,
+  };
+  const diagram = (await page.screenshot({ clip })).toString('base64');
+  const icon = await readFile('src/app/icon.svg', 'base64');
+  await page.setContent(`
+    <style>
+      body { display: flex; align-items: center; gap: 44px; box-sizing: border-box; margin: 0;
+        width: 1200px; height: 630px; padding: 0 44px; color: #fff;
+        font-family: system-ui, sans-serif; background: linear-gradient(135deg, #0d9488, #1f5fd6); }
+      .text { flex: 1; }
+      .icon { width: 104px; border-radius: 26px; box-shadow: 0 0 0 4px #fff; }
+      h1 { margin: 30px 0 14px; font-size: 62px; }
+      p { margin: 0 0 14px; font-size: 29px; line-height: 1.4; }
+      .diagram { height: 542px; border-radius: 20px; box-shadow: 0 12px 40px rgb(0 0 0 / 35%); }
+    </style>
+    <div class="text">
+      <img class="icon" src="data:image/svg+xml;base64,${icon}">
+      <h1>BrainTornado</h1>
+      <p><b>Brainstorm your ideas quickly.</b></p>
+      <p>Organize, take notes, make plans.<br>In your browser, without an account.</p>
+    </div>
+    <img class="diagram" src="data:image/png;base64,${diagram}">`);
+  await page.screenshot({ path: 'src/app/link-preview.jpg', quality: 88, scale: 'css' });
 });
 
 test('exported file', async ({ page }) => {

@@ -84,6 +84,8 @@ test('names of the buttons', async ({ page }) => {
 
 test('first tree', async ({ page }) => {
   const screenshotOfTree = async (name: string) => {
+    // The view follows an action in the next frame, and the place of the root is only right then.
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
     const { x, y } = await boxOf(page, 'Summer party');
     const clip = { x: x - 20, y: y - 45, width: 480, height: 130 };
     await page.screenshot({ path: `${IMAGES}/${name}.png`, clip });

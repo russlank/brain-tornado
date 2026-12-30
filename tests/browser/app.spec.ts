@@ -54,6 +54,18 @@ test('a branch collapses and expands', async ({ page }) => {
   await expect(node(page, 'Apply for a grant')).toBeVisible();
 });
 
+test('has a picture and a text for previews of links', async ({ page, request }) => {
+  const contentOf = (property: string) =>
+    page.locator(`meta[property="${property}"]`).getAttribute('content');
+  expect(await contentOf('og:description')).toBeTruthy();
+  const image = (await contentOf('og:image')) ?? '';
+  // Chats need the full address, which only a server can know. The one in our image fills it in.
+  if (process.env.APP_URL) expect(image).toMatch(/^http:\/\/127\.0\.0\.1:8080\/assets\//);
+  const response = await request.get(new URL(image, page.url()).href);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toBe('image/jpeg');
+});
+
 test('loads nothing from other servers', async ({ page, baseURL }) => {
   const urls: string[] = [];
   page.on('request', (request) => urls.push(request.url()));
