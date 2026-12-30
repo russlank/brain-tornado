@@ -6,8 +6,10 @@ export { createDocument, createRandomId, type IdGenerator } from './model/ids.ts
 export type { JsonObject, JsonPrimitive, JsonValue } from './model/json.ts';
 export type { BranchData, DocumentData, IdeaNode, NodeId } from './model/node.ts';
 export type { DocumentSnapshot } from './model/snapshot.ts';
+export { preorder } from './model/tree.ts';
 export type { ErrorCode, Failure, Issue, IssueCode, OperationError } from './result.ts';
 export type { DocumentEvent, DocumentListener, EditEvent, LoadEvent } from './session/events.ts';
+export { Publisher } from './session/publisher.ts';
 export {
   createSession,
   type ChangeOptions,

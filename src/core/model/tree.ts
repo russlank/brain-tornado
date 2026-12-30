@@ -22,16 +22,24 @@ export type Checked<T> =
   | { readonly value: T; readonly issues?: never }
   | { readonly value?: never; readonly issues: readonly Issue[] };
 
-/** IDs of a branch, starting with its root, each node before its children. */
-export function branchIds(source: NodeLookup, id: NodeId): NodeId[] {
-  const result: NodeId[] = [];
-  const pending = source.get(id) ? [id] : [];
+/** Lists a node and everything below it, each parent before its children, in sibling order. */
+export function preorder(
+  id: NodeId,
+  childrenOf: (id: NodeId) => readonly NodeId[],
+): [NodeId, ...NodeId[]] {
+  const result: [NodeId, ...NodeId[]] = [id];
+  const pending = [...childrenOf(id)].reverse();
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     result.push(next);
-    const children = source.get(next)?.children ?? [];
+    const children = childrenOf(next);
     for (let i = children.length - 1; i >= 0; i--) pending.push(children[i] as NodeId);
   }
   return result;
+}
+
+/** IDs of a branch in the order of `preorder`; empty for an unknown ID. */
+export function branchIds(source: NodeLookup, id: NodeId): NodeId[] {
+  return source.get(id) ? preorder(id, (next) => source.get(next)?.children ?? []) : [];
 }
 
 /** Whether `id` is `branchId` itself or lies below it. */
