@@ -1,0 +1,12 @@
+{
+  // Tests and tool configuration, which run in Node.js.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "outDir": "node_modules/.tmp/types/tools",
+    "tsBuildInfoFile": "node_modules/.tmp/tools.tsbuildinfo"
+  },
+  "include": ["tests", "*.config.ts", "package.json"],
+  "references": [{ "path": "./tsconfig.core.json" }]
+}
