@@ -205,7 +205,10 @@ const recoveryDialog = new QuestionDialog(element('#recovery', HTMLDialogElement
   'restore',
   'discard',
 ]);
-void recovery?.offer((title, storedAt) => {
+void recovery?.offer(async (title, storedAt) => {
+  // Restoring would replace what the user has begun meanwhile. The question comes at the next start.
+  const isTyping = document.activeElement instanceof HTMLTextAreaElement;
+  if (isTyping || session.revision > 0) return 'cancel';
   const name = title.trim() || 'Untitled';
   element('#recovery-question', HTMLElement).textContent =
     `“${name}” has unsaved changes from ${storedAt.toLocaleString()}. Restore them?`;

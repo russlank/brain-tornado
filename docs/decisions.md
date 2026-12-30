@@ -302,8 +302,9 @@ after a crash shows the time of the copy.
 
 **Cost:** Recovery works only on HTTPS pages and localhost. The reason is how a copy is recognized as left
 behind: every open page holds a [Web Lock](https://www.w3.org/TR/web-locks/), which the browser releases
-however the page ends. A copy without a lock belongs to a page that is gone. Browsers offer these locks
-only on secure pages. A time stamp would work everywhere, but could only guess whether a page is gone.
+however the page ends. A copy without a lock belongs to a page that is gone. WebKit sometimes releases a
+lock late, so the application looks a second time after one second. Browsers offer these locks only on secure
+pages. A time stamp would work everywhere, but could only guess whether a page is gone.
 
 ## Project
 

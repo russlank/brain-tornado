@@ -1,6 +1,8 @@
 import { createRandomId } from '../core/index.ts';
 
 const KEY_PREFIX = 'brain-tornado.unsaved.';
+/** WebKit sometimes releases the lock of a closed page only after the next page has started. */
+const SECOND_LOOK_DELAY = 1_000;
 
 export interface StoredWork {
   readonly text: string;
@@ -50,11 +52,21 @@ export class RecoveryStore {
 
   /**
    * Hands over the latest entry that was left behind and lets the callback decide what happens to
-   * it. After `skip` the next one follows. Other pages cannot take the same entry meanwhile.
+   * it. After `skip` the next one follows. Other pages cannot take the same entry meanwhile. Looks
+   * again after a moment when there was nothing at first.
    */
   async offerAbandoned(
     decide: (work: StoredWork) => Promise<'remove' | 'keep' | 'skip'>,
   ): Promise<void> {
+    if (await this.#offerUnlocked(decide)) return;
+    await new Promise((resolve) => setTimeout(resolve, SECOND_LOOK_DELAY));
+    await this.#offerUnlocked(decide);
+  }
+
+  /** Returns false when every entry was skipped or belongs to an open page. */
+  async #offerUnlocked(
+    decide: (work: StoredWork) => Promise<'remove' | 'keep' | 'skip'>,
+  ): Promise<boolean> {
     const entries = Object.keys(this.#storage)
       .filter((key) => key.startsWith(KEY_PREFIX) && key !== this.#ownKey)
       .flatMap((key) => {
@@ -67,8 +79,9 @@ export class RecoveryStore {
         lock && this.#storage.getItem(key) !== null ? decide(work) : 'skip',
       );
       if (decision === 'remove') this.#storage.removeItem(key);
-      if (decision !== 'skip') return;
+      if (decision !== 'skip') return true;
     }
+    return false;
   }
 }
 

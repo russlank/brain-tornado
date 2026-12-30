@@ -162,3 +162,58 @@ test('says when work cannot be protected here', async ({ page }) => {
   await button(page, 'Document details').click();
   await expect(page.locator('#details-list')).toContainText('Not possible');
 });
+
+/** Opens the application while the lock of a page that was just closed is still held. */
+async function openBeforeRelease(context: BrowserContext) {
+  await leaveWork(context, 'Precious');
+  const holder = await context.newPage();
+  await holder.goto('/licenses.md');
+  await holder.evaluate(() => {
+    const [key = ''] = Object.keys(localStorage);
+    return new Promise<void>((isHeld) => {
+      void navigator.locks.request(key, () => {
+        isHeld();
+        return new Promise<void>((release) => addEventListener('release', () => release()));
+      });
+    });
+  });
+  // The pauses of the application end only when the test says so, however fast the machine is.
+  await context.addInitScript(() => {
+    const start = window.setTimeout;
+    window.setTimeout = ((callback: () => void, delay?: number) => {
+      if (delay !== 1_000) return start(callback, delay);
+      addEventListener('end-pauses', callback, { once: true });
+      return 0;
+    }) as typeof setTimeout;
+  });
+  const page = await openApp(context);
+  const endPauses = () => page.evaluate(() => dispatchEvent(new Event('end-pauses')));
+  const release = async () => {
+    await holder.evaluate(() => dispatchEvent(new Event('release')));
+    await endPauses();
+  };
+  return { page, release, endPauses };
+}
+
+test('offers work whose page is released late', async ({ context }) => {
+  const { page, release } = await openBeforeRelease(context);
+  await expect(question(page)).toBeHidden();
+  await release();
+  await button(page, 'Restore').click();
+  await expect(node(page, 'Precious')).toBeVisible();
+});
+
+test('does not interrupt work that has begun meanwhile', async ({ context }) => {
+  const { page, release, endPauses } = await openBeforeRelease(context);
+  await page.keyboard.press('F2');
+  await page.keyboard.type('Begun');
+  await release();
+  // Time in which the question would appear.
+  await page.waitForTimeout(300);
+  await expect(question(page)).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(node(page, 'Begun')).toBeVisible();
+  await endPauses();
+  // The own copy and the one that waits for the next start.
+  await expect.poll(() => entries(page)).toBe(2);
+});

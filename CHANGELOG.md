@@ -11,6 +11,8 @@ What changed in each version, for people who use or embed BrainTornado. Versions
   redone before can still be redone.
 - When a document becomes too large for the recovery copy, the last copy that did fit is kept. Before, it was
   deleted.
+- The question about unsaved work also comes when the application is opened again directly after its page was
+  closed. In WebKit, it was sometimes missing until the next start.
 - The recovery copy includes notes that are still being typed.
 - Notes that are refused because they are too long stay with their idea until they are corrected. Before, they
   were lost when another idea was selected.
