@@ -7,7 +7,8 @@ import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
 const SCRIPT = resolve('scripts/draft-release.ts');
-const CHANGELOG = '# Changelog\n\n## [0.2.0] - later\n\nNew\n\n## [0.1.0] - today\n\nFirst\n';
+const CHANGELOG =
+  '# Changelog\n\n## [0.2.0] - later\n\n[New](docs/a.md), [old](https://b.c)\n\n## [0.1.0] - today\n\nFirst\n';
 
 let folder: string;
 let server: Server;
@@ -66,6 +67,13 @@ test('creates a draft with the notes of the version and uploads the files', asyn
     draft: true,
   });
   expect(posts[1]?.body).toBe('content');
+});
+
+test('gives links to files the address of the released version', async () => {
+  expect(await run('v0.2.0')).toMatchObject({ code: 0 });
+  expect(JSON.parse(posts[0]?.body ?? '')).toMatchObject({
+    body: '[New](https://github.com/a/b/blob/v0.2.0/docs/a.md), [old](https://b.c)',
+  });
 });
 
 test('leaves an existing release alone', async () => {

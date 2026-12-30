@@ -16,9 +16,13 @@ const [tag, commit] = process.argv.slice(2);
 if (!tag || !commit) throw new Error('Usage: draft-release.ts <tag> <commit>');
 const token = required('GITHUB_TOKEN');
 const api = process.env['GITHUB_API_URL'] ?? 'https://api.github.com';
-const releases = `${api}/repos/${required('GITHUB_REPOSITORY')}/releases`;
+const repository = required('GITHUB_REPOSITORY');
+const releases = `${api}/repos/${repository}/releases`;
 
-const notes = notesOf(await readFile('CHANGELOG.md', 'utf8'), tag.replace(/^v/, ''));
+const notes = withFullLinks(
+  notesOf(await readFile('CHANGELOG.md', 'utf8'), tag.replace(/^v/, '')),
+  `https://github.com/${repository}/blob/${tag}/`,
+);
 const files = await readdir(FILES);
 if (files.length === 0) throw new Error(`There are no files in ${FILES}/.`);
 
@@ -51,6 +55,11 @@ function notesOf(changelog: string, version: string): string {
     .trim();
   if (!section) throw new Error(`CHANGELOG.md has no section for ${version}.`);
   return section;
+}
+
+/** Links to files of the repository do not work on the page of a release, so they get their address. */
+function withFullLinks(text: string, base: string): string {
+  return text.replace(/\]\((?![a-z]+:|#)/g, `](${base}`);
 }
 
 function required(name: string): string {

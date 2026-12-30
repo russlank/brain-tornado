@@ -1,6 +1,8 @@
 # BrainTornado
 
 [![GitHub release](https://img.shields.io/github/v/release/russlank/brain-tornado?sort=semver&style=flat-square&logo=github&label=GitHub%20release&color=0d9488)](https://github.com/russlank/brain-tornado/releases/latest)
+[![Docker Hub](https://img.shields.io/docker/v/russlank/brain-tornado?sort=semver&style=flat-square&logo=docker&logoColor=white&label=Docker%20Hub&color=0d9488)](https://hub.docker.com/r/russlank/brain-tornado/tags)
+[![Docker pulls](https://img.shields.io/docker/pulls/russlank/brain-tornado?style=flat-square&logo=docker&logoColor=white&label=Pulls&color=2496ed)](https://hub.docker.com/r/russlank/brain-tornado)
 [![License: MIT](https://img.shields.io/github/license/russlank/brain-tornado?style=flat-square&color=0d9488)](LICENSE)
 [![Written in TypeScript](https://img.shields.io/github/package-json/dependency-version/russlank/brain-tornado/dev/typescript?style=flat-square&logo=typescript&logoColor=white&label=TypeScript&color=3178c6)](docs/development.md)
 [![Tested in Chromium, Firefox and WebKit](https://img.shields.io/badge/Tested%20in-Chromium%20%7C%20Firefox%20%7C%20WebKit-0d9488?style=flat-square)](#limitations)

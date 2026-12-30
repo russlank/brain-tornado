@@ -3,7 +3,7 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.2.0] - 2026-12-30
 
 ### The application
 
@@ -32,6 +32,8 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 - A container image for Docker, `russlank/brain-tornado`, with examples for Docker Compose, Traefik and
   Kubernetes. See [Running and deploying](docs/deployment.md), which also has every way to run it on your own
   computer.
+- As before, `brain-tornado-app-0.2.0.tar.gz` has the application for any web host, and
+  `npm install ./brain-tornado-0.2.0.tgz` installs the library.
 
 ### Documentation
 
