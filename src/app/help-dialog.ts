@@ -57,9 +57,10 @@ export function fillHelp(
     label,
     [mod.replace(/C$/, 'XCV'[i] ?? '')],
   ]);
+  const keysOfRename = editor.shortcuts.find(({ action }) => action === 'rename')?.keys ?? [];
   container.replaceChildren(
     section('Ideas', [...rowsOf('Ideas'), ...clipboard]),
-    section('References', rowsOf('References')),
+    section('References', [...rowsOf('References'), ['Edit the label', keysOfRename]]),
     section('Move ideas', rowsOf('Move')),
     section('Select', rowsOf('Select')),
     section('View', rowsOf('View')),
@@ -76,7 +77,8 @@ export function fillHelp(
       ['Rename', ['Double-click']],
       ['Move a branch', ['Drag an idea']],
       ['Select several', ['Shift+click']],
-      ['Select a reference', ['Click its dotted line']],
+      ['Select a reference', ['Click its line']],
+      ['Edit its label', ['Double-click the line']],
       ['Pan', ['Drag the background', 'Wheel']],
       ['Zoom', ['Ctrl+wheel']],
       ['Read notes', ['Point at the notes mark']],

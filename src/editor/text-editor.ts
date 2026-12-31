@@ -1,9 +1,15 @@
 import type { NodeId } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
 
-export interface TitleEdit {
-  readonly nodeId: NodeId;
-  readonly title: string;
+/** What a text belongs to: an idea, or the reference between two ideas. */
+export type TextOwner =
+  { readonly nodeId: NodeId } | { readonly fromId: NodeId; readonly toId: NodeId };
+
+export interface TextEdit {
+  readonly owner: TextOwner;
+  /** Name of the field. */
+  readonly name: string;
+  readonly text: string;
   /**
    * Applies the text; only called when the user has changed it. Returns false when it was refused;
    * the text then stays open.
@@ -12,7 +18,7 @@ export interface TitleEdit {
   cancel(): void;
 }
 
-export interface TitleFont {
+export interface TextFont {
   readonly size: number;
   readonly lineHeight: number;
   readonly family: string;
@@ -23,41 +29,42 @@ const MIN_EDIT_SCALE = 0.85;
 const MIN_WIDTH = 160;
 
 /**
- * Edits one title in a normal text field above the diagram, so that selection, clipboard, spelling
+ * Edits one title or label in a normal text field above the diagram, so that selection, clipboard, spelling
  * and input methods work as usual. Enter, Tab and leaving the field commit, Shift+Enter adds a line
  * and Escape cancels.
  */
-export class TitleEditor {
+export class TextEditor {
   readonly #host: HTMLElement;
-  readonly #font: TitleFont;
+  readonly #font: TextFont;
   /** Called when a key ended the edit, so that the focus can go back to the diagram. */
   readonly #onKeyboardEnd: () => void;
   #current:
     | {
-        readonly edit: TitleEdit;
+        readonly edit: TextEdit;
         readonly field: HTMLTextAreaElement;
-        /** The title as the field shows it, which may have other line breaks than the document. */
+        /** The text as the field shows it, which may have other line breaks than the document. */
         readonly shown: string;
       }
     | undefined;
 
-  constructor(host: HTMLElement, font: TitleFont, onKeyboardEnd: () => void) {
+  constructor(host: HTMLElement, font: TextFont, onKeyboardEnd: () => void) {
     this.#host = host;
     this.#font = font;
     this.#onKeyboardEnd = onKeyboardEnd;
   }
 
-  get nodeId(): NodeId | undefined {
-    return this.#current?.edit.nodeId;
+  /** Undefined while nothing is edited. */
+  get owner(): TextOwner | undefined {
+    return this.#current?.edit.owner;
   }
 
-  open(edit: TitleEdit): void {
+  open(edit: TextEdit): void {
     if (!this.commit()) return;
     const field = document.createElement('textarea');
-    field.className = 'bt-title-editor';
-    field.setAttribute('aria-label', 'Title');
+    field.className = 'bt-text-editor';
+    field.setAttribute('aria-label', edit.name);
     field.rows = 1;
-    field.value = edit.title;
+    field.value = edit.text;
     Object.assign(field.style, {
       position: 'absolute',
       boxSizing: 'border-box',
@@ -84,7 +91,7 @@ export class TitleEditor {
     field.select();
   }
 
-  /** Puts the field over a node, given its box on the screen and the scale of the diagram. */
+  /** Puts the field over a text, given its box on the screen and the scale of the diagram. */
   place(box: Rect, scale: number): void {
     const field = this.#current?.field;
     if (!field) return;
@@ -103,7 +110,7 @@ export class TitleEditor {
   }
 
   /**
-   * Ends the edit and keeps the text. Returns false when the text was refused. A title that was not
+   * Ends the edit and keeps the text. Returns false when the text was refused. A text that was not
    * touched is not written, because someone else may have changed it meanwhile.
    */
   commit(): boolean {
@@ -125,7 +132,7 @@ export class TitleEditor {
     edit?.cancel();
   }
 
-  /** Removes the field without calling the edit, for example because its node is gone. */
+  /** Removes the field without calling the edit, for example because its owner is gone. */
   close(): void {
     const field = this.#current?.field;
     // First, because removing the field makes it lose the focus, which would commit again.

@@ -93,7 +93,7 @@ the full title is the tooltip. Notes are not included. Characters that XML does 
 
 ![An exported file: the community garden as a picture.](images/exported.svg)
 
-Call `editor.commitTitle()` before saving or exporting. It finishes a title that is being edited and
+Call `editor.commitText()` before saving or exporting. It finishes a title or label that is being edited and
 returns false when the title is refused.
 
 ## Controls
@@ -105,7 +105,7 @@ do not disturb each other. On a Mac, Cmd works like Ctrl.
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Tab                    | Add a child to the active idea and type its title                                                                   |
 | Enter                  | Add a sibling after the active idea, or a child to the root                                                         |
-| F2                     | Rename the active idea                                                                                              |
+| F2                     | Rename the active idea, or edit the label of the selected reference                                                 |
 | Delete or Backspace    | Delete the selected branches or the selected reference                                                              |
 | Ctrl+D                 | Duplicate the selected branches                                                                                     |
 | Alt+Up, Alt+Down       | Move the selected siblings up or down                                                                               |
@@ -135,6 +135,7 @@ again.
 | Click an idea                                       | Select it; with Ctrl or Shift, add it to the selection or remove it     |
 | Double-click an idea                                | Rename it                                                               |
 | Click a dotted line                                 | Select the reference; hidden ideas at its ends are shown                |
+| Double-click a dotted line                          | Edit the label of the reference                                         |
 | Drag an idea                                        | Move its branch, or all selected branches                               |
 | Click the circle beside an idea                     | Collapse or expand its branch; a number tells how many ideas are hidden |
 | Rest on the notes mark                              | Read the notes                                                          |
@@ -184,6 +185,10 @@ the user can go around, zoom and expand branches. A message in the corner tells 
 screen readers. Escape, a drag, and any change to the document end it. A new reference has one arrow. If the
 two ideas are connected already, their reference is selected instead.
 
+**Labels** are optional. F2 or a double-click on the line opens the same text field as for titles, and an empty text
+removes the label. The label sits in the middle of its line, or where it covers the ideas and the other labels
+least. It has at most 3 lines; the tooltip has all of it. A line that stands for several references shows none.
+
 A reference and ideas are never selected together: `view.selectedReference` is set, or `view.selectedIds`
 has ideas. `view.selectReference(a, b)` selects from code.
 
@@ -222,7 +227,7 @@ has ideas. `view.selectReference(a, b)` selects from code.
 - Checked against the automatic accessibility rules of WCAG 2.2 (A and AA), but not tried with a screen
   reader.
 - Pasting plain text from other programs does nothing.
-- References have no text, color or shape that the user can choose. A line can pass behind ideas that are in its way.
+- References have no color or shape that the user can choose, and the search does not look into their labels. A line can pass behind ideas that are in its way.
 - When several branches are copied together, references between two of them are not copied, only those inside each.
 - The view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
 - On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but

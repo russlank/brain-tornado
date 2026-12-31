@@ -10,10 +10,8 @@ export function isArrows(value: unknown): value is Arrows {
 }
 
 /** A connection between two ideas beside the hierarchy. There is at most one between any two. */
-export interface Reference {
+export interface Reference extends NodeReference {
   readonly fromId: NodeId;
-  readonly toId: NodeId;
-  readonly arrows: Arrows;
 }
 
 /** For each idea that references lead to, the ideas where they start. */
@@ -28,9 +26,9 @@ export function mapReferences(
   references: readonly NodeReference[] | undefined,
   newTargetOf: (id: NodeId) => NodeId | undefined,
 ): readonly NodeReference[] {
-  return (references ?? []).flatMap(({ toId, arrows }) => {
-    const target = newTargetOf(toId);
-    return target === undefined ? [] : [{ toId: target, arrows }];
+  return (references ?? []).flatMap((reference) => {
+    const toId = newTargetOf(reference.toId);
+    return toId === undefined ? [] : [{ ...reference, toId }];
   });
 }
 

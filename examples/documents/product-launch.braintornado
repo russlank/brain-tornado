@@ -63,7 +63,8 @@
       "references": [
         {
           "toId": "idea-10",
-          "arrows": "end"
+          "arrows": "end",
+          "label": "translate it"
         }
       ],
       "children": []

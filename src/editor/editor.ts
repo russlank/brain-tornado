@@ -33,7 +33,7 @@ import { DEFAULT_KEYS } from './default-keys.ts';
 import { FrameScheduler } from './frame-scheduler.ts';
 import { NewReference } from './new-reference.ts';
 import { NotesPreview } from './notes-preview.ts';
-import { TitleEditor, type TitleEdit } from './title-editor.ts';
+import { TextEditor, type TextEdit, type TextOwner } from './text-editor.ts';
 
 export interface EditorOptions extends DiagramOptions {
   /** Replaces the default keys. */
@@ -69,7 +69,7 @@ export class Editor {
   readonly #options: EditorOptions;
   readonly #root = document.createElement('div');
   readonly #diagram: SvgDiagram;
-  readonly #titleEditor: TitleEditor;
+  readonly #textEditor: TextEditor;
   readonly #actions: Readonly<Record<ActionName, Action>>;
   readonly #keys: readonly KeyBinding<ActionName>[];
   readonly #frame = new FrameScheduler(() => this.#draw());
@@ -96,7 +96,7 @@ export class Editor {
     container.append(this.#root);
     this.#diagram = new SvgDiagram(this.#root, options);
     this.#size = this.#diagram.size;
-    this.#titleEditor = new TitleEditor(
+    this.#textEditor = new TextEditor(
       this.#root,
       {
         size: TEXT_STYLE.fontSize,
@@ -119,7 +119,7 @@ export class Editor {
       session,
       view: this.view,
       execute: (command, label, restore) => this.#execute(command, label, restore),
-      editTitle: (edit) => this.#editTitle(edit),
+      editText: (edit) => this.#editText(edit),
       zoomBy: (factor) => this.zoomBy(factor),
       fitToView: () => this.fitToView(),
       newReference: this.#newReference,
@@ -136,7 +136,7 @@ export class Editor {
   /** Runs an action and returns true, or returns false when it is not available. */
   run(name: ActionName): boolean {
     // A title that is refused stays open, and the action must not take its place.
-    if (!this.#titleEditor.commit()) return false;
+    if (!this.#textEditor.commit()) return false;
     const action = this.#actions[name];
     if (!action.isAvailable()) return false;
     action.run();
@@ -188,12 +188,12 @@ export class Editor {
   }
 
   /**
-   * Finishes a title that is being edited, for example before saving. Returns false when the title
-   * was refused; it then stays open.
+   * Finishes a title or label that is being edited, for example before saving. Returns false when
+   * the text was refused; it then stays open.
    */
-  commitTitle(): boolean {
-    if (this.#titleEditor.nodeId === undefined) return true;
-    if (!this.#titleEditor.commit()) return false;
+  commitText(): boolean {
+    if (!this.#textEditor.owner) return true;
+    if (!this.#textEditor.commit()) return false;
     this.focus();
     return true;
   }
@@ -204,7 +204,7 @@ export class Editor {
 
   /** Selects an idea and brings it into view. Expands the branches around it if necessary. */
   show(id: NodeId): void {
-    if (!this.#titleEditor.commit()) return;
+    if (!this.#textEditor.commit()) return;
     this.view.select(id);
     this.#requestReveal();
   }
@@ -236,10 +236,10 @@ export class Editor {
 
   /**
    * Keeps a title that is being edited, then removes the diagram and all listeners. A title that is
-   * refused is lost; call `commitTitle` first to find out.
+   * refused is lost; call `commitText` first to find out.
    */
   dispose(): void {
-    if (!this.#titleEditor.commit()) this.#titleEditor.cancel();
+    if (!this.#textEditor.commit()) this.#textEditor.cancel();
     this.#disposal.abort();
     this.#frame.cancel();
     this.view.dispose();
@@ -264,6 +264,10 @@ export class Editor {
         selectReference: ({ fromId, toId }) => {
           this.#newReference.cancel();
           this.view.selectReference(fromId, toId);
+        },
+        editLabel: ({ fromId, toId }) => {
+          this.view.selectReference(fromId, toId);
+          this.run('rename');
         },
         rename: (id) => {
           this.view.select(id);
@@ -312,7 +316,7 @@ export class Editor {
         cancelDrag();
         this.#notesPreview.close();
         if (event.type === 'load') {
-          this.#titleEditor.close();
+          this.#textEditor.close();
           this.#fitIsPending = true;
         }
         this.#requestLayout();
@@ -361,8 +365,8 @@ export class Editor {
     this.view.selectReference(fromId, toId);
   }
 
-  #editTitle(edit: TitleEdit): void {
-    this.#titleEditor.open(edit);
+  #editText(edit: TextEdit): void {
+    this.#textEditor.open(edit);
     // The next frame puts the field in its place, before the browser shows it.
     this.#requestReveal();
   }
@@ -413,7 +417,7 @@ export class Editor {
     this.#newReference.draw();
     this.#diagram.setCamera(this.view.camera);
     this.#map?.update(this.view.camera, this.#size);
-    this.#placeTitleEditor();
+    this.#placeTextEditor();
   }
 
   #adjustCamera(): void {
@@ -431,17 +435,23 @@ export class Editor {
     this.#revealIsPending = false;
   }
 
-  #placeTitleEditor(): void {
-    const { nodeId } = this.#titleEditor;
-    if (nodeId === undefined) return;
-    const box = this.#boxOf(nodeId);
-    // Another view may have deleted the node in the meantime.
-    if (!box) return this.#titleEditor.close();
+  #placeTextEditor(): void {
+    const { owner } = this.#textEditor;
+    if (!owner) return;
+    const box = this.#textBoxOf(owner);
+    // Another view may have deleted the owner in the meantime.
+    if (!box) return this.#textEditor.close();
     const { camera } = this.view;
     const { x, y } = toScreen(camera, box);
     const { scale } = camera;
     const size = { width: box.width * scale, height: box.height * scale };
-    this.#titleEditor.place({ x, y, ...size }, scale);
+    this.#textEditor.place({ x, y, ...size }, scale);
+  }
+
+  #textBoxOf(owner: TextOwner): Rect | undefined {
+    if ('nodeId' in owner) return this.#boxOf(owner.nodeId);
+    const reference = this.session.document.referenceBetween(owner.fromId, owner.toId);
+    return reference && this.#diagram.labelBoxOf(reference);
   }
 
   /** What to bring into view: the active node, or both ends of a reference if there is room. */

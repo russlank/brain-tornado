@@ -57,13 +57,15 @@ export type SingleCommand =
   | { readonly type: 'reorder'; readonly nodeId: NodeId; readonly index: number }
   /**
    * Connects two ideas beside the hierarchy, or changes the reference that connects them already,
-   * whichever way it leads.
+   * whichever way it leads. Without a label, a known reference keeps the one it has; an empty label
+   * removes it.
    */
   | {
       readonly type: 'set-reference';
       readonly fromId: NodeId;
       readonly toId: NodeId;
       readonly arrows: Arrows;
+      readonly label?: string;
     }
   /** Removes the reference between two ideas, whichever way it leads. */
   | { readonly type: 'remove-reference'; readonly fromId: NodeId; readonly toId: NodeId }

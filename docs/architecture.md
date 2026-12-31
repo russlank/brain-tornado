@@ -178,15 +178,15 @@ Line breaking gets a function that measures
 text: a canvas in the browser, and in a test a function that counts letters. A session can be given an
 ID generator in the same way, so tests have predictable IDs.
 
-<!-- source: src/renderer-svg/title-sizer.ts -->
+<!-- source: src/renderer-svg/text-sizer.ts -->
 
 ```ts
-export function createCanvasMeasure(fontFamily: string): MeasureWidth {
+function createCanvasMeasure(fontFamily: string, fontSize: number): MeasureWidth {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) throw new Error('This browser cannot measure text.');
   // The same setting as in the style of the diagram.
   context.textRendering = 'geometricPrecision';
-  context.font = `${TEXT_STYLE.fontSize}px ${fontFamily}`;
+  context.font = `${fontSize}px ${fontFamily}`;
   return (text) => context.measureText(text).width;
 }
 ```
@@ -252,7 +252,7 @@ flowchart TD
     subgraph E1["Editor 1"]
         V1[ViewState]
         D1[SvgDiagram]
-        T1[TitleEditor]
+        T1[TextEditor]
         A1[Actions and keys]
         F1[FrameScheduler]
     end
@@ -271,12 +271,12 @@ connected to one `AbortSignal`. One call removes them all, so none is forgotten.
 
 ## Who owns which state
 
-| State            | Examples                              | Owner                       | In files | Undo                |
-| ---------------- | ------------------------------------- | --------------------------- | -------- | ------------------- |
-| Document         | Ideas, notes, hierarchy, order        | `DocumentSession`           | Yes      | Yes                 |
-| View             | Selection, collapsed branches, camera | `ViewState`                 | No       | No                  |
-| Unfinished input | A title being typed, a drag           | `TitleEditor`, `BranchMove` | No       | Becomes one command |
-| Derived          | Sizes, positions, SVG elements        | `SvgDiagram`                | No       | Calculated again    |
+| State            | Examples                              | Owner                      | In files | Undo                |
+| ---------------- | ------------------------------------- | -------------------------- | -------- | ------------------- |
+| Document         | Ideas, notes, hierarchy, order        | `DocumentSession`          | Yes      | Yes                 |
+| View             | Selection, collapsed branches, camera | `ViewState`                | No       | No                  |
+| Unfinished input | A title being typed, a drag           | `TextEditor`, `BranchMove` | No       | Becomes one command |
+| Derived          | Sizes, positions, SVG elements        | `SvgDiagram`               | No       | Calculated again    |
 
 The rule for new state: if two users who open the same file should both see it, it belongs in the
 document. Otherwise it belongs in the view.
@@ -343,7 +343,7 @@ everything that must look the same:
 flowchart LR
     Scene["scene.ts, visible-references.ts<br/>layout, lines, colors by branch"] --> Live["svg-diagram.ts<br/>node-element.ts<br/>reference-element.ts<br/>on the screen"]
     Scene --> Export["export-svg.ts<br/>as a file"]
-    Sizer["title-sizer.ts<br/>line breaks, box sizes"] --> Scene
+    Sizer["text-sizer.ts<br/>line breaks, box sizes"] --> Scene
     Style["style.ts<br/>colors, sizes"] --> Live
     Style --> Export
     Scene --> Map["overview-map.ts<br/>small map"]
@@ -367,17 +367,17 @@ svg.bt-diagram            role="tree", the only element that takes the focus
 
 `Editor` connects the parts and schedules drawing. What the user can do is spread over small files:
 
-| File                                | Job                                                        |
-| ----------------------------------- | ---------------------------------------------------------- |
-| `actions.ts`                        | A table of named actions: label, whether available, effect |
-| `reference-actions.ts`              | The part of this table for references                      |
-| `default-keys.ts`                   | Which key starts which action                              |
-| `title-editor.ts`, `title-edits.ts` | The text field, and what its text does to the document     |
-| `branch-move.ts`                    | Turns a drag into a preview and one command                |
-| `new-reference.ts`                  | Chooses the other idea of a new reference                  |
-| `clipboard.ts`                      | Copy, cut and paste                                        |
-| `notes-preview.ts`                  | Shows notes while the pointer rests on their mark          |
-| `frame-scheduler.ts`                | Combines all requests before the next frame into one       |
+| File                              | Job                                                        |
+| --------------------------------- | ---------------------------------------------------------- |
+| `actions.ts`                      | A table of named actions: label, whether available, effect |
+| `reference-actions.ts`            | The part of this table for references                      |
+| `default-keys.ts`                 | Which key starts which action                              |
+| `text-editor.ts`, `text-edits.ts` | The text field, and what its text does to the document     |
+| `branch-move.ts`                  | Turns a drag into a preview and one command                |
+| `new-reference.ts`                | Chooses the other idea of a new reference                  |
+| `clipboard.ts`                    | Copy, cut and paste                                        |
+| `notes-preview.ts`                | Shows notes while the pointer rests on their mark          |
+| `frame-scheduler.ts`              | Combines all requests before the next frame into one       |
 
 Keys, toolbar buttons and hosts all go through `editor.run(name)`, so they cannot behave differently:
 

@@ -1,4 +1,11 @@
-import { boundsOf, type Point, type Rect } from '../geometry/index.ts';
+import {
+  boundsOf,
+  centeredAt,
+  overlapOf,
+  type Point,
+  type Rect,
+  type Size,
+} from '../geometry/index.ts';
 
 /** A cubic Bézier curve. At both ends it runs horizontally. */
 export interface Curve {
@@ -38,6 +45,24 @@ export function referenceCurve(from: Rect, to: Rect): Curve {
   const bulge = Math.min(BULGE.max, BULGE.min + Math.abs(endY - startY) * BULGE.share);
   const outside = Math.max(fromRight, toRight) + bulge;
   return curve(fromRight, outside, outside, toRight);
+}
+
+/** Places for a label along the curve, best first. */
+const LABEL_PLACES = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82];
+
+/** Finds the place on the curve where a label covers the least of the obstacles. */
+export function labelBox(curve: Curve, size: Size, obstacles: readonly Rect[]): Rect {
+  let best: Rect | undefined;
+  let leastCovered = Infinity;
+  for (const place of LABEL_PLACES) {
+    const box = centeredAt(pointAt(curve, place), size);
+    const covered = obstacles.reduce((sum, obstacle) => sum + overlapOf(box, obstacle), 0);
+    if (covered >= leastCovered) continue;
+    best = box;
+    leastCovered = covered;
+    if (covered === 0) break;
+  }
+  return best as Rect;
 }
 
 /** The bounds of the line itself, which are smaller than those of its control points. */

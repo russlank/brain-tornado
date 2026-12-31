@@ -182,3 +182,87 @@ test('dragging an idea ends the choice', async ({ page }) => {
   await page.mouse.up();
   expect(await references(page)).toEqual([]);
 });
+
+test.describe('label', () => {
+  const field = (page: Page) => page.getByRole('textbox', { name: 'Label' });
+  const label = (page: Page) => lines(page).first().locator('text');
+
+  test('is written with F2, changed, and removed when empty', async ({ page }) => {
+    await openAt(page, 'a1');
+    await connect(page, ['a1', 'c']);
+    await page.keyboard.press('Shift+R');
+    await expect(label(page)).toHaveCount(0);
+    await page.keyboard.press('F2');
+    await page.keyboard.type('needs');
+    const fieldBox = await field(page).boundingBox();
+    await page.keyboard.press('Enter');
+    await expect(label(page)).toHaveText('needs');
+    await expect(svg(page)).toBeFocused();
+    await expect(node(page, 'a1')).toHaveAttribute('aria-description', 'Refers to c (needs)');
+    // The field was where the label is now.
+    const box = await label(page).boundingBox();
+    if (!box || !fieldBox) throw new Error();
+    expect(Math.abs(box.x + box.width / 2 - fieldBox.x - fieldBox.width / 2)).toBeLessThan(3);
+    expect(box.y).toBeGreaterThan(fieldBox.y - 3);
+    expect(box.y + box.height).toBeLessThan(fieldBox.y + fieldBox.height + 3);
+
+    await page.keyboard.press('a');
+    await drawn(page);
+    await expect(label(page)).toHaveText('needs');
+    await page.keyboard.press('F2');
+    await page.keyboard.type('x');
+    await page.keyboard.press('Escape');
+    await expect(label(page)).toHaveText('needs');
+    await page.keyboard.press('F2');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Enter');
+    await expect(label(page)).toHaveCount(0);
+    await page.keyboard.press('Control+z');
+    await expect(label(page)).toHaveText('needs');
+    expect(await references(page)).toHaveLength(1);
+  });
+
+  test('is edited with a double-click on the line or the label', async ({ page }) => {
+    await openAt(page, 'root');
+    await connect(page, ['a1', 'c']);
+    const { x, y } = await middleOfLine(page);
+    await page.mouse.dblclick(x, y);
+    await page.keyboard.type('<b>near</b>');
+    await page.keyboard.press('Enter');
+    await expect(label(page)).toHaveText('<b>near</b>');
+    await label(page).dblclick();
+    await expect(field(page)).toHaveValue('<b>near</b>');
+    await page.evaluate(() =>
+      window.session.execute({ type: 'remove-reference', fromId: 'a1', toId: 'c' }),
+    );
+    await expect(field(page)).toHaveCount(0);
+  });
+
+  test('is not shown on a line that stands for several references', async ({ page }) => {
+    await openAt(page, 'root');
+    await connect(page, ['a1', 'c'], ['a2', 'c']);
+    await page.evaluate(() => {
+      const [first] = window.session.document.references();
+      if (first) window.session.execute({ type: 'set-reference', ...first, label: 'one' });
+    });
+    await expect(page.locator('#one .bt-reference text')).toHaveCount(1);
+    await page.evaluate(() => window.editor.view.setCollapsed('a', true));
+    await expect(page.locator('#one .bt-reference text')).toHaveCount(0);
+  });
+
+  test('is in the exported picture', async ({ page }) => {
+    await openAt(page, 'root');
+    const text = await page.evaluate(() => {
+      window.session.execute({
+        type: 'set-reference',
+        fromId: 'a1',
+        toId: 'c',
+        arrows: 'end',
+        label: 'a < b',
+      });
+      return window.editor.exportSvg().text;
+    });
+    expect(text).toContain('<title>a &lt; b</title>');
+    expect(text).toMatch(/<text [^>]*>a &lt; b<\/text>/);
+  });
+});

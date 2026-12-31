@@ -1,20 +1,23 @@
 import { FORBIDDEN_KEY, isRecord, type JsonObject, type JsonValue } from './json.ts';
 import type { Limits } from '../limits.ts';
 
+/** Texts that the user writes. */
+export type TextName = 'title' | 'notes' | 'label';
+
 export interface ContentProblem {
   readonly code: 'invalid-content' | 'limit-exceeded';
   readonly message: string;
 }
 
 export function textProblem(
-  name: 'title' | 'notes',
+  name: TextName,
   value: unknown,
   limits: Limits,
 ): ContentProblem | undefined {
   if (typeof value !== 'string') {
     return { code: 'invalid-content', message: `The ${name} must be text.` };
   }
-  const maximum = name === 'title' ? limits.titleLength : limits.notesLength;
+  const maximum = limits[`${name}Length`];
   if (value.length > maximum) {
     return { code: 'limit-exceeded', message: `The ${name} is longer than ${maximum} characters.` };
   }

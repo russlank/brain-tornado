@@ -241,7 +241,9 @@ describe('writing', () => {
 function referencesIn(document: DocumentSnapshot): string[] {
   const title = (id: string) => document.get(id)?.title;
   return [...document.references()]
-    .map(({ fromId, toId, arrows }) => `${title(fromId)} ${arrows} ${title(toId)}`)
+    .map(({ fromId, toId, arrows, label }) =>
+      [title(fromId), arrows, title(toId), label].join(' ').trimEnd(),
+    )
     .sort();
 }
 
@@ -257,7 +259,11 @@ describe('references', () => {
   test('are links in a section at the end', () => {
     const document = connected({
       r: { title: 'Plan', children: ['a', 'b', 'c'] },
-      a: { title: '[x] Herbs', notes: 'n', references: [{ toId: 'c', arrows: 'both' }] },
+      a: {
+        title: '[x] Herbs',
+        notes: 'n',
+        references: [{ toId: 'c', arrows: 'both', label: 'near' }],
+      },
       b: { title: 'Other', references: [{ toId: 'r', arrows: 'none' }] },
       c: { title: 'a]b #', references: [{ toId: 'b', arrows: 'end' }] },
     });
@@ -271,7 +277,7 @@ describe('references', () => {
 
 ## References
 
-- [\\[x\\] Herbs](#idea-2) ↔ [a\\]b \\#](#idea-4)
+- [\\[x\\] Herbs](#idea-2) ↔ [a\\]b \\#](#idea-4): near
 - [Other](#idea-3) – [Plan](#idea-1)
 - [a\\]b \\#](#idea-4) → [Other](#idea-3)
 `);
@@ -283,20 +289,30 @@ describe('references', () => {
     expect(referencesIn(again.document)).toEqual(referencesIn(document));
   });
 
-  test.each(['', ' a ', 'a\nb', '\\', ']', '[a](b)', '<a id="idea-1"></a>', '# a', '[ ] x', '`]`'])(
-    'survive the title %j',
-    (title) => {
-      const document = connected({
-        r: { title, children: ['a'], references: [{ toId: 'a', arrows: 'end' }] },
-        a: { title },
-      });
-      const result = markdownCodec.decode(encode(document).text);
-      if (!result.ok) throw new Error();
-      expect(result.diagnostics).toEqual([]);
-      expect(shapeOf(result.document)).toEqual(shapeOf(document));
-      expect(referencesIn(result.document)).toEqual(referencesIn(document));
-    },
-  );
+  test.each([
+    '',
+    ' a ',
+    'a\nb',
+    '\\',
+    ']',
+    ': a',
+    '*a*',
+    '[a](b)',
+    '<a id="idea-1"></a>',
+    '# a',
+    '[ ] x',
+    '`]`',
+  ])('survive the title and label %j', (title) => {
+    const document = connected({
+      r: { title, children: ['a'], references: [{ toId: 'a', arrows: 'end', label: title }] },
+      a: { title },
+    });
+    const result = markdownCodec.decode(encode(document).text);
+    if (!result.ok) throw new Error();
+    expect(result.diagnostics).toEqual([]);
+    expect(shapeOf(result.document)).toEqual(shapeOf(document));
+    expect(referencesIn(result.document)).toEqual(referencesIn(document));
+  });
 
   test.each<[string, string, Shape]>([
     ['nothing', '', ['T', undefined, 'References']],
@@ -312,6 +328,24 @@ describe('references', () => {
     ],
   ])('leaves a section with %s alone', (_name, content, shape) => {
     expect(decode(`# T\n\n## References\n\n${content}\n`).shape).toEqual(shape);
+  });
+
+  test('labels lose formatting, with a warning', () => {
+    const source = `# T
+- <a id="idea-1"></a>a
+- <a id="idea-2"></a>b
+
+## References
+
+- [a](#idea-1) → [b](#idea-2): *very* [near](http://n)
+`;
+    const result = markdownCodec.decode(source);
+    if (!result.ok) throw new Error();
+    expect(referencesIn(result.document)).toEqual(['a end b very near (http://n)']);
+    expect(result.diagnostics.map(({ code, line }) => [code, line])).toEqual([
+      ['formatting-removed', 7],
+      ['links-as-text', 7],
+    ]);
   });
 
   test('says which ones cannot be added', () => {

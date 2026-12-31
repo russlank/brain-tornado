@@ -52,6 +52,7 @@ function randomCommand(random: (below: number) => number, ids: NodeId[]): Single
         fromId: id(),
         toId: id(),
         arrows: (['none', 'end', 'both'] as const)[random(3)] as Arrows,
+        ...(random(2) === 0 && { label: ['', 'x', 'y'][random(3)] as string }),
       };
     case 10:
       return { type: 'remove-reference', fromId: id(), toId: id() };

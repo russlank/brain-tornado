@@ -186,3 +186,59 @@ describe('documents', () => {
     expect(Object.isFrozen(reference)).toBe(true);
   });
 });
+
+describe('labels', () => {
+  const label = (session: DocumentSession, fromId: NodeId, toId: NodeId, text?: string) =>
+    session.execute({
+      type: 'set-reference',
+      fromId,
+      toId,
+      arrows: 'end',
+      ...(text !== undefined && { label: text }),
+    });
+  const between = ({ document }: DocumentSession, a: NodeId, b: NodeId) =>
+    document.referenceBetween(a, b)?.label;
+
+  test('are set, kept while the arrows change or turn round, and removed when empty', () => {
+    const session = open('a1>b1', 'a1>c');
+    label(session, 'a1', 'b1', 'needs');
+    expect(between(session, 'b1', 'a1')).toBe('needs');
+    session.execute(set('a1', 'b1', 'both'));
+    session.execute(set('b1', 'a1', 'end'));
+    expect(shown(session)).toContain('b1>a1');
+    expect(between(session, 'a1', 'b1')).toBe('needs');
+    expect(label(session, 'b1', 'a1', 'needs')).toMatchObject({ changed: false });
+    label(session, 'b1', 'a1', ' ');
+    expect(session.document.get('b1')?.references).toStrictEqual([{ toId: 'a1', arrows: 'end' }]);
+    session.undo();
+    expect(between(session, 'a1', 'b1')).toBe('needs');
+  });
+
+  test('are copied with their branch', () => {
+    const session = open('a1>a2');
+    label(session, 'a1', 'a2', 'x');
+    session.execute({ type: 'duplicate-branch', nodeId: 'a' });
+    expect([...session.document.references()].map((reference) => reference.label)).toEqual([
+      'x',
+      'x',
+    ]);
+  });
+
+  test('are checked', () => {
+    const session = open('a1>b1');
+    expect(label(session, 'a1', 'b1', 'x'.repeat(1_001))).toMatchObject({
+      ok: false,
+      error: { code: 'limit-exceeded' },
+    });
+    expect(label(session, 'a1', 'b1', 1 as never)).toMatchObject({ ok: false });
+    const data = withReferences('a1>b1');
+    for (const [value, code] of [
+      [1, 'invalid-content'],
+      ['x'.repeat(1_001), 'limit-exceeded'],
+    ]) {
+      const a1 = { ...data.nodes.a1, references: [{ toId: 'b1', arrows: 'end', label: value }] };
+      const { issues } = readDocument({ ...data, nodes: { ...data.nodes, a1 } });
+      expect(issues?.map((issue) => issue.code)).toEqual([code]);
+    }
+  });
+});

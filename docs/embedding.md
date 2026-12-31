@@ -87,7 +87,7 @@ A host that keeps the document on a server could do it like this. `upload` stand
 
 ```ts
 async function save() {
-  if (!editor.commitTitle()) return; // the title being typed was refused
+  if (!editor.commitText()) return; // the title being typed was refused
   const save = session.prepareSave();
   const encoded = jsonCodec.encode(save.document);
   if (!encoded.ok) return;
@@ -100,7 +100,7 @@ async function save() {
   and the user can undo the change.
 - **Following changes.** `session.subscribe` reports changes of the document and `editor.view.subscribe`
   those of selection, camera and collapsed branches. Both return a function that ends the subscription.
-- **Saving.** Call `editor.commitTitle()` first, so that a title being typed is included. Then write
+- **Saving.** Call `editor.commitText()` first, so that a title being typed is included. Then write
   `session.prepareSave().document` and confirm, as described under
   [unsaved changes](core.md#unsaved-changes).
 - **Another document.** `session.load(data)` replaces the document in the same editor.
@@ -108,7 +108,7 @@ async function save() {
   the same document, each with its own selection and zoom.
 - **Removing.** `editor.dispose()` keeps a title being typed, then removes the diagram, all listeners
   and its subscriptions. A title that is refused, for example because it is too long, is lost. Call
-  `editor.commitTitle()` first if you want to prevent that. The session stays usable, for example for a
+  `editor.commitText()` first if you want to prevent that. The session stays usable, for example for a
   new editor. End your own subscriptions yourself.
 
 ## Without a browser

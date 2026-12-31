@@ -1,4 +1,16 @@
-/** Values that measuring and drawing must agree on. */
+/** Values of a text in its box that measuring and drawing must agree on. */
+export interface TextBoxStyle {
+  readonly fontSize: number;
+  readonly lineHeight: number;
+  /** Of the text, without the space around it. */
+  readonly maxWidth: number;
+  readonly maxLines: number;
+  readonly paddingX: number;
+  readonly paddingY: number;
+  /** Of the whole box. */
+  readonly minWidth: number;
+}
+
 export const TEXT_STYLE = {
   fontSize: 14,
   lineHeight: 20,
@@ -16,6 +28,20 @@ export const NODE_STYLE = {
   /** Distance of the toggle's center from the right edge of the node. */
   toggleOffset: 13,
 } as const;
+
+export const TITLE_BOX: TextBoxStyle = { ...TEXT_STYLE, ...NODE_STYLE };
+
+/** The label of a reference. */
+export const LABEL_BOX: TextBoxStyle = {
+  fontSize: 12,
+  lineHeight: 16,
+  maxWidth: 150,
+  maxLines: 3,
+  paddingX: 5,
+  paddingY: 1,
+  minWidth: 0,
+};
+export const LABEL_CORNER_RADIUS = 5;
 
 /** Dashes without length, whose round ends are dots. */
 export const REFERENCE_STROKE = {
@@ -111,6 +137,9 @@ ${Array.from(
 .bt-reference.bt-selected .bt-reference-line { stroke-width: 4; }
 .bt-reference .bt-reference-heads { fill: var(--bt-color); stroke-linejoin: round; }
 .bt-reference .bt-reference-target { stroke: transparent; stroke-width: 14; }
+.bt-reference rect { fill: var(--bt-surface); }
+.bt-reference.bt-selected rect { stroke: var(--bt-color); stroke-width: 1.5; }
+.bt-reference text { fill: var(--bt-text); font-size: ${LABEL_BOX.fontSize}px; text-anchor: middle; }
 .bt-diagram.bt-referring, .bt-diagram.bt-referring .bt-node { cursor: crosshair; }
 .bt-hint {
   position: absolute;

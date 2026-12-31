@@ -2,7 +2,13 @@ import { DEFAULT_LIMITS, type Limits } from '../limits.ts';
 import type { Issue } from '../result.ts';
 import { copyJsonObject, idProblem, textProblem } from './content.ts';
 import { isRecord } from './json.ts';
-import { createNode, type IdeaNode, type NodeId, type NodeReference } from './node.ts';
+import {
+  createNode,
+  createReference,
+  type IdeaNode,
+  type NodeId,
+  type NodeReference,
+} from './node.ts';
 import { ARROWS, isArrows } from './references.ts';
 import { DocumentSnapshot } from './snapshot.ts';
 import { checkTree, type Checked, type Tree } from './tree.ts';
@@ -10,7 +16,7 @@ import { checkTree, type Checked, type Tree } from './tree.ts';
 const TREE_FIELDS = ['rootId', 'nodes'];
 const DOCUMENT_FIELDS = [...TREE_FIELDS, 'documentId', 'presentation'];
 const NODE_FIELDS = ['id', 'title', 'notes', 'metadata', 'references', 'children'];
-const REFERENCE_FIELDS = ['toId', 'arrows'];
+const REFERENCE_FIELDS = ['toId', 'arrows', 'label'];
 
 /** Enough to understand what is wrong without flooding the caller. */
 const MAX_ISSUES = 100;
@@ -148,7 +154,13 @@ function readReferences(
       return [];
     }
     unknownFields(item, REFERENCE_FIELDS).forEach(report);
-    return [{ toId: item.toId, arrows: item.arrows }];
+    const { toId, arrows, label } = item;
+    const problem = label === undefined ? undefined : textProblem('label', label, limits);
+    if (problem) {
+      report(problem);
+      return [];
+    }
+    return [createReference(toId, arrows, label as string | undefined)];
   });
 }
 

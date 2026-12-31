@@ -143,17 +143,25 @@ the arrows are right. They go around in this order: one way, the other way, both
 
 ![A thick blue dotted line leads from Herbs to Small yearly fee, with an arrow at its end.](images/reference.png)
 
+**A label** can tell what the line means, for example "needs" or "contradicts". You do not have to give one. With the
+line selected, press F2, or double-click the line. Type the text and press Enter. To remove the label, delete the
+text.
+
+![The dotted line from Herbs to Small yearly fee has the label "paid from".](images/reference-label.png)
+
 | To                         | Do this                                                                    |
 | -------------------------- | -------------------------------------------------------------------------- |
 | Select a reference         | Click its line, or press Shift+R until it is selected                      |
 | Go to one of its two ideas | Arrow keys: Left or Up to where it starts, Right or Down to where it leads |
 | Change its arrows          | A                                                                          |
+| Add or change its label    | F2, or double-click the line                                               |
 | Remove it                  | Delete                                                                     |
 | Connect two ideas at once  | Select both, then press R. The line starts at the one you selected first   |
 
-- The bar at the bottom names both ideas of the selected reference.
+- The bar at the bottom names both ideas of the selected reference, and its label.
 - There can be one reference between two ideas. For both directions, use the line with two arrows.
-- When an end is hidden in a collapsed branch, the line leads to that branch. A click on it shows the hidden idea.
+- When an end is hidden in a collapsed branch, the line leads to that branch. If several references lead there, they
+  share one line without a label. A click on it shows the hidden idea.
 - When an idea is deleted, its references go too. Undo brings them back.
 - A copied branch keeps the references inside it, but not those that lead out of it.
 

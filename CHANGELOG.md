@@ -6,9 +6,13 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 ## Unreleased
 
 - An idea can refer to any other idea, whatever branch it is in. A dotted line shows it, with an arrow at one end, at
-  both or at none. Press R, or use the new buttons. See [Refer to another idea](docs/user-guide.md#refer-to-another-idea).
+  both or at none, and with a label if you like. Press R, or use the new buttons. See [Refer to another idea](docs/user-guide.md#refer-to-another-idea).
 - References are saved in the document, are in the exported picture, and become links in Markdown, from where they can
   be opened again.
+
+### For developers
+
+- `editor.commitTitle()` is now `editor.commitText()`, because it also finishes a label.
 
 ### For installations
 

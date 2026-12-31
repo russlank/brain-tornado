@@ -18,6 +18,7 @@ export interface ViewActions {
   /** Adds a node to the selection or removes it. */
   toggleSelected(id: NodeId): void;
   selectReference(reference: Reference): void;
+  editLabel(reference: Reference): void;
   rename(id: NodeId): void;
   toggle(id: NodeId): void;
   openNotes(id: NodeId): void;
@@ -35,7 +36,7 @@ const MAX_WHEEL_ZOOM = 50;
  * - wheel: pan; with Ctrl or Cmd, and with a pinch on a trackpad: zoom at the pointer
  * - click a node: select it; with Ctrl, Cmd or Shift: add it to the selection or remove it
  * - click a reference: select it
- * - double-click a node: rename it
+ * - double-click a node: rename it; a reference: edit its label
  * - click the toggle of a node: collapse or expand it
  * - click the notes mark of a node: open its notes
  */
@@ -66,6 +67,7 @@ export function attachViewInput(
     (event) => {
       const hit = target.hitTest(event.target);
       if (hit?.part === 'node') actions.rename(hit.nodeId);
+      else if (hit?.part === 'reference') actions.editLabel(hit.reference);
     },
     { signal },
   );

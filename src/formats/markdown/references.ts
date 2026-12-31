@@ -1,5 +1,5 @@
 import { ARROWS, type Arrows, type DocumentSnapshot, type NodeId } from '../../core/index.ts';
-import { writeHeadingTitle } from './title-text.ts';
+import { readTitle, writeHeadingTitle, type TitleLosses } from './title-text.ts';
 
 // References are links in a section of their own at the end, and their ideas have anchors for them:
 //
@@ -7,7 +7,7 @@ import { writeHeadingTitle } from './title-text.ts';
 //
 //   ## References
 //
-//   - [Herbs](#idea-1) → [Balcony](#idea-2)
+//   - [Herbs](#idea-1) → [Balcony](#idea-2): grow well there
 //
 // A viewer shows them as links that can be clicked, and import recognizes them again.
 
@@ -17,7 +17,9 @@ const SIGNS: Readonly<Record<Arrows, string>> = { none: '–', end: '→', both:
 /** The box of a task list item comes first, as Markdown wants it. */
 const ANCHOR = /^(\[[ xX]\] )?<a id="(idea-\d+)"><\/a>/;
 const LINK = String.raw`\[(?:[^\\\]]|\\.)*\]\(#(idea-\d+)\)`;
-const ITEM = new RegExp(`^[-*+] ${LINK} ([${Object.values(SIGNS).join('')}]) ${LINK}\\s*$`);
+const ITEM = new RegExp(
+  `^[-*+] ${LINK} ([${Object.values(SIGNS).join('')}]) ${LINK}(?:: (.*?))?\\s*$`,
+);
 
 /** Names of the ideas that have references, in reading order. */
 export function anchorNamesOf(document: DocumentSnapshot): ReadonlyMap<NodeId, string> {
@@ -45,9 +47,10 @@ export function writeReferences(
     return `[${writeHeadingTitle(title).replaceAll(']', '\\]')}](#${names.get(id)})`;
   };
   const items = [...names.keys()].flatMap((fromId) =>
-    (document.get(fromId)?.references ?? []).map(
-      ({ toId, arrows }) => `- ${link(fromId)} ${SIGNS[arrows]} ${link(toId)}`,
-    ),
+    (document.get(fromId)?.references ?? []).map(({ toId, arrows, label }) => {
+      const end = label === undefined ? '' : `: ${writeHeadingTitle(label)}`;
+      return `- ${link(fromId)} ${SIGNS[arrows]} ${link(toId)}${end}`;
+    }),
   );
   return items.length === 0 ? [] : ['', `## ${HEADING}`, '', ...items];
 }
@@ -63,6 +66,9 @@ export interface NamedReference {
   readonly from: string;
   readonly to: string;
   readonly arrows: Arrows;
+  readonly label?: string;
+  /** What the label loses, because it is plain text like a title. */
+  readonly lost?: TitleLosses;
   /** Counted from 1. */
   readonly line: number;
 }
@@ -89,7 +95,10 @@ export function splitReferences(text: string): {
 }
 
 function readItem(source: string, line: number): NamedReference | undefined {
-  const [, from, sign, to] = ITEM.exec(source) ?? [];
+  const [, from, sign, to, label] = ITEM.exec(source) ?? [];
   const arrows = ARROWS.find((name) => SIGNS[name] === sign);
-  return from && to && arrows ? { from, to, arrows, line } : undefined;
+  if (!from || !to || !arrows) return undefined;
+  if (!label) return { from, to, arrows, line };
+  const { text, lost } = readTitle(label);
+  return { from, to, arrows, label: text, lost, line };
 }

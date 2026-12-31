@@ -67,7 +67,7 @@ The native format, version 1, is UTF-8 text with this structure:
       "id": "a",
       "title": "Architecture",
       "notes": "Keep it independent of the UI.",
-      "references": [{ "toId": "root", "arrows": "end" }],
+      "references": [{ "toId": "root", "arrows": "end", "label": "part of" }],
       "metadata": { "color": "red" },
       "children": []
     }
@@ -75,19 +75,19 @@ The native format, version 1, is UTF-8 text with this structure:
 }
 ```
 
-| Field                | Required | Meaning                                                                                   |
-| -------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| `schemaVersion`      | Yes      | Always 1. A file with another version is refused, never guessed at                        |
-| `documentId`         | Yes      | Identifies the document, for host applications                                            |
-| `rootId`             | Yes      | ID of the root idea                                                                       |
-| `presentation`       | No       | JSON object for appearance settings. Kept, but not used yet                               |
-| `nodes`              | Yes      | All ideas by ID                                                                           |
-| `nodes.*.id`         | Yes      | The same as the key                                                                       |
-| `nodes.*.title`      | Yes      | Plain text, may be empty and have several lines                                           |
-| `nodes.*.notes`      | No       | Plain text                                                                                |
-| `nodes.*.metadata`   | No       | JSON object for additional data of other programs. Kept, but not used                     |
-| `nodes.*.references` | No       | References that start here: `toId` is the other idea, `arrows` is `none`, `end` or `both` |
-| `nodes.*.children`   | Yes      | IDs of the children in order. This alone defines the hierarchy                            |
+| Field                | Required | Meaning                                                                                                                 |
+| -------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`      | Yes      | Always 1. A file with another version is refused, never guessed at                                                      |
+| `documentId`         | Yes      | Identifies the document, for host applications                                                                          |
+| `rootId`             | Yes      | ID of the root idea                                                                                                     |
+| `presentation`       | No       | JSON object for appearance settings. Kept, but not used yet                                                             |
+| `nodes`              | Yes      | All ideas by ID                                                                                                         |
+| `nodes.*.id`         | Yes      | The same as the key                                                                                                     |
+| `nodes.*.title`      | Yes      | Plain text, may be empty and have several lines                                                                         |
+| `nodes.*.notes`      | No       | Plain text                                                                                                              |
+| `nodes.*.metadata`   | No       | JSON object for additional data of other programs. Kept, but not used                                                   |
+| `nodes.*.references` | No       | References that start here: `toId` is the other idea, `arrows` is `none`, `end` or `both`, and `label` is optional text |
+| `nodes.*.children`   | Yes      | IDs of the children in order. This alone defines the hierarchy                                                          |
 
 - **Unknown fields are refused**, so that nothing is lost without notice when the file is saved again.
   Additional data belongs in `metadata`.
@@ -142,10 +142,10 @@ they can be clicked in programs that show Markdown:
 
 ## References
 
-- [Herbs](#idea-1) → [Small yearly fee](#idea-2)
+- [Herbs](#idea-1) → [Small yearly fee](#idea-2): paid from
 ```
 
-The sign tells the arrows: `→` for one, `↔` for both ends, and `–` for none. Only ideas with references get a mark, so
+The sign tells the arrows: `→` for one, `↔` for both ends, and `–` for none. A label follows after a colon. Only ideas with references get a mark, so
 other documents look as before. Some web pages, for example those that remove HTML, show the links but do not jump.
 
 An exported file gives the same titles, notes, hierarchy, order and references when it is imported again, with

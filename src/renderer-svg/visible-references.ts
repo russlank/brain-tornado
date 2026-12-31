@@ -1,6 +1,13 @@
 import type { DocumentSnapshot, NodeId, Reference } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
-import { curveBounds, referenceCurve, type Curve, type TreeLayout } from '../layout/index.ts';
+import {
+  curveBounds,
+  labelBox,
+  referenceCurve,
+  type Curve,
+  type TreeLayout,
+} from '../layout/index.ts';
+import type { SizedText, TextSizer } from './text-sizer.ts';
 
 /** A line for one reference, or for several that look the same because of collapsed branches. */
 export interface VisibleReference {
@@ -12,16 +19,21 @@ export interface VisibleReference {
   readonly arrowAtStart: boolean;
   readonly arrowAtEnd: boolean;
   readonly curve: Curve;
+  /** Missing when the reference has none, and for a line that stands for several references. */
+  readonly label?: { readonly text: string; readonly sized: SizedText; readonly box: Rect };
 }
 
 /** Finds the lines to draw, by a key that identifies each. */
 export function visibleReferencesOf(
   document: DocumentSnapshot,
   { boxes }: TreeLayout,
+  sizer: TextSizer,
 ): Map<string, VisibleReference> {
   const visible = (id: NodeId) =>
     boxes.has(id) ? id : (document.ancestorsOf(id).find((above) => boxes.has(above)) as NodeId);
   const lines = new Map<string, VisibleReference>();
+  /** Lines with exactly one reference, whose label can be shown. */
+  const single = new Set<string>();
   for (const reference of document.references()) {
     const { arrows } = reference;
     const [fromId, toId] = [visible(reference.fromId), visible(reference.toId)];
@@ -34,6 +46,8 @@ export function visibleReferencesOf(
     const known = reverse ?? lines.get(key);
     const atFrom = arrows === 'both';
     const atTo = arrows !== 'none';
+    if (known) single.delete(key);
+    else single.add(key);
     lines.set(key, {
       ...(known ?? {
         reference,
@@ -45,11 +59,26 @@ export function visibleReferencesOf(
       arrowAtEnd: known?.arrowAtEnd || (reverse ? atFrom : atTo),
     });
   }
+
+  const obstacles = [...boxes.values()];
+  for (const key of single) {
+    const line = lines.get(key) as VisibleReference;
+    const text = line.reference.label;
+    if (text === undefined) continue;
+    const sized = sizer.measure(text);
+    const box = labelBox(line.curve, sized.size, obstacles);
+    lines.set(key, { ...line, label: { text, sized, box } });
+    // The next label does not cover this one.
+    obstacles.push(box);
+  }
   return lines;
 }
 
 export function boundsOfReferences(lines: Iterable<VisibleReference>): Rect[] {
-  return [...lines].map(({ curve }) => curveBounds(curve));
+  return [...lines].flatMap(({ curve, label }) => [
+    curveBounds(curve),
+    ...(label ? [label.box] : []),
+  ]);
 }
 
 const HEAD = { length: 9, halfWidth: 4.5 };
@@ -70,6 +99,7 @@ export function headsPath({ curve, arrowAtStart, arrowAtEnd }: VisibleReference)
   );
 }
 
-function keyOf(fromId: NodeId, toId: NodeId): string {
+/** Identifies the line of a reference whose ideas are both visible. */
+export function keyOf(fromId: NodeId, toId: NodeId): string {
   return JSON.stringify([fromId, toId]);
 }

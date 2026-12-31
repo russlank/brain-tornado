@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { curveBounds, referenceCurve } from '../../src/layout/index.ts';
+import { curveBounds, labelBox, referenceCurve } from '../../src/layout/index.ts';
 
 const box = (x: number, y: number) => ({ x, y, width: 100, height: 40 });
 type Box = ReturnType<typeof box>;
@@ -35,4 +35,16 @@ test('leaves from the sides that face each other', () => {
   expect(sides(box(0, 0), box(300, 10))).toEqual([100, 300]);
   expect(sides(box(300, 10), box(0, 0))).toEqual([300, 100]);
   expect(sides(box(0, 0), box(20, 200))).toEqual([100, 120]);
+});
+
+test('a label goes to the middle, or where it covers the least', () => {
+  const curve = referenceCurve(box(0, 0), box(500, 0));
+  const size = { width: 40, height: 20 };
+  const middle = labelBox(curve, size, []);
+  expect(middle.x + middle.width / 2).toBeCloseTo(300);
+  const obstacle = { x: 290, y: -50, width: 60, height: 200 };
+  const beside = labelBox(curve, size, [obstacle]);
+  expect(beside.x + beside.width <= 290 || beside.x >= 350).toBe(true);
+  const everything = { x: -1000, y: -1000, width: 3000, height: 3000 };
+  expect(labelBox(curve, size, [everything])).toEqual(middle);
 });

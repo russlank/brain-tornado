@@ -24,8 +24,8 @@ const SAMPLE: Outline = [
   ['Money', ['Tools: buy used or borrow'], ['Apply for a grant'], ['Small yearly fee']],
 ];
 
-const REFERENCES: readonly (readonly [from: string, to: string, Arrows])[] = [
-  ['Watering plan for the summer', 'Water connection nearby', 'end'],
+const REFERENCES: readonly (readonly [from: string, to: string, Arrows, label?: string])[] = [
+  ['Watering plan for the summer', 'Water connection nearby', 'end', 'needs'],
   ['Flowers for bees', 'Apply for a grant', 'none'],
 ];
 
@@ -40,10 +40,11 @@ export function createSampleDocument(): DocumentData {
   };
   const rootId = add(SAMPLE);
   const idOf = (title: string) => Object.values(nodes).find((node) => node.title === title)?.id;
-  for (const [from, to, arrows] of REFERENCES) {
+  for (const [from, to, arrows, label] of REFERENCES) {
     const [fromId, toId] = [idOf(from), idOf(to)];
     const node = nodes[fromId ?? ''];
-    if (node && toId) nodes[node.id] = { ...node, references: [{ toId, arrows }] };
+    if (node && toId)
+      nodes[node.id] = { ...node, references: [{ toId, arrows, ...(label && { label }) }] };
   }
   return { documentId: 'sample', rootId, nodes };
 }

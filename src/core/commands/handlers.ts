@@ -2,7 +2,7 @@ import type { Limits } from '../limits.ts';
 import { idProblem } from '../model/content.ts';
 import type { IdGenerator } from '../model/ids.ts';
 import { isRecord } from '../model/json.ts';
-import type { IdeaNode, NodeId } from '../model/node.ts';
+import { createReference, type IdeaNode, type NodeId } from '../model/node.ts';
 import { readBranch } from '../model/read.ts';
 import { isArrows, mapReferences, referenceTo } from '../model/references.ts';
 import { branchIds, isInBranch, type NodeLookup } from '../model/tree.ts';
@@ -92,26 +92,29 @@ const HANDLERS: Handlers = {
     return undefined;
   },
 
-  'set-reference': (draft, { fromId, toId, arrows }, { limits }) => {
+  'set-reference': (draft, { fromId, toId, arrows, label }, { limits }) => {
     if (!isArrows(arrows)) reject('invalid-command', 'The arrows must be none, end or both.');
+    if (label !== undefined) requireText('label', label, limits);
     requireNode(draft, fromId);
     requireNode(draft, toId);
     if (fromId === toId) reject('self-reference', 'An idea cannot refer to itself.', fromId);
+    const reverse = referenceTo(draft.get(toId), fromId);
+    const known = reverse ?? referenceTo(draft.get(fromId), toId);
     // Without a direction, it does not matter where a reference starts, so it stays there.
-    const isReversed = referenceTo(draft.get(toId), fromId) !== undefined;
-    const [from, to] = isReversed && arrows !== 'end' ? [toId, fromId] : [fromId, toId];
-    const isKnown = referenceTo(draft.get(from), to) !== undefined;
-    if (!isKnown) removeReference(draft, to, from);
+    const [from, to] = reverse && arrows !== 'end' ? [toId, fromId] : [fromId, toId];
+    removeReference(draft, to, from);
     const node = requireNode(draft, from);
     const references = node.references ?? [];
-    if (!isKnown && references.length >= limits.references) {
+    const reference = createReference(to, arrows, label ?? known?.label);
+    const isInPlace = referenceTo(node, to) !== undefined;
+    if (!isInPlace && references.length >= limits.references) {
       reject('limit-exceeded', `An idea can have at most ${limits.references} references.`, from);
     }
     draft.put({
       ...node,
-      references: isKnown
-        ? references.map((reference) => (reference.toId === to ? { toId: to, arrows } : reference))
-        : [...references, { toId: to, arrows }],
+      references: isInPlace
+        ? references.map((other) => (other.toId === to ? reference : other))
+        : [...references, reference],
     });
     return undefined;
   },

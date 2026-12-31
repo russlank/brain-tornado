@@ -1,9 +1,4 @@
-import {
-  createRandomId,
-  type IdeaNode,
-  type NodeId,
-  type NodeReference,
-} from '../../core/index.ts';
+import { createRandomId, type IdeaNode, type NodeId } from '../../core/index.ts';
 import { checkedDocument } from '../checked-document.ts';
 import {
   failure,
@@ -20,8 +15,8 @@ import { splitReferences, type NamedReference } from './references.ts';
 const WARNINGS: Partial<Record<DiagnosticCode, string>> = {
   'no-title': 'There is no top-level heading. The first idea got another title.',
   'several-titles': 'There are several top-level headings. The first one contains the others.',
-  'formatting-removed': 'Titles are plain text. Their formatting was removed.',
-  'links-as-text': 'Links and images in titles were replaced by their text and address.',
+  'formatting-removed': 'Titles and labels are plain text. Their formatting was removed.',
+  'links-as-text': 'Links and images in titles and labels were replaced by their text and address.',
   'numbers-removed': 'Numbered lists keep their order, but not their numbers.',
   'kept-as-source': 'Code, tables, HTML and similar content was kept as Markdown source in notes.',
   'moved-to-notes': 'Text after a list was moved to the notes of the idea above the list.',
@@ -49,8 +44,9 @@ export function decodeMarkdown(source: string, options: DecodeOptions = {}): Dec
   const nodes: Record<NodeId, IdeaNode> = {};
   const anchors = new Map<string, NodeId>();
   const rootId = addNodes(root, fallbackTitle, nodes, anchors, createId);
-  const lostLine = addReferences(references, nodes, anchors);
-  if (lostLine !== undefined) warnings.set('references-lost', lostLine);
+  addReferences(references, nodes, anchors, (code, line) => {
+    if (!warnings.has(code)) warnings.set(code, line);
+  });
   const diagnostics = [...warnings].map(([code, line]): Diagnostic => {
     return { severity: 'warning', code, message: WARNINGS[code] ?? code, line };
   });
@@ -92,26 +88,26 @@ function addNodes(
   return rootId;
 }
 
-/** Returns the line of the first one that cannot be added. */
 function addReferences(
   references: readonly NamedReference[],
   nodes: Record<NodeId, IdeaNode>,
   anchors: ReadonlyMap<string, NodeId>,
-): number | undefined {
+  warn: (code: DiagnosticCode, line: number) => void,
+): void {
   const isConnected = (from: IdeaNode, to: IdeaNode) =>
     from.references?.some(({ toId }) => toId === to.id) ?? false;
-  let lostLine: number | undefined;
-  for (const { from, to, arrows, line } of references) {
+  for (const { from, to, arrows, label, lost, line } of references) {
     const start = nodes[anchors.get(from) ?? ''];
     const end = nodes[anchors.get(to) ?? ''];
     if (!start || !end || start === end || isConnected(start, end) || isConnected(end, start)) {
-      lostLine ??= line;
+      warn('references-lost', line);
       continue;
     }
-    const reference: NodeReference = { toId: end.id, arrows };
+    if (lost?.formatting) warn('formatting-removed', line);
+    if (lost?.links) warn('links-as-text', line);
+    const reference = { toId: end.id, arrows, ...(label !== undefined && { label }) };
     nodes[start.id] = { ...start, references: [...(start.references ?? []), reference] };
   }
-  return lostLine;
 }
 
 /** A single quote is how notes are exported. Its text can be anything, so it is taken literally. */

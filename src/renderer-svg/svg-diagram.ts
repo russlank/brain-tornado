@@ -1,6 +1,6 @@
 import type { NodeId, Reference } from '../core/index.ts';
 import type { Rect, Size } from '../geometry/index.ts';
-import { referenceCurve, type DropPlace, type TreeLayout } from '../layout/index.ts';
+import { labelBox, referenceCurve, type DropPlace, type TreeLayout } from '../layout/index.ts';
 import type { Camera } from '../view/index.ts';
 import { describeNode } from './describe-node.ts';
 import { drawDropPreview, drawReferencePreview } from './drop-preview.ts';
@@ -9,7 +9,8 @@ import { ReferenceElement } from './reference-element.ts';
 import { createScene, curve, type DiagramSource, type Place, type Scene } from './scene.ts';
 import { DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
 import { arrangeChildren, createSvg, setAttributes } from './svg.ts';
-import { createCanvasMeasure, TitleSizer } from './title-sizer.ts';
+import { createSizers, type TextSizers } from './text-sizer.ts';
+import { keyOf } from './visible-references.ts';
 
 export interface DiagramOptions {
   readonly label?: string;
@@ -44,7 +45,7 @@ export class SvgDiagram {
   readonly #referencesLayer = createSvg('g', { class: 'bt-references', 'aria-hidden': 'true' });
   readonly #nodesLayer = createSvg('g', { class: 'bt-nodes', role: 'none' });
   readonly #dropLayer = createSvg('g', { class: 'bt-drop', 'aria-hidden': 'true' });
-  #sizer: TitleSizer;
+  #sizers: TextSizers;
   readonly #nodes = new Map<NodeId, NodeElement>();
   readonly #edges = new Map<NodeId, SVGPathElement>();
   readonly #references = new Map<string, ReferenceElement>();
@@ -57,7 +58,7 @@ export class SvgDiagram {
 
   constructor(container: Element, options: DiagramOptions = {}) {
     this.fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY;
-    this.#sizer = this.#createSizer();
+    this.#sizers = createSizers(this.fontFamily);
     this.svg = createSvg('svg', {
       class: 'bt-diagram',
       role: 'tree',
@@ -100,12 +101,12 @@ export class SvgDiagram {
 
   /** Measures again on the next `render`, for use after a font has loaded. */
   forgetMeasurements(): void {
-    this.#sizer = this.#createSizer();
+    this.#sizers = createSizers(this.fontFamily);
   }
 
   /** Lays out the visible tree and updates the elements that differ. */
   render(source: DiagramSource): void {
-    this.#scene = createScene(source, this.#sizer);
+    this.#scene = createScene(source, this.#sizers);
     const { layout, places } = this.#scene;
     this.#updateNodes(source, layout, places);
     this.#updateEdges(layout, places);
@@ -156,6 +157,14 @@ export class SvgDiagram {
     this.svg.classList.toggle('bt-referring', ends !== undefined);
   }
 
+  /** Where the label of a reference is, or would be; undefined when its line is not shown. */
+  labelBoxOf({ fromId, toId }: Reference): Rect | undefined {
+    const line = this.#scene?.references.get(keyOf(fromId, toId));
+    return (
+      line && (line.label?.box ?? labelBox(line.curve, this.#sizers.labels.measure('').size, []))
+    );
+  }
+
   hitTest(target: EventTarget | null): DiagramHit | undefined {
     if (!(target instanceof Element) || !this.svg.contains(target)) return undefined;
     const key = target.closest('[data-reference]')?.getAttribute('data-reference');
@@ -165,10 +174,6 @@ export class SvgDiagram {
     if (nodeId === null || nodeId === undefined) return undefined;
     if (target.closest('.bt-toggle')) return { nodeId, part: 'toggle' };
     return { nodeId, part: target.closest('.bt-notes') ? 'notes' : 'node' };
-  }
-
-  #createSizer(): TitleSizer {
-    return new TitleSizer(createCanvasMeasure(this.fontFamily));
   }
 
   #updateNodes(source: DiagramSource, layout: TreeLayout, places: Scene['places']): void {
@@ -191,7 +196,7 @@ export class SvgDiagram {
         title,
         hasNotes: Boolean(node?.notes),
         description: describeNode(document, id),
-        sizedTitle: this.#sizer.measure(title),
+        sizedText: this.#sizers.titles.measure(title),
         collapsed: node?.children.length ? collapsed : undefined,
         hiddenCount: collapsed ? document.descendantsOf(id).length : 0,
       });

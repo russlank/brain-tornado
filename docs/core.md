@@ -48,12 +48,12 @@ flowchart LR
 A new snapshot shares all unchanged ideas with the one before it.
 
 **References** connect two ideas anywhere in the tree. Each is stored at the idea where it starts, as
-`{ toId, arrows }`, where `arrows` is `'none'`, `'end'` or `'both'`. There is at most one between two ideas,
+`{ toId, arrows, label }`, where `arrows` is `'none'`, `'end'` or `'both'`, and the `label` is optional text. There is at most one between two ideas,
 whichever way it goes, and none from an idea to itself. The snapshot finds them from both sides:
 
 ```ts
 const { document } = session;
-document.referencesOf(id); // all that start or end at this idea, as { fromId, toId, arrows }
+document.referencesOf(id); // all that start or end at this idea, as { fromId, toId, arrows, label }
 document.referenceBetween(a, b); // the one between two ideas, in either direction
 for (const { fromId, toId } of document.references()) draw(fromId, toId);
 ```
@@ -75,7 +75,7 @@ fields are rejected rather than silently dropped. A failure lists up to 100 issu
 | `reorder`          | Changes the position among siblings                                |
 | `insert-branch`    | Inserts a copy of external data, with new IDs                      |
 | `duplicate-branch` | Inserts a copy with new IDs after the original                     |
-| `set-reference`    | Connects two ideas, or replaces the reference between them         |
+| `set-reference`    | Connects two ideas, or changes the reference between them          |
 | `remove-reference` | Removes the reference between two ideas, whichever way it goes     |
 | `batch`            | Runs several commands as one edit                                  |
 
@@ -83,7 +83,8 @@ fields are rejected rather than silently dropped. A failure lists up to 100 issu
 Moving the first of three siblings to the end is therefore index 2. Without an index, the idea goes
 last. The root cannot be moved, deleted or duplicated, and has no siblings.
 
-**References** follow the ideas. Deleting an idea removes the references that lead to it, in the same undo
+**References** follow the ideas. When `set-reference` comes without a `label`, a known reference keeps the one it has; an
+empty label removes it. Deleting an idea removes the references that lead to it, in the same undo
 step, and moving keeps them. A copy keeps the references between the copied ideas and leaves out the others.
 
 **All or nothing.** Commands in a batch see the effects of those before them. If one fails, the
@@ -168,5 +169,5 @@ save.confirm(); // edits made during the write still count as unsaved
 
 ## Limits
 
-`DEFAULT_LIMITS` bounds the number of nodes (50,000) and the size of titles, notes, IDs, metadata
+`DEFAULT_LIMITS` bounds the number of nodes (50,000) and the size of titles, notes, labels, IDs, metadata
 and history. One idea can have 1,000 references that start there. Pass `limits` to `createSession` to change them. Tree depth has no limit of its own.

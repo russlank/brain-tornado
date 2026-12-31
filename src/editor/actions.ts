@@ -7,8 +7,8 @@ import type {
 } from '../core/index.ts';
 import type { NewReference } from './new-reference.ts';
 import { createReferenceActions } from './reference-actions.ts';
-import type { TitleEdit } from './title-editor.ts';
-import { newIdeaEdit, renameEdit } from './title-edits.ts';
+import type { TextEdit } from './text-editor.ts';
+import { labelEdit, newIdeaEdit, renameEdit } from './text-edits.ts';
 import { neighborOf, panBy, type Direction, type ViewState } from '../view/index.ts';
 
 /** What actions work with. */
@@ -24,7 +24,7 @@ export interface ActionContext {
     label: string,
     restore?: () => void,
   ): ExecuteSuccess | undefined;
-  editTitle(edit: TitleEdit): void;
+  editText(edit: TextEdit): void;
   zoomBy(factor: number): void;
   fitToView(): void;
   readonly newReference: Pick<NewReference, 'isStarted' | 'start' | 'choose'>;
@@ -52,7 +52,7 @@ export type ActionName = keyof ReturnType<typeof createActions>;
  * add it here; bind a key to it in `default-keys.ts` if it needs one.
  */
 export function createActions(context: ActionContext) {
-  const { session, view, execute, editTitle } = context;
+  const { session, view, execute, editText } = context;
   const always = () => true;
 
   const active = () => view.activeId;
@@ -68,7 +68,7 @@ export function createActions(context: ActionContext) {
 
   const addNode = (command: Parameters<typeof newIdeaEdit>[1]) => {
     const edit = newIdeaEdit(context, command);
-    if (edit) editTitle(edit);
+    if (edit) editText(edit);
   };
   const node = { title: '' };
   const addChild = (parentId: NodeId) => addNode({ type: 'add-child', parentId, node });
@@ -137,10 +137,12 @@ export function createActions(context: ActionContext) {
     },
     rename: {
       label: 'Rename',
-      isAvailable: hasActive,
+      isAvailable: () => hasActive() || view.selectedReference !== undefined,
       run: () => {
+        const reference = view.selectedReference;
+        if (reference) return editText(labelEdit(context, reference));
         const id = active();
-        if (id !== undefined) editTitle(renameEdit(context, id));
+        if (id !== undefined) editText(renameEdit(context, id));
       },
     },
     delete: {

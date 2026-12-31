@@ -1,6 +1,6 @@
-import type { NodeId, SingleCommand } from '../core/index.ts';
+import type { NodeId, Reference, SingleCommand } from '../core/index.ts';
 import type { ActionContext } from './actions.ts';
-import type { TitleEdit } from './title-editor.ts';
+import type { TextEdit } from './text-editor.ts';
 
 type AddCommand = Extract<SingleCommand, { type: 'add-child' | 'insert-sibling' }>;
 
@@ -8,10 +8,11 @@ type AddCommand = Extract<SingleCommand, { type: 'add-child' | 'insert-sibling' 
  * An edit of the title of an existing idea. If someone else has changed the title meanwhile, the
  * text that the user has typed wins, and undo brings the other one back.
  */
-export function renameEdit({ session, execute }: ActionContext, nodeId: NodeId): TitleEdit {
+export function renameEdit({ session, execute }: ActionContext, nodeId: NodeId): TextEdit {
   return {
-    nodeId,
-    title: session.document.get(nodeId)?.title ?? '',
+    owner: { nodeId },
+    name: 'Title',
+    text: session.document.get(nodeId)?.title ?? '',
     commit: (title) => {
       // Someone else may have deleted the idea in the meantime.
       if (!session.document.get(nodeId)) return true;
@@ -22,11 +23,31 @@ export function renameEdit({ session, execute }: ActionContext, nodeId: NodeId):
   };
 }
 
+/** An edit of the label of a reference, which has none when the text is empty. */
+export function labelEdit(
+  { session, execute }: ActionContext,
+  { fromId, toId, label = '' }: Reference,
+): TextEdit {
+  return {
+    owner: { fromId, toId },
+    name: 'Label',
+    text: label,
+    commit: (text) => {
+      // Someone else may have changed or removed the reference in the meantime.
+      const reference = session.document.referenceBetween(fromId, toId);
+      if (!reference) return true;
+      const command = { type: 'set-reference', ...reference, label: text.trim() } as const;
+      return execute(command, 'Edit label') !== undefined;
+    },
+    cancel: () => undefined,
+  };
+}
+
 /**
  * Adds an idea and returns the edit of its title. Both become one undo step. An idea that stays
  * without a title is removed again, together with every trace in the history. Returns undefined when the idea could not be added.
  */
-export function newIdeaEdit(context: ActionContext, command: AddCommand): TitleEdit | undefined {
+export function newIdeaEdit(context: ActionContext, command: AddCommand): TextEdit | undefined {
   const { session, view, execute } = context;
   const label = 'Add idea';
   const selectedBefore = view.selectedIds;
@@ -46,8 +67,9 @@ export function newIdeaEdit(context: ActionContext, command: AddCommand): TitleE
     view.select(...selectedBefore);
   };
   return {
-    nodeId,
-    title: '',
+    owner: { nodeId },
+    name: 'Title',
+    text: '',
     commit: (title) => {
       if (title.trim() === '') {
         discard();

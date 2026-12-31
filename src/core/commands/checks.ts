@@ -1,5 +1,5 @@
 import type { Limits } from '../limits.ts';
-import { copyJsonObject, textProblem } from '../model/content.ts';
+import { copyJsonObject, textProblem, type TextName } from '../model/content.ts';
 import type { JsonObject } from '../model/json.ts';
 import type { IdeaNode, NodeId } from '../model/node.ts';
 import type { Draft } from './draft.ts';
@@ -40,7 +40,7 @@ export function requireSpace(draft: Draft, count: number, limits: Limits): void 
   }
 }
 
-export function requireText(name: 'title' | 'notes', value: string, limits: Limits): string {
+export function requireText(name: TextName, value: string, limits: Limits): string {
   const problem = textProblem(name, value, limits);
   return problem ? reject(problem.code, problem.message) : value;
 }

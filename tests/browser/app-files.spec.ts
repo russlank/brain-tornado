@@ -240,7 +240,7 @@ test('imports and exports Markdown, and tells what changes', async ({ page }) =>
   await choose(page, 'My list.md', '- *a*\n  - b\n\n  text\n');
   await expect(node(page, 'My list')).toBeVisible();
   await expect(node(page, 'b')).toHaveAttribute('aria-level', '3');
-  await expect(status(page)).toContainText('Line 1: Titles are plain text.');
+  await expect(status(page)).toContainText('Line 1: Titles and labels are plain text.');
   const exported = await exportAs(page, 'Markdown');
   expect(exported).toEqual({ name: 'My list.md', text: '# My list\n\n- a\n  > text\n  - b\n' });
   await expect(status(page)).toBeEmpty();

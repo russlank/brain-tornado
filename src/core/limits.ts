@@ -4,6 +4,8 @@ export interface Limits {
   /** In UTF-16 code units, like all text lengths here. */
   readonly titleLength: number;
   readonly notesLength: number;
+  /** Of a reference. */
+  readonly labelLength: number;
   readonly idLength: number;
   /** Nesting of one node's metadata, or of the presentation data. */
   readonly metadataDepth: number;
@@ -21,6 +23,7 @@ export const DEFAULT_LIMITS: Limits = Object.freeze({
   nodes: 50_000,
   titleLength: 10_000,
   notesLength: 100_000,
+  labelLength: 1_000,
   idLength: 200,
   metadataDepth: 32,
   metadataValues: 10_000,

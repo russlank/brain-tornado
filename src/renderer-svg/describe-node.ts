@@ -5,10 +5,11 @@ const MAX_TITLES = 5;
 /** Tells in words what the marks and lines at a node show; empty when there are none. */
 export function describeNode(document: DocumentSnapshot, id: NodeId): string {
   const titles = { to: [] as string[], from: [] as string[], related: [] as string[] };
-  for (const { fromId, toId, arrows } of document.referencesOf(id)) {
+  for (const { fromId, toId, arrows, label } of document.referencesOf(id)) {
     const other = document.get(fromId === id ? toId : fromId);
     const list = arrows !== 'end' ? titles.related : fromId === id ? titles.to : titles.from;
-    list.push(other?.title.trim() || 'Untitled');
+    const title = other?.title.trim() || 'Untitled';
+    list.push(label === undefined ? title : `${title} (${label})`);
   }
   return [
     document.get(id)?.notes ? 'Has notes' : '',

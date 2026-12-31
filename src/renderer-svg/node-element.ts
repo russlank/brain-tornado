@@ -1,13 +1,13 @@
 import type { NodeId } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
-import { NODE_STYLE } from './style.ts';
+import { NODE_STYLE, TITLE_BOX } from './style.ts';
 import { createSvg, setAttributes } from './svg.ts';
-import { placeLines, type SizedTitle } from './title-sizer.ts';
+import { placeLines, type SizedText } from './text-sizer.ts';
 
 export interface NodeAppearance {
   readonly box: Rect;
   readonly title: string;
-  readonly sizedTitle: SizedTitle;
+  readonly sizedText: SizedText;
   readonly hasNotes: boolean;
   /** What a screen reader tells besides the title; may be empty. */
   readonly description: string;
@@ -29,7 +29,7 @@ export class NodeElement {
   readonly #text = createSvg('text', { class: 'bt-text' });
   #notesMark: SVGGElement | undefined;
   #toggle: { group: SVGGElement; label: SVGTextElement } | undefined;
-  #sizedTitle: SizedTitle | undefined;
+  #sizedText: SizedText | undefined;
   #classes = '';
   #isActive = false;
   #isDragged = false;
@@ -62,7 +62,7 @@ export class NodeElement {
 
     setAttributes(this.#box, { width: box.width, height: box.height });
     if (this.#tooltip.textContent !== title) this.#tooltip.textContent = title;
-    this.#updateText(appearance.sizedTitle);
+    this.#updateText(appearance.sizedText);
     this.#updateNotesMark(appearance);
     this.#updateToggle(appearance);
   }
@@ -84,11 +84,11 @@ export class NodeElement {
     setAttributes(this.group, { class: this.#classes + active + dragged });
   }
 
-  #updateText(sizedTitle: SizedTitle): void {
-    if (sizedTitle === this.#sizedTitle) return;
-    this.#sizedTitle = sizedTitle;
+  #updateText(sizedText: SizedText): void {
+    if (sizedText === this.#sizedText) return;
+    this.#sizedText = sizedText;
     this.#text.replaceChildren(
-      ...placeLines(sizedTitle).map(({ line, x, y }) => {
+      ...placeLines(sizedText, TITLE_BOX).map(({ line, x, y }) => {
         const span = createSvg('tspan', { x, y });
         span.textContent = line;
         return span;

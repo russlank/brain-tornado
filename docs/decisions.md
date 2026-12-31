@@ -22,6 +22,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Tree layout with a band for each branch](#tree-layout-with-a-band-for-each-branch)
 - [References do not move ideas](#references-do-not-move-ideas)
 - [Redraw everything, touch only what differs](#redraw-everything-touch-only-what-differs)
+- [Labels give way to ideas](#labels-give-way-to-ideas)
 - [Text measured with a canvas](#text-measured-with-a-canvas)
 - [Style inside the SVG](#style-inside-the-svg)
 - [A map of a few shapes](#a-map-of-a-few-shapes)
@@ -129,6 +130,18 @@ rearrange the picture. Lines behind the ideas never cover text.
 
 **Cost:** A long line can pass behind ideas in between. It is dotted and gray, so that the tree stays the main
 thing, and it becomes stronger when one of its ideas is selected.
+
+### Labels give way to ideas
+
+**Choice:** A reference has a label only if the user gives it one; adding a reference never asks for it. The label
+stands on its line, at the place where it covers the ideas and other labels least, and behind the ideas.
+
+**Why:** Most lines explain themselves, and a question each time would slow down thinking. Free text was chosen
+instead of a fixed list of kinds, because every topic needs other words. The title of an idea is more important than
+a label, so it is never covered.
+
+**Cost:** In a very full diagram, an idea can hide a part of a label. The bar at the bottom of the application and the
+tooltip have all of it. A label can move along its line when ideas around it change.
 
 ### Redraw everything, touch only what differs
 
@@ -303,7 +316,7 @@ do not jump to them. Another language cannot be used for the heading.
 ### Export draws from the same scene
 
 **Choice:** The screen and the SVG file use the same code for positions, line breaks and colors:
-`scene.ts`, `title-sizer.ts` and `style.ts`. The file then gets newly made elements.
+`scene.ts`, `text-sizer.ts` and `style.ts`. The file then gets newly made elements.
 
 **Why:** Shared code keeps the two pictures alike. Copying the elements from the screen and removing the
 buttons and marks would be shorter, but nobody would notice when a removal is forgotten.

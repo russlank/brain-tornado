@@ -74,7 +74,7 @@ const unsavedDialog = new QuestionDialog(element('#unsaved', HTMLDialogElement),
   'save',
   'discard',
 ]);
-const commitText = () => editor.commitTitle() && notesPanel.commit();
+const commitText = () => editor.commitText() && notesPanel.commit();
 const commitNotes = () => notesPanel.commit();
 const files = new DocumentFiles(editor, unsavedDialog, commitText, commitNotes, showMessage, () => {
   showDocumentState();

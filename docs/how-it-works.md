@@ -164,9 +164,9 @@ fonts, so its tests can simply use made-up sizes.
 const layout = layoutTree({
   rootId: document.rootId,
   childrenOf: (id) => source.visibleChildrenOf(id),
-  sizeOf: (id) => sizer.measure(document.get(id)?.title ?? '').size,
+  sizeOf: (id) => titles.measure(document.get(id)?.title ?? '').size,
 });
-const references = visibleReferencesOf(document, layout);
+const references = visibleReferencesOf(document, layout, labels);
 ```
 
 The dotted lines of references come last. They are drawn between the finished boxes and never move an
@@ -316,7 +316,7 @@ export interface NodeChange {
   this.#newReference.draw();
   this.#diagram.setCamera(this.view.camera);
   this.#map?.update(this.view.camera, this.#size);
-  this.#placeTitleEditor();
+  this.#placeTextEditor();
 }
 ```
 

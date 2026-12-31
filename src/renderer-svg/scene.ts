@@ -2,7 +2,7 @@ import type { DocumentSnapshot, NodeId } from '../core/index.ts';
 import { boundsOf, type Point, type Rect } from '../geometry/index.ts';
 import { layoutTree, type Edge, type TreeLayout } from '../layout/index.ts';
 import { BRANCH_COLORS } from './style.ts';
-import type { TitleSizer } from './title-sizer.ts';
+import type { TextSizers } from './text-sizer.ts';
 import {
   boundsOfReferences,
   visibleReferencesOf,
@@ -26,15 +26,16 @@ export interface Scene {
   readonly bounds: Rect;
 }
 
-export function createScene(source: DiagramSource, sizer: TitleSizer): Scene {
+export function createScene(source: DiagramSource, { titles, labels }: TextSizers): Scene {
   const { document } = source;
-  sizer.startPass();
+  titles.startPass();
+  labels.startPass();
   const layout = layoutTree({
     rootId: document.rootId,
     childrenOf: (id) => source.visibleChildrenOf(id),
-    sizeOf: (id) => sizer.measure(document.get(id)?.title ?? '').size,
+    sizeOf: (id) => titles.measure(document.get(id)?.title ?? '').size,
   });
-  const references = visibleReferencesOf(document, layout);
+  const references = visibleReferencesOf(document, layout, labels);
   return {
     layout,
     places: placesOf(document.rootId, layout.edges),

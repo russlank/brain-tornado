@@ -48,8 +48,9 @@ export class StatusBar {
     const titleOf = (id: NodeId) => session.document.get(id)?.title.trim() || 'Untitled';
     const { path } = this.#elements;
     if (selectedReference) {
-      const { fromId, toId, arrows } = selectedReference;
-      path.textContent = `${titleOf(fromId)} ${ARROW_SIGNS[arrows]} ${titleOf(toId)}`;
+      const { fromId, toId, arrows, label } = selectedReference;
+      const ends = `${titleOf(fromId)} ${ARROW_SIGNS[arrows]} ${titleOf(toId)}`;
+      path.textContent = label === undefined ? ends : `${ends}: ${label}`;
     } else if (activeId === undefined) {
       path.textContent = 'Nothing selected';
     } else if (selectedIds.length > 1) {

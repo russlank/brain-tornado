@@ -7,6 +7,8 @@ export type NodeId = string;
 export interface NodeReference {
   readonly toId: NodeId;
   readonly arrows: Arrows;
+  /** Tells what the reference means; absent when there is nothing to tell. */
+  readonly label?: string;
 }
 
 /** One idea. Records are frozen; an edit replaces the record. */
@@ -35,13 +37,22 @@ export interface DocumentData extends BranchData {
   readonly presentation?: JsonObject;
 }
 
+/** A label without visible text counts as none. */
+export function createReference(
+  toId: NodeId,
+  arrows: Arrows,
+  label: string | undefined,
+): NodeReference {
+  return Object.freeze({ toId, arrows, ...(label?.trim() && { label }) });
+}
+
 /** Freezes a node whose values are already checked. */
 export function createNode({ references = [], ...node }: IdeaNode): IdeaNode {
   return Object.freeze({
     ...node,
     ...(references.length > 0 && {
       references: Object.freeze(
-        references.map(({ toId, arrows }) => Object.freeze({ toId, arrows })),
+        references.map(({ toId, arrows, label }) => createReference(toId, arrows, label)),
       ),
     }),
     children: Object.freeze([...node.children]),
@@ -68,6 +79,9 @@ function sameReferences(
 ): boolean {
   return (
     a.length === b.length &&
-    a.every(({ toId, arrows }, index) => toId === b[index]?.toId && arrows === b[index].arrows)
+    a.every(({ toId, arrows, label }, index) => {
+      const other = b[index];
+      return toId === other?.toId && arrows === other.arrows && label === other.label;
+    })
   );
 }

@@ -133,6 +133,11 @@ test('references', async ({ page }) => {
   await expect(page.locator('.bt-reference.bt-selected')).toHaveCount(1);
   const clip = { x: x - 20, y: y - 90, width: 460, height: 290 };
   await page.screenshot({ path: `${IMAGES}/reference.png`, clip });
+  await page.keyboard.press('F2');
+  await page.keyboard.type('paid from');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.bt-reference.bt-selected text')).toHaveText('paid from');
+  await page.screenshot({ path: `${IMAGES}/reference-label.png`, clip });
 });
 
 test('notes', async ({ page }) => {
