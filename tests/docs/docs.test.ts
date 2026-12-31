@@ -69,6 +69,21 @@ describe.each(PAGES)('%s', (page) => {
     expect(broken).toEqual([]);
   });
 
+  test('has all sections in its list of contents, if there is one', () => {
+    const plain = withoutCode(text);
+    const isListed = (heading: string) => plain.includes(`\n- [${heading}](#`);
+    const [, ...sections] = plain.split(/^## /m);
+    const missing = sections.flatMap((section) => {
+      const title = section.slice(0, section.indexOf('\n'));
+      const parts = [...section.matchAll(/^### (.+)$/gm)].map(([, part = '']) => part);
+      // A list can name the parts of a section instead of the section.
+      if (parts.some(isListed)) return parts.filter((part) => !isListed(part));
+      return isListed(title) ? [] : [title];
+    });
+    // Short pages have no list.
+    expect(missing).toEqual(/^- \[.+\]\(#/m.test(plain) ? [] : missing);
+  });
+
   test('names existing files', () => {
     const names = [
       ...text.matchAll(/`((?:src|tests|scripts|examples|deploy|tsconfig)\/[\w./-]+)`/g),

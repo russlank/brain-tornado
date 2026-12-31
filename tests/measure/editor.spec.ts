@@ -1,6 +1,6 @@
 import { cpus } from 'node:os';
 import { expect, test } from '@playwright/test';
-import type { DocumentData, IdeaNode } from '../../src/core/index.ts';
+import type { DocumentData, IdeaNode, NodeReference } from '../../src/core/index.ts';
 import { centerOf, drawn, node, open } from '../browser/diagram.ts';
 
 const REPETITIONS = 15;
@@ -16,10 +16,24 @@ function createTree(size: number, width: number): DocumentData {
   return { documentId: 'measure', rootId: 'n0', nodes };
 }
 
+/** Every second idea refers to one of another branch, with a label. */
+function withReferences(data: DocumentData): DocumentData {
+  const all = Object.values(data.nodes);
+  const nodes = all.map((node, i): IdeaNode => {
+    if (i % 2 === 0) return node;
+    // An odd distance leads to an idea that has none, so that no two refer to each other.
+    const toId = `n${(i + 251) % all.length}`;
+    const reference: NodeReference = { toId, arrows: 'end', label: `Label ${i}` };
+    return { ...node, references: [reference] };
+  });
+  return { ...data, nodes: Object.fromEntries(nodes.map((node) => [node.id, node])) };
+}
+
 const TREES = [
   ['100 ideas', createTree(100, 4)],
   ['500 ideas', createTree(500, 4)],
   ['1,000 ideas', createTree(1_000, 4)],
+  ['500 ideas, 250 references', withReferences(createTree(500, 4))],
   ['500 ideas in 500 levels', createTree(500, 1)],
 ] as const;
 

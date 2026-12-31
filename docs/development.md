@@ -13,6 +13,7 @@ their rules.
 - [Finding a fault](#finding-a-fault)
 - [Documentation and pictures](#documentation-and-pictures)
 - [Continuous integration](#continuous-integration)
+- [Container images](#container-images)
 - [Releases](#releases)
 - [Updating dependencies](#updating-dependencies)
 - [Conventions](#conventions)

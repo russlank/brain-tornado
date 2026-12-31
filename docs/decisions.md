@@ -44,6 +44,9 @@ before you change it. If you change a decision, update its entry. New words are 
 - [References as links in Markdown](#references-as-links-in-markdown)
 - [Export draws from the same scene](#export-draws-from-the-same-scene)
 - [Save into the file where the browser can](#save-into-the-file-where-the-browser-can)
+- [A file ending of its own](#a-file-ending-of-its-own)
+- [Saving by itself never asks](#saving-by-itself-never-asks)
+- [The user decides when a new version starts](#the-user-decides-when-a-new-version-starts)
 - [Recovery is not saving](#recovery-is-not-saving)
 
 **Project**

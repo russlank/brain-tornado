@@ -3,7 +3,7 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.5.0] - 2026-12-31
 
 - An idea can refer to any other idea, whatever branch it is in. A dotted line shows it, with an arrow at one end, at
   both or at none, and with a label if you like. Press R, or use the new buttons. See [Refer to another idea](docs/user-guide.md#refer-to-another-idea).
@@ -12,12 +12,16 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 
 ### For developers
 
+- New commands `set-reference` and `remove-reference`. An idea has a list of `references`, and a document lists all of
+  them with `document.references()`. See [Document engine](docs/core.md#documents).
+- `editor.view.selectedReference` tells which reference is selected, and `selectReference` selects one.
+- `document.readingOrder()` gives all IDs from top to bottom, and `displayTitle` a text for an idea without a title.
 - `editor.commitTitle()` is now `editor.commitText()`, because it also finishes a label.
 
 ### For installations
 
 - Version 0.4.0 and older ones refuse a document that contains references, instead of losing them. Documents without
-  references still open there.
+  references still open there. See [New versions, and going back](docs/deployment.md#new-versions-and-going-back).
 
 ## [0.4.0] - 2026-12-31
 

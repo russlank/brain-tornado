@@ -6,7 +6,7 @@ export interface Release {
   readonly commit: string;
 }
 
-/** For example "0.4.0 (57ceaf5)". */
+/** For example "0.5.0 (57ceaf5)". */
 export function describeRelease({ version, commit }: Release): string {
   return commit ? `${version} (${commit.slice(0, 7)})` : version;
 }

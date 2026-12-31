@@ -38,7 +38,8 @@ your device there too. Press F1 and "Open the sample" for a tree to play with.
 
 **The idea.** Brainstorming starts with loose thoughts that need an order. A list hides how they relate,
 and a drawing program makes you spend time on boxes and arrows. BrainTornado keeps the thoughts in a
-tree: you type and move ideas, and the program does the drawing. Your content stays yours, in files that
+tree: you type and move ideas, and the program does the drawing. Where ideas belong together across branches, a dotted
+line joins them, and the tree stays as clear as before. Your content stays yours, in files that
 you can read and on your own device.
 
 **The product.** There are two things in one repository:
@@ -207,7 +208,8 @@ action, command and file format.
 - Every idea has one parent. There can be one reference between two ideas. There are no images and no shared editing.
 - Diagrams grow to the right only; positions are always calculated.
 - Titles are plain text, and notes are shown as their source.
-- Up to 1,000 visible ideas are [measured](docs/performance.md); a document can have 50,000.
+- Up to 1,000 visible ideas are [measured](docs/performance.md); a document can have 50,000. Hundreds of references in
+  view at once are slow in WebKit, the engine of Safari.
 - Only Chrome, Edge and similar browsers can save into the same file again, and so save by themselves, on HTTPS or
   localhost.
 - Installing and starting without a connection need HTTPS or localhost.

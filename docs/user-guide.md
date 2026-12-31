@@ -12,6 +12,7 @@ On a Mac, use Cmd where this page says Ctrl.
 - [Add and change ideas](#add-and-change-ideas)
 - [Select](#select)
 - [Move and copy](#move-and-copy)
+- [Refer to another idea](#refer-to-another-idea)
 - [Hide what you do not need now](#hide-what-you-do-not-need-now)
 - [Notes](#notes)
 - [Find](#find)
@@ -164,6 +165,7 @@ text.
   share one line without a label. A click on it shows the hidden idea.
 - When an idea is deleted, its references go too. Undo brings them back.
 - A copied branch keeps the references inside it, but not those that lead out of it.
+- A file that contains references cannot be opened with version 0.4.0 or before.
 
 ## Hide what you do not need now
 
@@ -196,7 +198,7 @@ Press Ctrl+F and type a part of a title or of the notes. Capital letters and acc
 ![The search field with the word plan. The idea Watering plan for the summer is selected.](images/find.png)
 
 Enter goes to the next match and Shift+Enter to the previous one, also into collapsed branches. Escape closes
-the field. Afterwards F3 and Shift+F3 go on with the same search.
+the field. Afterwards F3 and Shift+F3 go on with the same search. The labels of references are not searched.
 
 ## Get around in a large tree
 
@@ -265,7 +267,7 @@ Two samples are in
 ![The menu has the entries Markdown, SVG as shown, and SVG with collapsed branches.](images/export-menu.png)
 
 "SVG as shown" leaves out what is collapsed, and tells how many ideas that are. The picture always has light
-colors and does not contain notes. It looks like this:
+colors and does not contain notes. References are in it, too. It looks like this:
 
 ![An exported picture of the community garden.](images/exported.svg)
 
