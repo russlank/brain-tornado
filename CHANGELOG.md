@@ -3,7 +3,7 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.4.0] - 2026-12-31
 
 - The application can be installed like a program, and starts without a connection. See
   [Install it like a program](docs/user-guide.md#install-it-like-a-program).
