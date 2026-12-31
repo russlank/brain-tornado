@@ -52,8 +52,8 @@ export function isInBranch(source: ParentLookup, id: NodeId, branchId: NodeId): 
 }
 
 /**
- * Checks that the nodes form one ordered tree below the root, with references inside it. All steps are iterative, so depth and
- * cycles are harmless. The caller must not change `nodes` afterwards.
+ * Checks that the nodes form one ordered tree below the root, with references inside it. All steps
+ * are iterative, so depth and cycles are harmless. The caller must not change `nodes` afterwards.
  */
 export function checkTree(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>): Checked<Tree> {
   if (!nodes.has(rootId)) {

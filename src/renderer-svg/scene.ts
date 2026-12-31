@@ -1,5 +1,5 @@
 import type { DocumentSnapshot, NodeId } from '../core/index.ts';
-import { boundsOf, type Point, type Rect } from '../geometry/index.ts';
+import { boundsOf, type Rect } from '../geometry/index.ts';
 import { layoutTree, type Edge, type TreeLayout } from '../layout/index.ts';
 import { BRANCH_COLORS } from './style.ts';
 import type { TextSizers } from './text-sizer.ts';
@@ -42,12 +42,6 @@ export function createScene(source: DiagramSource, { titles, labels }: TextSizer
     references,
     bounds: boundsOf([layout.bounds, ...boundsOfReferences(references.values())]),
   };
-}
-
-/** Path of an edge. */
-export function curve(start: Point, end: Point): string {
-  const middle = (start.x + end.x) / 2;
-  return `M${start.x} ${start.y}C${middle} ${start.y} ${middle} ${end.y} ${end.x} ${end.y}`;
 }
 
 export interface Place {

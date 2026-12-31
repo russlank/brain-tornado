@@ -1,6 +1,5 @@
 import type { JsonObject } from '../model/json.ts';
-import type { BranchData, NodeId } from '../model/node.ts';
-import type { Arrows } from '../model/references.ts';
+import type { Arrows, BranchData, NodeId } from '../model/node.ts';
 
 /** Content of a new idea. */
 export interface NewNode {

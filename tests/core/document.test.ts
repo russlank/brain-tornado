@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { createDocument, createRandomId, type DocumentData } from '../../src/core/index.ts';
+import {
+  createDocument,
+  createRandomId,
+  displayTitle,
+  type DocumentData,
+} from '../../src/core/index.ts';
 import { DEFAULT_LIMITS } from '../../src/core/limits.ts';
 import { readDocument } from '../../src/core/model/read.ts';
 import { outline, sample, snapshotOf, tree } from './helpers.ts';
@@ -45,6 +50,15 @@ describe('queries', () => {
   test('extract a branch as data', () => {
     const { rootId, nodes } = document.branchData('b');
     expect([rootId, Object.keys(nodes)]).toEqual(['b', ['b', 'b1']]);
+  });
+
+  test('have a title to show, even without one of their own', () => {
+    expect([' a ', ' \n', '', undefined].map(displayTitle)).toEqual([
+      'a',
+      'Untitled',
+      'Untitled',
+      'Untitled',
+    ]);
   });
 
   test('answer for unknown IDs without throwing', () => {

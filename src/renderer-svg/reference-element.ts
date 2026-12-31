@@ -1,7 +1,8 @@
+import { curvePath, headsPath } from './paths.ts';
 import { LABEL_BOX, LABEL_CORNER_RADIUS } from './style.ts';
 import { createSvg, setAttributes } from './svg.ts';
-import { placeLines } from './text-sizer.ts';
-import { curvePath, headsPath, type VisibleReference } from './visible-references.ts';
+import { createLines } from './text-sizer.ts';
+import type { VisibleReference } from './visible-references.ts';
 
 /** The SVG elements of one reference. */
 export class ReferenceElement {
@@ -39,11 +40,7 @@ export class ReferenceElement {
     const tooltip = createSvg('title');
     tooltip.textContent = label.text;
     const text = createSvg('text');
-    for (const { line, x, y } of placeLines(label.sized, LABEL_BOX)) {
-      const span = createSvg('tspan', { x, y });
-      span.textContent = line;
-      text.append(span);
-    }
+    text.append(...createLines(label.sized, LABEL_BOX));
     const frame = createSvg('rect', { width, height, rx: LABEL_CORNER_RADIUS });
     this.#label.replaceChildren(tooltip, frame, text);
   }

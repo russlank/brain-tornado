@@ -9,7 +9,7 @@ export function findNodes(document: DocumentSnapshot, text: string): readonly No
   const wanted = simplify(text).trim();
   if (wanted === '') return [];
   const contains = (value = '') => simplify(value).includes(wanted);
-  return [document.rootId, ...document.descendantsOf(document.rootId)].filter((id) => {
+  return document.readingOrder().filter((id) => {
     const node = document.get(id);
     return node && (contains(node.title) || contains(node.notes));
   });

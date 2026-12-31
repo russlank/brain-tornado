@@ -4,8 +4,17 @@ export type { DocumentCommand, NewNode, NodeUpdate, SingleCommand } from './comm
 export { DEFAULT_LIMITS, type Limits } from './limits.ts';
 export { createDocument, createRandomId, type IdGenerator } from './model/ids.ts';
 export type { JsonObject, JsonPrimitive, JsonValue } from './model/json.ts';
-export type { BranchData, DocumentData, IdeaNode, NodeId, NodeReference } from './model/node.ts';
-export { ARROWS, type Arrows, type Reference } from './model/references.ts';
+export {
+  ARROWS,
+  displayTitle,
+  type Arrows,
+  type BranchData,
+  type DocumentData,
+  type IdeaNode,
+  type NodeId,
+  type NodeReference,
+} from './model/node.ts';
+export { sameReference, type Reference } from './model/references.ts';
 export type { DocumentSnapshot } from './model/snapshot.ts';
 export { readDocument } from './model/read.ts';
 export { findNodes } from './model/search.ts';

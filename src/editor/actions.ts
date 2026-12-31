@@ -3,6 +3,7 @@ import type {
   DocumentSession,
   ExecuteSuccess,
   NodeId,
+  Reference,
   SingleCommand,
 } from '../core/index.ts';
 import type { NewReference } from './new-reference.ts';
@@ -27,6 +28,8 @@ export interface ActionContext {
   editText(edit: TextEdit): void;
   zoomBy(factor: number): void;
   fitToView(): void;
+  /** Connects two ideas and selects their reference. */
+  connect(fromId: NodeId, toId: NodeId): void;
   readonly newReference: Pick<NewReference, 'isStarted' | 'start' | 'choose'>;
   /** Missing when the host does not show notes. */
   readonly showNotes?: ((id: NodeId) => void) | undefined;
@@ -70,29 +73,39 @@ export function createActions(context: ActionContext) {
     const edit = newIdeaEdit(context, command);
     if (edit) editText(edit);
   };
+  /** An action that does something else while a reference is selected. */
+  const orWithReference = (action: Action, run: (reference: Reference) => void): Action => ({
+    ...action,
+    isAvailable: () => view.selectedReference !== undefined || action.isAvailable(),
+    run: () => {
+      const reference = view.selectedReference;
+      if (reference) run(reference);
+      else action.run();
+    },
+  });
+
   const node = { title: '' };
   const addChild = (parentId: NodeId) => addNode({ type: 'add-child', parentId, node });
 
-  const go = (direction: Direction, mode: 'move' | 'extend'): Action => ({
-    label: `${mode === 'move' ? 'Go' : 'Extend selection'} ${direction}`,
-    isAvailable: always,
-    run: () => {
-      const reference = view.selectedReference;
-      if (reference) {
-        const isBack = direction === 'left' || direction === 'up';
-        return view.select(isBack ? reference.fromId : reference.toId);
-      }
-      const from = active();
-      if (from === undefined) return view.select(session.document.rootId);
-      if (mode === 'move' && direction === 'right' && view.isCollapsed(from)) {
-        return view.setCollapsed(from, false);
-      }
-      const to = neighborOf(view, from, direction);
-      if (to === undefined) return;
-      if (mode === 'extend') view.addToSelection(to);
-      else view.select(to);
-    },
-  });
+  const go = (direction: Direction, mode: 'move' | 'extend'): Action =>
+    orWithReference(
+      {
+        label: `${mode === 'move' ? 'Go' : 'Extend selection'} ${direction}`,
+        isAvailable: always,
+        run: () => {
+          const from = active();
+          if (from === undefined) return view.select(session.document.rootId);
+          if (mode === 'move' && direction === 'right' && view.isCollapsed(from)) {
+            return view.setCollapsed(from, false);
+          }
+          const to = neighborOf(view, from, direction);
+          if (to === undefined) return;
+          if (mode === 'extend') view.addToSelection(to);
+          else view.select(to);
+        },
+      },
+      ({ fromId, toId }) => view.select(direction === 'left' || direction === 'up' ? fromId : toId),
+    );
 
   /** Moves the view, so the diagram goes the other way. */
   const pan = (direction: Direction, x: number, y: number): Action => ({
@@ -135,32 +148,30 @@ export function createActions(context: ActionContext) {
         else addNode({ type: 'insert-sibling', siblingId, position: 'after', node });
       },
     },
-    rename: {
-      label: 'Rename',
-      isAvailable: () => hasActive() || view.selectedReference !== undefined,
-      run: () => {
-        const reference = view.selectedReference;
-        if (reference) return editText(labelEdit(context, reference));
-        const id = active();
-        if (id !== undefined) editText(renameEdit(context, id));
+    rename: orWithReference(
+      {
+        label: 'Rename',
+        isAvailable: hasActive,
+        run: () => {
+          const id = active();
+          if (id !== undefined) editText(renameEdit(context, id));
+        },
       },
-    },
-    delete: {
-      label: 'Delete',
-      isAvailable: () => hasBranches() || view.selectedReference !== undefined,
-      run: () => {
-        const reference = view.selectedReference;
-        if (reference) {
-          const { fromId, toId } = reference;
-          execute({ type: 'remove-reference', fromId, toId }, 'Delete reference');
-          return;
-        }
-        const ids = branches();
-        const next = selectionAfterDeleting(session, ids);
-        const commands = ids.map((nodeId) => ({ type: 'delete-branch', nodeId }) as const);
-        if (execute({ type: 'batch', commands }, 'Delete')) view.select(next);
+      (reference) => editText(labelEdit(context, reference)),
+    ),
+    delete: orWithReference(
+      {
+        label: 'Delete',
+        isAvailable: hasBranches,
+        run: () => {
+          const ids = branches();
+          const next = selectionAfterDeleting(session, ids);
+          const commands = ids.map((nodeId) => ({ type: 'delete-branch', nodeId }) as const);
+          if (execute({ type: 'batch', commands }, 'Delete')) view.select(next);
+        },
       },
-    },
+      ({ fromId, toId }) => execute({ type: 'remove-reference', fromId, toId }, 'Delete reference'),
+    ),
     duplicate: {
       label: 'Duplicate',
       isAvailable: hasBranches,
@@ -217,11 +228,10 @@ export function createActions(context: ActionContext) {
     'pan-right': pan('right', 1, 0),
     'pan-up': pan('up', 0, -1),
     'pan-down': pan('down', 0, 1),
-    'clear-selection': {
-      label: 'Clear selection',
-      isAvailable: () => hasActive() || view.selectedReference !== undefined,
-      run: () => view.select(),
-    },
+    'clear-selection': orWithReference(
+      { label: 'Clear selection', isAvailable: hasActive, run: () => view.select() },
+      () => view.select(),
+    ),
     'go-to-root': {
       label: 'Go to the root',
       isAvailable: always,

@@ -3,7 +3,8 @@ import type { ViewState } from '../view/index.ts';
 import type { Action, ActionContext } from './actions.ts';
 
 /** What the user can do with references by key or button. */
-export function createReferenceActions({ session, view, execute, newReference }: ActionContext) {
+export function createReferenceActions(context: ActionContext) {
+  const { session, view, execute, connect, newReference } = context;
   return {
     refer: {
       label: 'Add reference',
@@ -14,8 +15,7 @@ export function createReferenceActions({ session, view, execute, newReference }:
         const [first, second] = selectedIds;
         if (newReference.isStarted) newReference.choose(activeId);
         else if (selectedIds.length === 2 && first !== undefined && second !== undefined) {
-          newReference.start(first);
-          newReference.choose(second);
+          connect(first, second);
         } else newReference.start(activeId);
       },
     },
@@ -30,7 +30,7 @@ export function createReferenceActions({ session, view, execute, newReference }:
     },
     'next-reference': {
       label: 'Next reference',
-      isAvailable: () => !session.document.references().next().done,
+      isAvailable: () => session.document.hasReferences,
       run: () => {
         const next = nextReference(session.document, view);
         if (next) view.selectReference(next.fromId, next.toId);
@@ -63,9 +63,7 @@ function nextReference(document: DocumentSnapshot, view: ViewState): Reference |
   const { activeId, selectedReference } = view;
   const [own] = activeId === undefined ? [] : document.referencesOf(activeId);
   if (own) return own;
-  const all = [document.rootId, ...document.descendantsOf(document.rootId)].flatMap((fromId) =>
-    (document.get(fromId)?.references ?? []).map((reference) => ({ fromId, ...reference })),
-  );
+  const all = document.references();
   const position = all.findIndex(
     ({ fromId, toId }) => fromId === selectedReference?.fromId && toId === selectedReference.toId,
   );

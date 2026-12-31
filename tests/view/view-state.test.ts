@@ -178,6 +178,15 @@ describe('a selected reference', () => {
     expect(view.selectedReference?.arrows).toBe('both');
   });
 
+  test('is not announced again when nothing about it changes', () => {
+    changes = [];
+    view.selectReference('a1', 'b1');
+    session.execute({ type: 'update-node', nodeId: 'c', changes: { title: 'y' } });
+    expect(changes).toEqual([]);
+    session.execute({ type: 'set-reference', fromId: 'a1', toId: 'b1', arrows: 'end', label: 'x' });
+    expect(changes).toEqual(['selection']);
+  });
+
   test('leaves the selection to an idea when it is gone', () => {
     session.execute({ type: 'remove-reference', fromId: 'a1', toId: 'b1' });
     expect([ends(), view.activeId]).toEqual([undefined, 'a1']);

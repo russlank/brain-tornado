@@ -1,7 +1,14 @@
 import { jsonEqual, type JsonObject } from './json.ts';
-import type { Arrows } from './references.ts';
 
 export type NodeId = string;
+
+/** `end`: at the idea that the reference leads to. A reference to the start is one the other way. */
+export const ARROWS = ['none', 'end', 'both'] as const;
+export type Arrows = (typeof ARROWS)[number];
+
+export function isArrows(value: unknown): value is Arrows {
+  return (ARROWS as readonly unknown[]).includes(value);
+}
 
 /** A reference as the idea where it starts has it. */
 export interface NodeReference {
@@ -77,11 +84,14 @@ function sameReferences(
   a: readonly NodeReference[] = [],
   b: readonly NodeReference[] = [],
 ): boolean {
-  return (
-    a.length === b.length &&
-    a.every(({ toId, arrows, label }, index) => {
-      const other = b[index];
-      return toId === other?.toId && arrows === other.arrows && label === other.label;
-    })
-  );
+  return a.length === b.length && a.every((reference, i) => sameNodeReference(reference, b[i]));
+}
+
+export function sameNodeReference(a: NodeReference, b: NodeReference | undefined): boolean {
+  return a.toId === b?.toId && a.arrows === b.arrows && a.label === b.label;
+}
+
+/** The title for lists and messages, which need some text for an idea without one. */
+export function displayTitle(title: string | undefined): string {
+  return title?.trim() || 'Untitled';
 }

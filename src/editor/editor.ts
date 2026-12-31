@@ -20,6 +20,7 @@ import {
 import {
   centerAt,
   fitCamera,
+  fitsView,
   panBy,
   revealRect,
   toScreen,
@@ -106,13 +107,14 @@ export class Editor {
       () => this.focus(),
     );
 
+    const connect = (fromId: NodeId, toId: NodeId) => this.#connect(fromId, toId);
     // Before the other input, because it uses some of the same keys.
     this.#newReference = new NewReference(
       this.#root,
       session,
       this.view,
       this.#diagram,
-      (fromId, toId) => this.#connect(fromId, toId),
+      connect,
       this.#disposal.signal,
     );
     const context: ActionContext = {
@@ -122,6 +124,7 @@ export class Editor {
       editText: (edit) => this.#editText(edit),
       zoomBy: (factor) => this.zoomBy(factor),
       fitToView: () => this.fitToView(),
+      connect,
       newReference: this.#newReference,
       showNotes: options.onShowNotes,
     };
@@ -462,10 +465,7 @@ export class Editor {
     const from = this.#boxOf(selectedReference.fromId);
     if (!from || !to) return undefined;
     const both = boundsOf([from, to]);
-    const isRoomy =
-      both.width * camera.scale <= this.#size.width - 2 * REVEAL_MARGIN &&
-      both.height * camera.scale <= this.#size.height - 2 * REVEAL_MARGIN;
-    return isRoomy ? both : to;
+    return fitsView(camera, both, this.#size, REVEAL_MARGIN) ? both : to;
   }
 
   #boxOf(id: NodeId | undefined) {

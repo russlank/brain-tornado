@@ -1,5 +1,6 @@
 import {
   Publisher,
+  sameReference,
   type DocumentEvent,
   type DocumentSession,
   type DocumentSnapshot,
@@ -104,8 +105,10 @@ export class ViewState {
       if (visible.length < this.#selected.length) {
         this.#setSelected([...visible.filter((other) => other !== id), id]);
       }
-      const { fromId, toId } = this.#reference ?? {};
-      if ([fromId, toId].some((end) => end !== undefined && hidden(end))) this.#setSelected([id]);
+      const reference = this.#reference;
+      if (reference && (hidden(reference.fromId) || hidden(reference.toId))) {
+        this.#setSelected([id]);
+      }
     } else {
       this.#collapsed.delete(id);
     }
@@ -164,7 +167,7 @@ export class ViewState {
   #setSelected(ids: readonly NodeId[], reference?: Reference): void {
     const { length } = this.#selected;
     const isSame = ids.length === length && ids.every((id, i) => id === this.#selected[i]);
-    if (isSame && reference === this.#reference) return;
+    if (isSame && sameReference(reference, this.#reference)) return;
     this.#reference = reference;
     this.#selected = ids;
     this.#publisher.publish('selection');

@@ -1,6 +1,7 @@
 import type { Size } from '../geometry/index.ts';
 import { wrapText, type MeasureWidth } from '../layout/index.ts';
 import { LABEL_BOX, TITLE_BOX, type TextBoxStyle } from './style.ts';
+import { createSvg } from './svg.ts';
 
 export interface SizedText {
   readonly lines: readonly string[];
@@ -73,6 +74,15 @@ export function placeLines({ lines, size }: SizedText, style: TextBoxStyle) {
   const firstBaseline = paddingY + lineHeight / 2 + fontSize * 0.35;
   const x = size.width / 2;
   return lines.map((line, index) => ({ line, x, y: firstBaseline + index * lineHeight }));
+}
+
+/** The lines as parts of one text element. */
+export function createLines(sized: SizedText, style: TextBoxStyle): SVGTSpanElement[] {
+  return placeLines(sized, style).map(({ line, x, y }) => {
+    const span = createSvg('tspan', { x, y });
+    span.textContent = line;
+    return span;
+  });
 }
 
 /**

@@ -1,29 +1,24 @@
 import type { DocumentSnapshot, NodeId, Reference } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
-import {
-  curveBounds,
-  labelBox,
-  referenceCurve,
-  type Curve,
-  type TreeLayout,
-} from '../layout/index.ts';
+import { curveBounds, labelBox, referenceCurve, type TreeLayout } from '../layout/index.ts';
+import type { Arrowheads } from './paths.ts';
 import type { SizedText, TextSizer } from './text-sizer.ts';
 
-/** A line for one reference, or for several that look the same because of collapsed branches. */
-export interface VisibleReference {
-  /** The reference itself, or the first of several. */
-  readonly reference: Reference;
-  /** The nodes at the ends of the line: the ideas, or the collapsed ones that hide them. */
+/** The ends of a line: the ideas, or the collapsed ones that hide them. */
+interface LineEnds {
   readonly fromId: NodeId;
   readonly toId: NodeId;
-  readonly arrowAtStart: boolean;
-  readonly arrowAtEnd: boolean;
-  readonly curve: Curve;
-  /** Missing when the reference has none, and for a line that stands for several references. */
+  /** Several when collapsed branches make their lines the same. */
+  readonly references: readonly [Reference, ...Reference[]];
+}
+
+/** The line for one or several references. */
+export interface VisibleReference extends LineEnds, Arrowheads {
+  /** Missing when there is none, and when the line stands for several references. */
   readonly label?: { readonly text: string; readonly sized: SizedText; readonly box: Rect };
 }
 
-/** Finds the lines to draw, by a key that identifies each. */
+/** Finds the lines to draw, by the key of their ends. */
 export function visibleReferencesOf(
   document: DocumentSnapshot,
   { boxes }: TreeLayout,
@@ -31,47 +26,50 @@ export function visibleReferencesOf(
 ): Map<string, VisibleReference> {
   const visible = (id: NodeId) =>
     boxes.has(id) ? id : (document.ancestorsOf(id).find((above) => boxes.has(above)) as NodeId);
-  const lines = new Map<string, VisibleReference>();
-  /** Lines with exactly one reference, whose label can be shown. */
-  const single = new Set<string>();
-  for (const reference of document.references()) {
-    const { arrows } = reference;
-    const [fromId, toId] = [visible(reference.fromId), visible(reference.toId)];
-    // Everything happens inside one collapsed branch.
-    if (fromId === toId) continue;
-
-    const reverseKey = keyOf(toId, fromId);
-    const reverse = lines.get(reverseKey);
-    const key = reverse ? reverseKey : keyOf(fromId, toId);
-    const known = reverse ?? lines.get(key);
-    const atFrom = arrows === 'both';
-    const atTo = arrows !== 'none';
-    if (known) single.delete(key);
-    else single.add(key);
-    lines.set(key, {
-      ...(known ?? {
-        reference,
-        fromId,
-        toId,
-        curve: referenceCurve(boxes.get(fromId) as Rect, boxes.get(toId) as Rect),
-      }),
-      arrowAtStart: known?.arrowAtStart || (reverse ? atTo : atFrom),
-      arrowAtEnd: known?.arrowAtEnd || (reverse ? atFrom : atTo),
-    });
-  }
+  const hasArrowAt = (end: NodeId, { fromId, toId, arrows }: Reference) =>
+    (arrows !== 'none' && visible(toId) === end) || (arrows === 'both' && visible(fromId) === end);
 
   const obstacles = [...boxes.values()];
-  for (const key of single) {
-    const line = lines.get(key) as VisibleReference;
-    const text = line.reference.label;
-    if (text === undefined) continue;
-    const sized = sizer.measure(text);
-    const box = labelBox(line.curve, sized.size, obstacles);
-    lines.set(key, { ...line, label: { text, sized, box } });
+  const lines = new Map<string, VisibleReference>();
+  for (const [key, ends] of groupByEnds(document.references(), visible)) {
+    const { fromId, toId, references } = ends;
+    const curve = referenceCurve(boxes.get(fromId) as Rect, boxes.get(toId) as Rect);
+    const text = references.length === 1 ? references[0].label : undefined;
+    const sized = text === undefined ? undefined : sizer.measure(text);
+    const box = sized && labelBox(curve, sized.size, obstacles);
     // The next label does not cover this one.
-    obstacles.push(box);
+    if (box) obstacles.push(box);
+    lines.set(key, {
+      ...ends,
+      curve,
+      arrowAtStart: references.some((reference) => hasArrowAt(fromId, reference)),
+      arrowAtEnd: references.some((reference) => hasArrowAt(toId, reference)),
+      ...(text !== undefined && sized && box && { label: { text, sized, box } }),
+    });
   }
   return lines;
+}
+
+/** Leaves out what happens inside one collapsed branch. */
+function groupByEnds(
+  references: readonly Reference[],
+  visible: (id: NodeId) => NodeId,
+): Map<string, LineEnds> {
+  const groups = new Map<string, LineEnds & { readonly references: Reference[] }>();
+  for (const reference of references) {
+    const [fromId, toId] = [visible(reference.fromId), visible(reference.toId)];
+    if (fromId === toId) continue;
+    const key = lineKeyOf(fromId, toId);
+    const known = groups.get(key);
+    if (known) known.references.push(reference);
+    else groups.set(key, { fromId, toId, references: [reference] });
+  }
+  return groups;
+}
+
+/** Identifies the line between two visible ideas, whichever way it leads. */
+export function lineKeyOf(a: NodeId, b: NodeId): string {
+  return JSON.stringify(a < b ? [a, b] : [b, a]);
 }
 
 export function boundsOfReferences(lines: Iterable<VisibleReference>): Rect[] {
@@ -79,27 +77,4 @@ export function boundsOfReferences(lines: Iterable<VisibleReference>): Rect[] {
     curveBounds(curve),
     ...(label ? [label.box] : []),
   ]);
-}
-
-const HEAD = { length: 9, halfWidth: 4.5 };
-
-export function curvePath({ start, startControl, endControl, end }: Curve): string {
-  return `M${start.x} ${start.y}C${startControl.x} ${startControl.y} ${endControl.x} ${endControl.y} ${end.x} ${end.y}`;
-}
-
-/** Path of the arrowheads; empty when there are none. The curve is horizontal at its ends. */
-export function headsPath({ curve, arrowAtStart, arrowAtEnd }: VisibleReference): string {
-  const head = (tip: Curve['start'], control: Curve['start']) => {
-    const back = Math.sign(control.x - tip.x) * HEAD.length;
-    return `M${tip.x} ${tip.y}l${back} ${-HEAD.halfWidth}v${2 * HEAD.halfWidth}z`;
-  };
-  return (
-    (arrowAtStart ? head(curve.start, curve.startControl) : '') +
-    (arrowAtEnd ? head(curve.end, curve.endControl) : '')
-  );
-}
-
-/** Identifies the line of a reference whose ideas are both visible. */
-export function keyOf(fromId: NodeId, toId: NodeId): string {
-  return JSON.stringify([fromId, toId]);
 }

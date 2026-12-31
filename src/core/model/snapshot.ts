@@ -62,6 +62,11 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
     return result;
   }
 
+  /** All IDs, from top to bottom as in an outline. */
+  readingOrder(): NodeId[] {
+    return branchIds(this, this.rootId);
+  }
+
   /** IDs below a node, each parent before its children, in sibling order. */
   descendantsOf(id: NodeId): NodeId[] {
     return branchIds(this, id).slice(1);
@@ -74,7 +79,7 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
   topmostOf(ids: Iterable<NodeId>): NodeId[] {
     const wanted = new Set(ids);
     const isCovered = (id: NodeId) => this.ancestorsOf(id).some((above) => wanted.has(above));
-    return branchIds(this, this.rootId).filter((id) => wanted.has(id) && !isCovered(id));
+    return this.readingOrder().filter((id) => wanted.has(id) && !isCovered(id));
   }
 
   /** The ideas whose references lead to this one. */
@@ -97,11 +102,17 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
     return backward && { fromId: b, ...backward };
   }
 
-  /** All references, in no particular order. */
-  *references(): Generator<Reference> {
-    for (const { id: fromId, references = [] } of this.nodes()) {
-      for (const reference of references) yield { fromId, ...reference };
-    }
+  get hasReferences(): boolean {
+    return this.#tree.referrers.size > 0;
+  }
+
+  /** All references, in the reading order of the ideas where they start. */
+  references(): Reference[] {
+    // Most documents have none, and this is asked whenever the diagram is drawn.
+    if (!this.hasReferences) return [];
+    return this.readingOrder().flatMap((fromId) =>
+      (this.get(fromId)?.references ?? []).map((reference) => ({ fromId, ...reference })),
+    );
   }
 
   /** All nodes, in no particular order. */

@@ -45,7 +45,8 @@ export function labelEdit(
 
 /**
  * Adds an idea and returns the edit of its title. Both become one undo step. An idea that stays
- * without a title is removed again, together with every trace in the history. Returns undefined when the idea could not be added.
+ * without a title is removed again, together with every trace in the history. Returns undefined when
+ * the idea could not be added.
  */
 export function newIdeaEdit(context: ActionContext, command: AddCommand): TextEdit | undefined {
   const { session, view, execute } = context;

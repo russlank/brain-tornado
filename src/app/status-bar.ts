@@ -1,4 +1,4 @@
-import type { Arrows, NodeId } from '../core/index.ts';
+import { displayTitle, type Arrows, type NodeId } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 import { count, factsOf } from './document-facts.ts';
 
@@ -45,7 +45,7 @@ export class StatusBar {
   #showPath(): void {
     const { session, view } = this.#editor;
     const { activeId, selectedIds, selectedReference } = view;
-    const titleOf = (id: NodeId) => session.document.get(id)?.title.trim() || 'Untitled';
+    const titleOf = (id: NodeId) => displayTitle(session.document.get(id)?.title);
     const { path } = this.#elements;
     if (selectedReference) {
       const { fromId, toId, arrows, label } = selectedReference;

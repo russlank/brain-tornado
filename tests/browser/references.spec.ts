@@ -9,7 +9,8 @@ const hint = (page: Page) => page.locator('#one .bt-hint');
 const references = (page: Page) =>
   page.evaluate(() => {
     const chosen = window.editor.view.selectedReference;
-    return [...window.session.document.references()]
+    return window.session.document
+      .references()
       .map(({ fromId, toId, arrows }) => {
         const isChosen = chosen?.fromId === fromId && chosen.toId === toId;
         return `${fromId} ${arrows} ${toId}${isChosen ? ' *' : ''}`;
@@ -159,6 +160,19 @@ test('leads to the collapsed branch that hides an end', async ({ page }) => {
   await drawn(page);
   expect(await page.evaluate(() => window.editor.view.isCollapsed('a'))).toBe(false);
   await expect(lines(page)).toHaveCount(3);
+});
+
+test('a line for several references is marked when any of them is selected', async ({ page }) => {
+  await openAt(page, 'root');
+  await connect(page, ['c', 'a1'], ['c', 'a']);
+  await page.evaluate(() => {
+    window.editor.view.setCollapsed('a', true);
+    window.editor.view.selectReference('c', 'a');
+  });
+  await drawn(page);
+  await expect(lines(page)).toHaveCount(1);
+  await expect(lines(page)).toHaveClass(/bt-selected/);
+  expect(await references(page)).toEqual(['c end a *', 'c end a1']);
 });
 
 test('is described to assistive technology as text', async ({ page }) => {

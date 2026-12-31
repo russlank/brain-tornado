@@ -3,13 +3,14 @@ import type { Issue } from '../result.ts';
 import { copyJsonObject, idProblem, textProblem } from './content.ts';
 import { isRecord } from './json.ts';
 import {
+  ARROWS,
   createNode,
   createReference,
+  isArrows,
   type IdeaNode,
   type NodeId,
   type NodeReference,
 } from './node.ts';
-import { ARROWS, isArrows } from './references.ts';
 import { DocumentSnapshot } from './snapshot.ts';
 import { checkTree, type Checked, type Tree } from './tree.ts';
 

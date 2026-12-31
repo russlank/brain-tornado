@@ -33,6 +33,7 @@ record of the hierarchy; parents are derived from it.
 `session.document` is an immutable snapshot with queries such as `get`, `parentOf`, `childrenOf`,
 `ancestorsOf` and `descendantsOf`. A change creates a new snapshot, so an old one stays valid.
 `findNodes(document, text)` finds ideas by title and notes, without regard to case and accents.
+`readingOrder()` gives all IDs from top to bottom, as in an outline, and `references()` follows the same order.
 `toData()` returns plain data for saving, always in the same order for the same content.
 
 ```mermaid
@@ -55,6 +56,7 @@ whichever way it goes, and none from an idea to itself. The snapshot finds them 
 const { document } = session;
 document.referencesOf(id); // all that start or end at this idea, as { fromId, toId, arrows, label }
 document.referenceBetween(a, b); // the one between two ideas, in either direction
+document.hasReferences; // whether there are any
 for (const { fromId, toId } of document.references()) draw(fromId, toId);
 ```
 

@@ -9,12 +9,11 @@ export interface DocumentFacts {
 
 /** Counts in one pass. Parents come before their children, so their level is always known. */
 export function factsOf(document: DocumentSnapshot): DocumentFacts {
-  const { rootId } = document;
   const levels = new Map<NodeId, number>();
   let deepest = 0;
   let withNotes = 0;
   let references = 0;
-  for (const id of [rootId, ...document.descendantsOf(rootId)]) {
+  for (const id of document.readingOrder()) {
     const parentId = document.parentOf(id);
     const level = parentId === undefined ? 1 : (levels.get(parentId) ?? 0) + 1;
     levels.set(id, level);

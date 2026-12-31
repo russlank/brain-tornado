@@ -2,9 +2,9 @@ import type { Limits } from '../limits.ts';
 import { idProblem } from '../model/content.ts';
 import type { IdGenerator } from '../model/ids.ts';
 import { isRecord } from '../model/json.ts';
-import { createReference, type IdeaNode, type NodeId } from '../model/node.ts';
+import { createReference, isArrows, type IdeaNode, type NodeId } from '../model/node.ts';
 import { readBranch } from '../model/read.ts';
-import { isArrows, mapReferences, referenceTo } from '../model/references.ts';
+import { mapReferences, referenceTo } from '../model/references.ts';
 import { branchIds, isInBranch, type NodeLookup } from '../model/tree.ts';
 import {
   requireIndex,
@@ -102,6 +102,7 @@ const HANDLERS: Handlers = {
     const known = reverse ?? referenceTo(draft.get(fromId), toId);
     // Without a direction, it does not matter where a reference starts, so it stays there.
     const [from, to] = reverse && arrows !== 'end' ? [toId, fromId] : [fromId, toId];
+    // When it is turned round, it moves to the other idea.
     removeReference(draft, to, from);
     const node = requireNode(draft, from);
     const references = node.references ?? [];

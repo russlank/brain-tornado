@@ -344,7 +344,7 @@ flowchart LR
     Scene["scene.ts, visible-references.ts<br/>layout, lines, colors by branch"] --> Live["svg-diagram.ts<br/>node-element.ts<br/>reference-element.ts<br/>on the screen"]
     Scene --> Export["export-svg.ts<br/>as a file"]
     Sizer["text-sizer.ts<br/>line breaks, box sizes"] --> Scene
-    Style["style.ts<br/>colors, sizes"] --> Live
+    Style["style.ts, paths.ts<br/>colors, sizes, shapes of lines"] --> Live
     Style --> Export
     Scene --> Map["overview-map.ts<br/>small map"]
     Drop["drop-preview.ts"] --> Live

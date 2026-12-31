@@ -1,6 +1,7 @@
-import type { NodeId } from '../core/index.ts';
+import type { DocumentSnapshot } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
-import { createScene, curve, type DiagramSource, type Place } from './scene.ts';
+import { curvePath, edgePath, headsPath } from './paths.ts';
+import { createScene, type DiagramSource, type Place, type Scene } from './scene.ts';
 import {
   LABEL_BOX,
   LABEL_CORNER_RADIUS,
@@ -13,7 +14,6 @@ import {
 } from './style.ts';
 import { createSvg } from './svg.ts';
 import { createSizers, placeLines, type SizedText, type TextSizer } from './text-sizer.ts';
-import { curvePath, headsPath } from './visible-references.ts';
 
 export interface SvgExport {
   /** Content of the file. */
@@ -32,19 +32,40 @@ const PADDING = 24;
 export function exportSvg(source: DiagramSource, fontFamily: string): SvgExport {
   const { document } = source;
   const sizers = createSizers(fontFamily);
-  const { layout, places, references, bounds } = createScene(source, sizers);
+  const scene = createScene(source, sizers);
+  const { layout, bounds } = scene;
 
   const [x, y] = [bounds.x - PADDING, bounds.y - PADDING];
   const [width, height] = [bounds.width + 2 * PADDING, bounds.height + 2 * PADDING];
   const svg = createSvg('svg', { width, height, viewBox: `${x} ${y} ${width} ${height}` });
   svg.append(createSvg('rect', { x, y, width, height, fill: lightColor('surface') }));
 
+  const edges = drawEdges(scene);
+  const references = drawReferences(scene, sizers.labels, fontFamily);
+  const nodes = drawNodes(document, scene, sizers.titles, fontFamily);
+  svg.append(edges, ...references, nodes);
+  const content = new XMLSerializer().serializeToString(svg);
+  return {
+    text: `<?xml version="1.0" encoding="UTF-8"?>\n${content}\n`,
+    hiddenCount: document.size - layout.boxes.size,
+  };
+}
+
+function drawEdges({ layout, places }: Scene): SVGGElement {
   const edges = createSvg('g', { fill: 'none', 'stroke-width': 2 });
   for (const { childId, start, end } of layout.edges) {
     const stroke = lightBranchColor(places.get(childId)?.branch);
-    edges.append(createSvg('path', { d: curve(start, end), stroke }));
+    edges.append(createSvg('path', { d: edgePath(start, end), stroke }));
   }
+  return edges;
+}
 
+/** Labels come last, so that no line crosses them. */
+function drawReferences(
+  { references }: Scene,
+  sizer: TextSizer,
+  fontFamily: string,
+): SVGGElement[] {
   const color = lightColor('reference');
   const lines = createSvg('g', { fill: 'none', stroke: color, ...REFERENCE_STROKE });
   const heads = createSvg('g', { fill: color });
@@ -55,43 +76,51 @@ export function exportSvg(source: DiagramSource, fontFamily: string): SvgExport 
     if (d) heads.append(createSvg('path', { d }));
     const { label } = reference;
     if (!label) continue;
-    const { x, y, width, height } = label.box;
-    const group = createSvg('g', { transform: `translate(${x} ${y})` });
-    const fill = lightColor('surface');
-    const frame = createSvg('rect', { width, height, rx: LABEL_CORNER_RADIUS, fill });
-    group.append(tooltipOf(label.text), frame);
-    group.append(...drawText(label.sized, LABEL_BOX, sizers.labels, lightColor('text')));
+    const group = createBox(label.text, label.box, {
+      rx: LABEL_CORNER_RADIUS,
+      fill: lightColor('surface'),
+    });
+    group.append(...drawText(label.sized, LABEL_BOX, sizer, lightColor('text')));
     labels.append(group);
   }
+  return [lines, heads, labels];
+}
 
+function drawNodes(
+  document: DocumentSnapshot,
+  { layout, places }: Scene,
+  sizer: TextSizer,
+  fontFamily: string,
+): SVGGElement {
   const nodes = createSvg('g', textAttributes(fontFamily, TITLE_BOX));
-  const drawNode = (id: NodeId, box: Rect) => {
+  for (const [id, box] of layout.boxes) {
     const { branch } = places.get(id) as Place;
     const isRoot = id === document.rootId;
     const title = document.get(id)?.title ?? '';
-    const group = createSvg('g', { transform: `translate(${box.x} ${box.y})` });
-    const { width, height } = box;
-    const frame = createSvg('rect', {
-      width,
-      height,
+    const group = createBox(title, box, {
       rx: NODE_STYLE.cornerRadius,
       fill: lightColor(isRoot ? 'root' : 'surface'),
       stroke: lightBranchColor(branch),
       'stroke-width': 1.5,
     });
-    group.append(tooltipOf(title), frame);
     const fill = lightColor(isRoot ? 'root-text' : 'text');
-    group.append(...drawText(sizers.titles.measure(title), TITLE_BOX, sizers.titles, fill));
+    group.append(...drawText(sizer.measure(title), TITLE_BOX, sizer, fill));
     nodes.append(group);
-  };
-  for (const [id, box] of layout.boxes) drawNode(id, box);
+  }
+  return nodes;
+}
 
-  svg.append(edges, lines, heads, labels, nodes);
-  const content = new XMLSerializer().serializeToString(svg);
-  return {
-    text: `<?xml version="1.0" encoding="UTF-8"?>\n${content}\n`,
-    hiddenCount: document.size - layout.boxes.size,
-  };
+/** A frame with the full text as its tooltip, because the drawn text may be shortened. */
+function createBox(
+  text: string,
+  { x, y, width, height }: Rect,
+  frame: Readonly<Record<string, string | number>>,
+): SVGGElement {
+  const group = createSvg('g', { transform: `translate(${x} ${y})` });
+  const tooltip = createSvg('title');
+  tooltip.textContent = xmlText(text);
+  group.append(tooltip, createSvg('rect', { width, height, ...frame }));
+  return group;
 }
 
 function textAttributes(fontFamily: string, { fontSize }: TextBoxStyle) {
@@ -101,13 +130,6 @@ function textAttributes(fontFamily: string, { fontSize }: TextBoxStyle) {
     'text-anchor': 'middle',
     'text-rendering': 'geometricPrecision',
   };
-}
-
-/** The full text, because the drawn one may be shortened. */
-function tooltipOf(text: string): SVGTitleElement {
-  const tooltip = createSvg('title');
-  tooltip.textContent = xmlText(text);
-  return tooltip;
 }
 
 /**

@@ -1,8 +1,8 @@
 import type { Rect } from '../geometry/index.ts';
 import { DEFAULT_SPACING, type Curve, type DropPlace } from '../layout/index.ts';
+import { curvePath } from './paths.ts';
 import { NODE_STYLE } from './style.ts';
 import { createSvg } from './svg.ts';
-import { curvePath } from './visible-references.ts';
 
 const MARKER = { width: 60, height: 6 };
 const HALO = 5;

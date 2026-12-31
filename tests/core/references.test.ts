@@ -30,9 +30,21 @@ function open(...references: string[]): DocumentSession {
   return opened.session;
 }
 
+test('are listed in the reading order of the ideas where they start', () => {
+  expect(open().document.hasReferences).toBe(false);
+  const { document } = open('b1>a', 'a2-b', 'a1=b1', 'a1>a2');
+  expect(document.hasReferences).toBe(true);
+  expect(document.references().map(({ fromId, toId }) => fromId + toId)).toEqual([
+    'a1b1',
+    'a1a2',
+    'a2b',
+    'b1a',
+  ]);
+});
+
 const SIGNS = { none: '-', end: '>', both: '=' };
 const shown = ({ document }: DocumentSession) =>
-  [...document.references()].map(({ fromId, toId, arrows }) => fromId + SIGNS[arrows] + toId);
+  document.references().map(({ fromId, toId, arrows }) => fromId + SIGNS[arrows] + toId);
 
 const set = (fromId: NodeId, toId: NodeId, arrows: Arrows): DocumentCommand => ({
   type: 'set-reference',
@@ -218,10 +230,7 @@ describe('labels', () => {
     const session = open('a1>a2');
     label(session, 'a1', 'a2', 'x');
     session.execute({ type: 'duplicate-branch', nodeId: 'a' });
-    expect([...session.document.references()].map((reference) => reference.label)).toEqual([
-      'x',
-      'x',
-    ]);
+    expect(session.document.references().map((reference) => reference.label)).toEqual(['x', 'x']);
   });
 
   test('are checked', () => {

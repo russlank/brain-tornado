@@ -57,6 +57,14 @@ export function centerAt(camera: Camera, world: Point, viewport: Size): Camera {
   };
 }
 
+/** Whether a world rectangle can be shown completely without changing the scale. */
+export function fitsView({ scale }: Camera, rect: Size, viewport: Size, margin: number): boolean {
+  return (
+    rect.width * scale <= viewport.width - 2 * margin &&
+    rect.height * scale <= viewport.height - 2 * margin
+  );
+}
+
 /** Moves the camera as little as possible so that a world rectangle is inside the view. */
 export function revealRect(camera: Camera, rect: Rect, viewport: Size, margin: number): Camera {
   const start = toScreen(camera, rect);

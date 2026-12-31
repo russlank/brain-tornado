@@ -39,12 +39,11 @@ export function createSampleDocument(): DocumentData {
     return id;
   };
   const rootId = add(SAMPLE);
-  const idOf = (title: string) => Object.values(nodes).find((node) => node.title === title)?.id;
+  const titled = (title: string) =>
+    Object.values(nodes).find((node) => node.title === title) as IdeaNode;
   for (const [from, to, arrows, label] of REFERENCES) {
-    const [fromId, toId] = [idOf(from), idOf(to)];
-    const node = nodes[fromId ?? ''];
-    if (node && toId)
-      nodes[node.id] = { ...node, references: [{ toId, arrows, ...(label && { label }) }] };
+    const reference = { toId: titled(to).id, arrows, ...(label !== undefined && { label }) };
+    nodes[titled(from).id] = { ...titled(from), references: [reference] };
   }
   return { documentId: 'sample', rootId, nodes };
 }

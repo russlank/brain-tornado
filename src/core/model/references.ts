@@ -1,17 +1,14 @@
 import type { Issue } from '../result.ts';
-import type { IdeaNode, NodeId, NodeReference } from './node.ts';
-
-/** `end`: at the idea that the reference leads to. A reference to the start is one the other way. */
-export const ARROWS = ['none', 'end', 'both'] as const;
-export type Arrows = (typeof ARROWS)[number];
-
-export function isArrows(value: unknown): value is Arrows {
-  return (ARROWS as readonly unknown[]).includes(value);
-}
+import { sameNodeReference, type IdeaNode, type NodeId, type NodeReference } from './node.ts';
 
 /** A connection between two ideas beside the hierarchy. There is at most one between any two. */
 export interface Reference extends NodeReference {
   readonly fromId: NodeId;
+}
+
+export function sameReference(a: Reference | undefined, b: Reference | undefined): boolean {
+  if (!a || !b) return a === b;
+  return a.fromId === b.fromId && sameNodeReference(a, b);
 }
 
 /** For each idea that references lead to, the ideas where they start. */

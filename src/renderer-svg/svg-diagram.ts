@@ -5,12 +5,13 @@ import type { Camera } from '../view/index.ts';
 import { describeNode } from './describe-node.ts';
 import { drawDropPreview, drawReferencePreview } from './drop-preview.ts';
 import { NodeElement } from './node-element.ts';
+import { edgePath } from './paths.ts';
 import { ReferenceElement } from './reference-element.ts';
-import { createScene, curve, type DiagramSource, type Place, type Scene } from './scene.ts';
+import { createScene, type DiagramSource, type Place, type Scene } from './scene.ts';
 import { DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
 import { arrangeChildren, createSvg, setAttributes } from './svg.ts';
 import { createSizers, type TextSizers } from './text-sizer.ts';
-import { keyOf } from './visible-references.ts';
+import { lineKeyOf } from './visible-references.ts';
 
 export interface DiagramOptions {
   readonly label?: string;
@@ -34,8 +35,8 @@ export interface DragPreview {
 let diagramCount = 0;
 
 /**
- * Draws one view as SVG that fills a container, which must be positioned. It keeps only derived data, all of which is rebuilt
- * from the document, and it never changes the document or the view.
+ * Draws one view as SVG that fills a container, which must be positioned. It keeps only derived
+ * data, all of which is rebuilt from the document, and it never changes the document or the view.
  */
 export class SvgDiagram {
   readonly svg: SVGSVGElement;
@@ -159,7 +160,7 @@ export class SvgDiagram {
 
   /** Where the label of a reference is, or would be; undefined when its line is not shown. */
   labelBoxOf({ fromId, toId }: Reference): Rect | undefined {
-    const line = this.#scene?.references.get(keyOf(fromId, toId));
+    const line = this.#scene?.references.get(lineKeyOf(fromId, toId));
     return (
       line && (line.label?.box ?? labelBox(line.curve, this.#sizers.labels.measure('').size, []))
     );
@@ -169,7 +170,7 @@ export class SvgDiagram {
     if (!(target instanceof Element) || !this.svg.contains(target)) return undefined;
     const key = target.closest('[data-reference]')?.getAttribute('data-reference');
     const line = key ? this.#scene?.references.get(key) : undefined;
-    if (line) return { part: 'reference', reference: line.reference };
+    if (line) return { part: 'reference', reference: line.references[0] };
     const nodeId = target.closest('[data-node-id]')?.getAttribute('data-node-id');
     if (nodeId === null || nodeId === undefined) return undefined;
     if (target.closest('.bt-toggle')) return { nodeId, part: 'toggle' };
@@ -196,7 +197,7 @@ export class SvgDiagram {
         title,
         hasNotes: Boolean(node?.notes),
         description: describeNode(document, id),
-        sizedText: this.#sizers.titles.measure(title),
+        sizedTitle: this.#sizers.titles.measure(title),
         collapsed: node?.children.length ? collapsed : undefined,
         hiddenCount: collapsed ? document.descendantsOf(id).length : 0,
       });
@@ -223,12 +224,13 @@ export class SvgDiagram {
 
   #markReferences(): void {
     const selectedIds = new Set(this.#selectedIds);
-    const { fromId, toId } = this.#selectedReference ?? {};
+    const selected = this.#selectedReference;
+    const selectedKey = selected && lineKeyOf(selected.fromId, selected.toId);
     for (const [key, element] of this.#references) {
       const line = this.#scene?.references.get(key);
       if (!line) continue;
       element.setSelected(
-        line.reference.fromId === fromId && line.reference.toId === toId,
+        key === selectedKey,
         selectedIds.has(line.fromId) || selectedIds.has(line.toId),
       );
     }
@@ -245,7 +247,7 @@ export class SvgDiagram {
         this.#edgesLayer.append(path);
       }
       const branchClass = branchClassOf(places.get(childId)?.branch) ?? '';
-      setAttributes(path, { class: `bt-edge ${branchClass}`, d: curve(start, end) });
+      setAttributes(path, { class: `bt-edge ${branchClass}`, d: edgePath(start, end) });
     }
   }
 }

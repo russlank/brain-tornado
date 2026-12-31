@@ -1,6 +1,7 @@
 export {
   centerAt,
   fitCamera,
+  fitsView,
   MAX_SCALE,
   MIN_SCALE,
   panBy,

@@ -1,4 +1,4 @@
-import type { DocumentSnapshot, NodeId } from '../core/index.ts';
+import { displayTitle, type DocumentSnapshot, type NodeId } from '../core/index.ts';
 
 const MAX_TITLES = 5;
 
@@ -8,7 +8,7 @@ export function describeNode(document: DocumentSnapshot, id: NodeId): string {
   for (const { fromId, toId, arrows, label } of document.referencesOf(id)) {
     const other = document.get(fromId === id ? toId : fromId);
     const list = arrows !== 'end' ? titles.related : fromId === id ? titles.to : titles.from;
-    const title = other?.title.trim() || 'Untitled';
+    const title = displayTitle(other?.title);
     list.push(label === undefined ? title : `${title} (${label})`);
   }
   return [

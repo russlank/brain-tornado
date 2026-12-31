@@ -29,9 +29,9 @@ const MIN_EDIT_SCALE = 0.85;
 const MIN_WIDTH = 160;
 
 /**
- * Edits one title or label in a normal text field above the diagram, so that selection, clipboard, spelling
- * and input methods work as usual. Enter, Tab and leaving the field commit, Shift+Enter adds a line
- * and Escape cancels.
+ * Edits one title or label in a normal text field above the diagram, so that selection, clipboard,
+ * spelling and input methods work as usual. Enter, Tab and leaving the field commit, Shift+Enter
+ * adds a line and Escape cancels.
  */
 export class TextEditor {
   readonly #host: HTMLElement;

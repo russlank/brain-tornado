@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   centerAt,
   fitCamera,
+  fitsView,
   MAX_SCALE,
   MIN_SCALE,
   panBy,
@@ -32,6 +33,13 @@ test.each([2, 0.3, 1000, 0.0001])('zooming by %d keeps the point under the point
   expect(after.y).toBeCloseTo(before.y);
   expect(zoomed.scale).toBeGreaterThanOrEqual(MIN_SCALE);
   expect(zoomed.scale).toBeLessThanOrEqual(MAX_SCALE);
+});
+
+test('a rectangle fits when there is room for it and its margin at this scale', () => {
+  const viewport = { width: 120, height: 70 };
+  expect(fitsView(camera, { width: 200, height: 100 }, viewport, 10)).toBe(true);
+  expect(fitsView(camera, { width: 201, height: 100 }, viewport, 10)).toBe(false);
+  expect(fitsView(camera, { width: 200, height: 101 }, viewport, 10)).toBe(false);
 });
 
 test('zooming out below the minimum does not zoom in', () => {

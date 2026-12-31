@@ -1,4 +1,4 @@
-import { createSession, type DocumentSnapshot } from '../core/index.ts';
+import { createSession, displayTitle, type DocumentSnapshot } from '../core/index.ts';
 import { Editor } from '../editor/index.ts';
 import './app.css';
 import { connectActionButtons } from './action-buttons.ts';
@@ -272,7 +272,7 @@ void recovery?.offer(async (title, storedAt) => {
   // Restoring would replace what the user has begun meanwhile. The question comes at the next start.
   const isTyping = document.activeElement instanceof HTMLTextAreaElement;
   if (isTyping || session.revision > 0) return 'cancel';
-  const name = title.trim() || 'Untitled';
+  const name = displayTitle(title);
   element('#recovery-question', HTMLElement).textContent =
     `“${name}” has unsaved changes from ${storedAt.toLocaleString()}. Restore them?`;
   return recoveryDialog.ask();
@@ -285,7 +285,7 @@ function unsavedWork(): DocumentSnapshot | undefined {
 }
 
 function showDocumentState(): void {
-  const title = session.document.get(session.document.rootId)?.title.trim() || 'Untitled';
+  const title = displayTitle(session.document.get(session.document.rootId)?.title);
   const isUnsaved = session.hasUnsavedChanges;
   document.title = `${isUnsaved ? '• ' : ''}${title} – BrainTornado`;
   const state = element('#document-state', HTMLElement);

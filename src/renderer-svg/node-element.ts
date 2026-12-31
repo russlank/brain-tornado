@@ -1,13 +1,13 @@
-import type { NodeId } from '../core/index.ts';
+import { displayTitle, type NodeId } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
 import { NODE_STYLE, TITLE_BOX } from './style.ts';
 import { createSvg, setAttributes } from './svg.ts';
-import { placeLines, type SizedText } from './text-sizer.ts';
+import { createLines, type SizedText } from './text-sizer.ts';
 
 export interface NodeAppearance {
   readonly box: Rect;
   readonly title: string;
-  readonly sizedText: SizedText;
+  readonly sizedTitle: SizedText;
   readonly hasNotes: boolean;
   /** What a screen reader tells besides the title; may be empty. */
   readonly description: string;
@@ -29,7 +29,7 @@ export class NodeElement {
   readonly #text = createSvg('text', { class: 'bt-text' });
   #notesMark: SVGGElement | undefined;
   #toggle: { group: SVGGElement; label: SVGTextElement } | undefined;
-  #sizedText: SizedText | undefined;
+  #sizedTitle: SizedText | undefined;
   #classes = '';
   #isActive = false;
   #isDragged = false;
@@ -50,7 +50,7 @@ export class NodeElement {
     this.#updateClasses();
     setAttributes(this.group, {
       transform: `translate(${box.x} ${box.y})`,
-      'aria-label': title.trim() || 'Untitled',
+      'aria-label': displayTitle(title),
       'aria-level': appearance.level,
       'aria-posinset': appearance.position,
       'aria-setsize': appearance.siblingCount,
@@ -62,7 +62,7 @@ export class NodeElement {
 
     setAttributes(this.#box, { width: box.width, height: box.height });
     if (this.#tooltip.textContent !== title) this.#tooltip.textContent = title;
-    this.#updateText(appearance.sizedText);
+    this.#updateTitle(appearance.sizedTitle);
     this.#updateNotesMark(appearance);
     this.#updateToggle(appearance);
   }
@@ -84,16 +84,10 @@ export class NodeElement {
     setAttributes(this.group, { class: this.#classes + active + dragged });
   }
 
-  #updateText(sizedText: SizedText): void {
-    if (sizedText === this.#sizedText) return;
-    this.#sizedText = sizedText;
-    this.#text.replaceChildren(
-      ...placeLines(sizedText, TITLE_BOX).map(({ line, x, y }) => {
-        const span = createSvg('tspan', { x, y });
-        span.textContent = line;
-        return span;
-      }),
-    );
+  #updateTitle(sizedTitle: SizedText): void {
+    if (sizedTitle === this.#sizedTitle) return;
+    this.#sizedTitle = sizedTitle;
+    this.#text.replaceChildren(...createLines(sizedTitle, TITLE_BOX));
   }
 
   #updateNotesMark({ box, hasNotes }: NodeAppearance): void {

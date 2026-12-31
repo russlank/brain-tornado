@@ -240,7 +240,8 @@ describe('writing', () => {
 /** References as `From sign To`, with the titles of the ideas. */
 function referencesIn(document: DocumentSnapshot): string[] {
   const title = (id: string) => document.get(id)?.title;
-  return [...document.references()]
+  return document
+    .references()
     .map(({ fromId, toId, arrows, label }) =>
       [title(fromId), arrows, title(toId), label].join(' ').trimEnd(),
     )

@@ -1,4 +1,10 @@
-import { ARROWS, type Arrows, type DocumentSnapshot, type NodeId } from '../../core/index.ts';
+import {
+  ARROWS,
+  displayTitle,
+  type Arrows,
+  type DocumentSnapshot,
+  type NodeId,
+} from '../../core/index.ts';
 import { readTitle, writeHeadingTitle, type TitleLosses } from './title-text.ts';
 
 // References are links in a section of their own at the end, and their ideas have anchors for them:
@@ -12,6 +18,7 @@ import { readTitle, writeHeadingTitle, type TitleLosses } from './title-text.ts'
 // A viewer shows them as links that can be clicked, and import recognizes them again.
 
 const HEADING = 'References';
+/** A part of the format. Another sign would make existing files unreadable. */
 const SIGNS: Readonly<Record<Arrows, string>> = { none: '–', end: '→', both: '↔' };
 
 /** The box of a task list item comes first, as Markdown wants it. */
@@ -25,9 +32,9 @@ const ITEM = new RegExp(
 export function anchorNamesOf(document: DocumentSnapshot): ReadonlyMap<NodeId, string> {
   const connected = new Set<NodeId>();
   for (const { fromId, toId } of document.references()) connected.add(fromId).add(toId);
-  if (connected.size === 0) return new Map();
   return new Map(
-    [document.rootId, ...document.descendantsOf(document.rootId)]
+    document
+      .readingOrder()
       .filter((id) => connected.has(id))
       .map((id, index) => [id, `idea-${index + 1}`]),
   );
@@ -43,15 +50,13 @@ export function writeReferences(
   names: ReadonlyMap<NodeId, string>,
 ): string[] {
   const link = (id: NodeId) => {
-    const title = document.get(id)?.title.trim() || 'Untitled';
-    return `[${writeHeadingTitle(title).replaceAll(']', '\\]')}](#${names.get(id)})`;
+    const title = writeHeadingTitle(displayTitle(document.get(id)?.title));
+    return `[${title.replaceAll(']', '\\]')}](#${names.get(id)})`;
   };
-  const items = [...names.keys()].flatMap((fromId) =>
-    (document.get(fromId)?.references ?? []).map(({ toId, arrows, label }) => {
-      const end = label === undefined ? '' : `: ${writeHeadingTitle(label)}`;
-      return `- ${link(fromId)} ${SIGNS[arrows]} ${link(toId)}${end}`;
-    }),
-  );
+  const items = document.references().map(({ fromId, toId, arrows, label }) => {
+    const end = label === undefined ? '' : `: ${writeHeadingTitle(label)}`;
+    return `- ${link(fromId)} ${SIGNS[arrows]} ${link(toId)}${end}`;
+  });
   return items.length === 0 ? [] : ['', `## ${HEADING}`, '', ...items];
 }
 
