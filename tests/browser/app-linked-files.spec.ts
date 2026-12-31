@@ -151,10 +151,8 @@ test('saves as another file, which then belongs to the document', async ({ page 
   await page.keyboard.press('Control+s');
   await expect(status(page)).toHaveText('Saved in plan.braintornado.');
   await answer(page, 'copy.braintornado');
-  await button(page, 'Export').click();
-  await button(page, 'Another document file').click();
+  await button(page, 'Save as').click();
   await expect(status(page)).toHaveText('Saved in copy.braintornado.');
-  await expect(button(page, 'Another document file')).toBeHidden();
   await addIdea(page, 'Only here');
   await page.keyboard.press('Control+s');
   await expect(status(page)).toHaveText('Saved in copy.braintornado.');

@@ -13,6 +13,7 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 - A file can be opened by dropping it into the window.
 - Alt+A switches auto-save on, every 30 seconds to 30 minutes. It works in browsers that can write into files, after the
   document was saved once.
+- "Save as" (Ctrl+Shift+S) has a button of its own beside Save. Before, it was in the export menu.
 
 ### For installations
 

@@ -175,7 +175,7 @@ const COMMANDS = {
   },
   save: { label: 'Save', keys: [{ key: 's', mod: true }], run: () => void files.save() },
   'save-as': {
-    label: 'Save as another file',
+    label: 'Save as',
     keys: [{ key: 's', mod: true, shift: true }],
     run: () => void files.saveAs(),
   },

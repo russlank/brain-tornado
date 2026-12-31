@@ -202,8 +202,8 @@ Undo does not cover zooming, selecting and collapsing. After you open another do
 If your browser writes into files:
 
 - It may ask once whether the page may change the file. It asks again after the page was closed or reloaded.
-- To save in another place, press Ctrl+Shift+S or choose Export, then "Another document file". From then on, Ctrl+S
-  writes into that file.
+- To save in another place, or under another name, press Ctrl+Shift+S or the button "Save as"
+  (the disk with a pencil). From then on, Ctrl+S writes into that file.
 - If another program has changed the file meanwhile, it is not replaced. A message tells you, and the next
   Ctrl+S asks for a file.
 - After you have opened a Markdown file, Save asks for a new file. Your Markdown file stays as it is.
@@ -224,7 +224,7 @@ Two samples are in
 
 **Export** (Ctrl+E) opens a menu:
 
-![The menu has the entries Markdown, SVG as shown, SVG with collapsed branches, and Another document file.](images/export-menu.png)
+![The menu has the entries Markdown, SVG as shown, and SVG with collapsed branches.](images/export-menu.png)
 
 "SVG as shown" leaves out what is collapsed, and tells how many ideas that are. The picture always has light
 colors and does not contain notes. It looks like this:
@@ -240,7 +240,7 @@ changed or left out, a message says what:
 
 ## Save by itself
 
-Press Alt+A, or the button beside Save, and choose how often: from every 30 seconds to every 30 minutes.
+Press Alt+A, or the button with the disk and the clock, and choose how often: from every 30 seconds to every 30 minutes.
 
 ![The menu Save automatically, set to every 5 minutes.](images/auto-save.png)
 

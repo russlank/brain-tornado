@@ -3,6 +3,7 @@ const ICONS: Readonly<Record<string, string>> = {
   new: 'M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6',
   open: 'M3 19V5h6l2 3h9v3M3 19l3-8h16l-3 8z',
   save: 'M4 4h13l3 3v13H4zM8 4v5h7V4M8 20v-6h8v6',
+  'save-as': 'M11 20H4V4h13l3 3v3M8 4v5h7V4M13.5 21l.8-3.3 5.2-5.2 2.5 2.5-5.2 5.2z',
   'auto-save': 'M11 20H4V4h13l3 3v4M8 4v5h7V4M17 13.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8M17 15.5v2l1.5 1',
   export: 'M12 15V3M8 7l4-4 4 4M5 12v8h14v-8',
   undo: 'M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9',

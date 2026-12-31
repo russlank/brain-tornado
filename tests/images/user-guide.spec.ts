@@ -65,7 +65,7 @@ async function addNames(page: Page, bar: string, side: 'above' | 'below') {
 test('window', async ({ page }) => {
   await node(page, 'Herbs').click();
   await addNumbers(page, [
-    [772, 20],
+    [806, 20],
     [40, 75],
     [942, 20],
     [262, 624],
@@ -153,14 +153,14 @@ test('map', async ({ page }) => {
 
 test('export menu', async ({ page }) => {
   await page.keyboard.press('Control+e');
-  const clip = { x: 0, y: 0, width: 520, height: 230 };
+  const clip = { x: 0, y: 0, width: 560, height: 190 };
   await page.screenshot({ path: `${IMAGES}/export-menu.png`, clip });
 });
 
 test('auto-save', async ({ page }) => {
   await page.keyboard.press('Alt+a');
   await page.getByRole('combobox', { name: 'Save automatically' }).selectOption('Every 5 minutes');
-  const clip = { x: 0, y: 0, width: 540, height: 190 };
+  const clip = { x: 0, y: 0, width: 580, height: 190 };
   await page.screenshot({ path: `${IMAGES}/auto-save.png`, clip });
 });
 
