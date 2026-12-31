@@ -25,6 +25,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectNoViolations(page, 'start');
       await startWithSample(page);
       await expectNoViolations(page, 'sample');
+      await button(page, 'Auto-save').click();
+      await expectNoViolations(page, 'auto-save');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => {
+        document.querySelector('#update-status')?.append('Version 9.9.9 is ready.');
+        document.querySelector('#drop-hint')?.removeAttribute('hidden');
+      });
+      await expectNoViolations(page, 'notice of a new version, and hint for a dragged file');
+      await page.evaluate(() => {
+        document.querySelector('#update-status')?.replaceChildren();
+        document.querySelector('#drop-hint')?.setAttribute('hidden', '');
+      });
       await button(page, 'Export').click();
       await expectNoViolations(page, 'export menu');
       await page.keyboard.press('Escape');
@@ -32,7 +44,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expectNoViolations(page, 'title field');
       await page.getByRole('textbox', { name: 'Title' }).fill('x'.repeat(10_001));
       await page.keyboard.press('Enter');
-      await expect(page.getByRole('status')).not.toBeEmpty();
+      await expect(page.locator('#status')).not.toBeEmpty();
       await expectNoViolations(page, 'message');
       await page.getByRole('textbox', { name: 'Title' }).fill('Idea');
       await page.keyboard.press('Enter');

@@ -122,10 +122,23 @@ another. Files that you saved can be opened everywhere.
 
 - **Use HTTPS.** Only on HTTPS pages and localhost do browsers offer
   [recovery after a crash](user-guide.md#unsaved-work-and-recovery) and
-  [saving into the same file](user-guide.md#files).
+  [saving into the same file](user-guide.md#files), [installing](user-guide.md#install-it-like-a-program) and starting
+  without a connection.
 - **There is no login.** Everybody who reaches the address can use the application, but nobody can see the
   documents of others. If only some people should open it, let your proxy ask for a password.
 - **Name the version**, as the examples below do. Then you decide when it changes.
+
+### New versions, and going back
+
+Browsers keep the files of the application, so that it starts without a connection. After an upgrade, open pages notice
+the new version within an hour and [offer it to the user](user-guide.md#new-versions). You need to do nothing.
+
+Going back to an older version works the same way, **but not to a version before 0.4.0**. Those cannot replace the files
+in the browsers, which then keep showing the newer version. Each user would have to delete the data of the site in the
+browser. That also deletes [recovery copies](user-guide.md#unsaved-work-and-recovery), so save first.
+
+If a proxy asks for a password, the check for a new version may fail until the user has logged in again. The application
+keeps working meanwhile.
 
 ## Docker Compose
 
@@ -219,10 +232,10 @@ Download `brain-tornado-app-<version>.tar.gz` from the
 [releases](https://github.com/russlank/brain-tornado/releases), unpack it and copy the content of the folder, or
 build the same files with `npm run build` and copy `dist/app/`. It works from any path. Two rules are worth setting:
 
-| Path       | Header                                               | Why                                                    |
-| ---------- | ---------------------------------------------------- | ------------------------------------------------------ |
-| `/assets/` | `Cache-Control: public, max-age=31536000, immutable` | The names contain a hash, so the content never changes |
-| the rest   | `Cache-Control: no-cache`                            | The browser then notices a new version                 |
+| Path       | Header                                               | Why                                                                                                  |
+| ---------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/assets/` | `Cache-Control: public, max-age=31536000, immutable` | The names contain a hash, so the content never changes                                               |
+| the rest   | `Cache-Control: no-cache`                            | The browser then notices a new version. This matters most for `service-worker.js` and `version.json` |
 
 [deploy/docker/nginx.conf](../deploy/docker/nginx.conf) does this for nginx. It also has a Content Security
 Policy that forbids the page to load or run anything from elsewhere.
@@ -266,6 +279,7 @@ application against it.
 | Docker does not find `russlank/brain-tornado` | It is not published before version 0.2.0. [Build the image](#with-an-image-from-the-source)                                                                   |
 | Other computers cannot open the page          | `127.0.0.1` keeps them out on purpose. Read [For other people](#for-other-people), then set `BRAIN_TORNADO_BIND` in Compose, or better use a proxy with HTTPS |
 | Only empty bars, or an empty page             | `index.html` was opened from the disk, or files are missing on the web host. The console of the browser names them                                            |
-| The old version after an upgrade              | Reload the page. If that does not help, the web host sends the wrong [headers](#any-web-host)                                                                 |
+| The old version after an upgrade              | Press F1, choose "Check for updates", then reload. If that does not help, the web host sends the wrong [headers](#any-web-host)                               |
+| The newer version after going back            | Versions before 0.4.0 cannot replace it. See [New versions, and going back](#new-versions-and-going-back)                                                     |
 | `npm ci` complains about the engine           | Node.js is too old. `node --version` should say 24, or 26 and later                                                                                           |
 | No question about unsaved work after a crash  | The page has no HTTPS, or it is [another address](#one-address-one-memory)                                                                                    |

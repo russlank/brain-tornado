@@ -28,6 +28,7 @@ your device there too. Press F1 and "Open the sample" for a tree to play with.
 - **Direct.** Drag a branch to move it. The preview shows exactly where it will land.
 - **Safe.** Every step can be undone, files are checked before they replace your work, and unsaved work
   can be recovered after a crash.
+- **At hand.** Install it like a program. It then starts from the desktop, also without a connection.
 - **Open.** Documents are readable JSON. Exchange them as Markdown, and export pictures as SVG.
 - **Yours.** Nothing leaves your device.
 - **Embeddable.** The editor needs no framework, and the document engine also works without a browser.
@@ -119,7 +120,8 @@ minutes. In short:
 | Collapse or expand | Space, or a click on the circle beside an idea                                              |
 | Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                                     |
 | Find               | Ctrl+F, then Enter or F3 for the next match, with Shift for the previous one                |
-| Save and open      | Ctrl+S and Ctrl+O; Ctrl+Shift+S saves as another file                                       |
+| Save and open      | Ctrl+S and Ctrl+O, or drop a file into the window; Ctrl+Shift+S saves as another file       |
+| Save by itself     | Alt+A, then choose how often (Chrome and Edge)                                              |
 | Change the colors  | Alt+T: as the system, light or dark                                                         |
 | Reach the bars     | F6 goes from area to area, arrow keys from button to button                                 |
 | Leave the diagram  | Shift+Tab, or Escape and then Tab                                                           |
@@ -137,20 +139,28 @@ The icons offer the same actions; point at one to see its name and key.
 
 ### Files
 
-| Format   | Open | Save | Contains                                                            |
-| -------- | ---- | ---- | ------------------------------------------------------------------- |
-| JSON     | Yes  | Yes  | Everything. This is the format to work with                         |
-| Markdown | Yes  | Yes  | Titles, notes, hierarchy and order. The page tells what is left out |
-| SVG      | No   | Yes  | The picture, for documents and other programs                       |
+| Format          | Open | Save | Contains                                                            |
+| --------------- | ---- | ---- | ------------------------------------------------------------------- |
+| `.braintornado` | Yes  | Yes  | Everything. This is the format to work with. It is JSON inside      |
+| Markdown        | Yes  | Yes  | Titles, notes, hierarchy and order. The page tells what is left out |
+| SVG             | No   | Yes  | The picture, for documents and other programs                       |
 
 Two samples to open are in [examples/documents](examples/documents).
 
-In Chrome and Edge, saving writes into the file that you have opened or chosen. In other browsers it downloads a
-new file. No file is written without being asked. While there are unsaved changes, the
+Files with the ending `.json`, from version 0.3.0 and before, still open.
+
+In Chrome and Edge, saving writes into the file that you have opened or chosen, and can repeat that by itself. In
+other browsers it downloads a new file. No file is written before you have saved into it once. While there are unsaved changes, the
 browser keeps a copy on this device and offers it after a crash or a closed page. The copy is
 removed when the document is saved or given up. It is stored unencrypted, so save or discard your work
 before you leave a shared computer. If you change the colors or switch off the map, the browser remembers
-that too.
+that too, and also how often to save.
+
+### Install
+
+Chrome, Edge and Safari can install the application from its page, with an icon and a window of its own. It then also
+starts without a connection, and a double-click on a `.braintornado` file can open it. When there is a newer version, a
+notice says so; you decide when to load it. The [user guide](docs/user-guide.md#install-it-like-a-program) shows how.
 
 ## Embed
 
@@ -196,7 +206,9 @@ action, command and file format.
 - Diagrams grow to the right only; positions are always calculated.
 - Titles are plain text, and notes are shown as their source.
 - Up to 1,000 visible ideas are [measured](docs/performance.md); a document can have 50,000.
-- Only Chrome, Edge and similar browsers can save into the same file again, on HTTPS or localhost.
+- Only Chrome, Edge and similar browsers can save into the same file again, and so save by themselves, on HTTPS or
+  localhost.
+- Installing and starting without a connection need HTTPS or localhost.
 - Recovery after a crash needs HTTPS or localhost, and about 5 MB of storage at most.
 
 The limitations of the [editor](docs/editor.md#limitations) and of [Markdown](docs/formats.md#markdown)

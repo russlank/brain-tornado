@@ -1,0 +1,10 @@
+{
+  // The service worker, which has other global objects than a page.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "outDir": "../node_modules/.tmp/types/service-worker",
+    "tsBuildInfoFile": "../node_modules/.tmp/service-worker.tsbuildinfo"
+  },
+  "include": ["../src/service-worker"]
+}

@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/src/app/icon.svg" />
+    <link rel="apple-touch-icon" href="/src/app/icons/icon-apple-180.png" />
+    <!-- The bar of an installed application. -->
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1e2531" media="(prefers-color-scheme: dark)" />
     <title>BrainTornado</title>
     <meta
       name="description"
@@ -37,6 +41,14 @@
           <button type="button" data-command="new" data-icon="new" aria-label="New"></button>
           <button type="button" data-command="open" data-icon="open" aria-label="Open"></button>
           <button type="button" data-command="save" data-icon="save" aria-label="Save"></button>
+          <button
+            type="button"
+            id="toggle-auto-save"
+            data-icon="auto-save"
+            aria-label="Auto-save"
+            aria-pressed="false"
+            popovertarget="auto-save"
+          ></button>
           <button
             type="button"
             id="export"
@@ -133,6 +145,18 @@
           <button type="button" data-command="help" data-icon="help" aria-label="Help"></button>
         </div>
       </div>
+      <div id="auto-save" popover role="group" aria-labelledby="auto-save-label">
+        <label id="auto-save-label" for="auto-save-interval">Save automatically</label>
+        <select id="auto-save-interval" aria-describedby="auto-save-explanation" autofocus>
+          <option value="0">Off</option>
+          <option value="30">Every 30 seconds</option>
+          <option value="60">Every minute</option>
+          <option value="300">Every 5 minutes</option>
+          <option value="600">Every 10 minutes</option>
+          <option value="1800">Every 30 minutes</option>
+        </select>
+        <p id="auto-save-explanation"></p>
+      </div>
       <div id="export-menu" popover role="group" aria-label="Export as">
         <button type="button" id="export-markdown" autofocus>Markdown</button>
         <button type="button" id="export-svg">SVG as shown</button>
@@ -143,7 +167,7 @@
           popovertarget="export-menu"
           popovertargetaction="hide"
         >
-          Another JSON file
+          Another document file
         </button>
       </div>
     </header>
@@ -231,6 +255,12 @@
       <p id="status" role="status"></p>
       <button type="button" id="dismiss" data-icon="close" aria-label="Dismiss message"></button>
     </div>
+    <div id="update">
+      <p id="update-status" role="status"></p>
+      <button type="button" id="update-reload">Reload</button>
+      <button type="button" id="update-close" data-icon="close" aria-label="Later"></button>
+    </div>
+    <div id="drop-hint" aria-hidden="true" hidden>Drop the file to open it</div>
     <dialog id="unsaved" aria-labelledby="unsaved-question">
       <form method="dialog">
         <p id="unsaved-question">Save the changes to the current document?</p>
@@ -264,6 +294,8 @@
             <a id="identity" target="_blank" rel="noopener"></a>
             <br />© 2026 Russlan Kafri, MIT License
           </p>
+          <button type="button" id="check-update">Check for updates</button>
+          <span id="check-result" role="status"></span>
           <a
             href="https://github.com/russlank/brain-tornado/blob/main/docs/user-guide.md"
             target="_blank"

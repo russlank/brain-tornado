@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import packageJson from './package.json' with { type: 'json' };
+import { webApp } from './scripts/web-app.ts';
 
 /** The examples import the package by its name; here that means the source files. */
 const source = fileURLToPath(new URL('./src/index.ts', import.meta.url));
@@ -16,7 +17,10 @@ function findCommit(): string {
   }
 }
 
+const release = { version: packageJson.version, commit: findCommit() };
+
 export default defineConfig({
+  plugins: [webApp(release)],
   // Relative asset URLs: the build works from any path on a static host.
   base: './',
   // The licenses of bundled packages require their text to be delivered along.
@@ -28,7 +32,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
   },
   define: {
-    __APP_VERSION__: JSON.stringify(packageJson.version),
-    __APP_COMMIT__: JSON.stringify(findCommit()),
+    __APP_VERSION__: JSON.stringify(release.version),
+    __APP_COMMIT__: JSON.stringify(release.commit),
   },
 });

@@ -143,6 +143,10 @@ h1 {
   anchor-name: --export;
 }
 
+#toggle-auto-save {
+  anchor-name: --auto-save;
+}
+
 footer {
   gap: 0.75rem;
   min-height: 1.9rem;
@@ -298,6 +302,32 @@ dialog {
   border-color: transparent;
 }
 
+#auto-save {
+  position-anchor: --auto-save;
+  position-area: bottom span-right;
+  box-sizing: border-box;
+  width: 17rem;
+  margin: 0.35rem 0;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+#auto-save select {
+  width: 100%;
+  padding: 0.35rem;
+  margin-top: 0.4rem;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0.4rem;
+}
+
+#auto-save p {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+}
+
 #details {
   inset: auto 0.6rem 2.4rem auto;
   max-width: min(24rem, calc(100% - 1.2rem));
@@ -418,10 +448,33 @@ dialog p {
   stroke: none;
 }
 
+#about button {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.78rem;
+}
+
+#check-result:empty {
+  /* Without the gap around it. */
+  position: absolute;
+}
+
 #about a:has(.icon) {
   display: inline-flex;
   gap: 0.35rem;
   align-items: center;
+}
+
+/* Lets the events through to the page. */
+#drop-hint {
+  position: fixed;
+  inset: 0.75rem;
+  display: grid;
+  place-items: center;
+  font-size: 1.3rem;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent-soft) 93%, transparent);
+  border: 3px dashed var(--accent);
+  border-radius: 1rem;
 }
 
 kbd {
@@ -453,7 +506,32 @@ kbd {
   box-shadow: var(--shadow);
 }
 
+/* Above the diagram, away from messages about what the user does. */
+#update {
+  position: fixed;
+  top: 3.6rem;
+  left: 50%;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
+  padding: 0.45rem 0.5rem 0.45rem 1rem;
+  font-size: 0.88rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 0.6rem;
+  box-shadow: var(--shadow);
+  translate: -50%;
+}
+
+#update p {
+  margin: 0;
+}
+
 /* Not hidden, because screen readers announce only changes of an element that is already there. */
+#update:has(#update-status:empty),
 #message:has(#status:empty) {
   clip-path: inset(50%);
   pointer-events: none;

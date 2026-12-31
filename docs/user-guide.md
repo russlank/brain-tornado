@@ -18,6 +18,9 @@ On a Mac, use Cmd where this page says Ctrl.
 - [Get around in a large tree](#get-around-in-a-large-tree)
 - [Undo](#undo)
 - [Files](#files)
+- [Save by itself](#save-by-itself)
+- [Install it like a program](#install-it-like-a-program)
+- [New versions](#new-versions)
 - [Unsaved work and recovery](#unsaved-work-and-recovery)
 - [Colors](#colors)
 - [Document details](#document-details)
@@ -39,7 +42,7 @@ When you open the application, there is one idea, the **root**. It is selected, 
 
    ![Summer party has the children Food and Music. Food has the child Ask who brings what.](images/first-tree.png)
 
-5. Press Ctrl+S. Chrome and Edge ask where to put the file `Summer party.json`. Firefox and Safari download it.
+5. Press Ctrl+S. Chrome and Edge ask where to put the file `Summer party.braintornado`. Firefox and Safari download it.
 
 That is most of what you need: **Tab goes deeper, Enter stays on the level, arrow keys go around.** You never
 place anything by hand. The program arranges the ideas. Alt+N starts another document.
@@ -183,37 +186,45 @@ Undo does not cover zooming, selecting and collapsing. After you open another do
 
 ## Files
 
-| Format       | What for                                                              | Button |
-| ------------ | --------------------------------------------------------------------- | ------ |
-| **JSON**     | Your work. Only this format keeps everything                          | Save   |
-| **Markdown** | An outline as text, for other programs. Can be opened again           | Export |
-| **SVG**      | A picture for documents, slides and web pages. Cannot be opened again | Export |
+| Format                             | What for                                                              | Button |
+| ---------------------------------- | --------------------------------------------------------------------- | ------ |
+| **BrainTornado** (`.braintornado`) | Your work. Only this format keeps everything                          | Save   |
+| **Markdown**                       | An outline as text, for other programs. Can be opened again           | Export |
+| **SVG**                            | A picture for documents, slides and web pages. Cannot be opened again | Export |
 
 **Save** (Ctrl+S) works in one of two ways. It depends on what your browser allows:
 
-| Browser                                                           | What Save does                                                                                                                      |
-| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Chrome, Edge** and similar, on a page with HTTPS or `localhost` | Asks for a file the first time. After that, Ctrl+S writes into the same file. This also works with a JSON file that you have opened |
-| **Firefox, Safari**, and pages without HTTPS                      | Downloads a new file each time, usually into the folder "Downloads". Keep the newest one                                            |
+| Browser                                                           | What Save does                                                                                                                 |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Chrome, Edge** and similar, on a page with HTTPS or `localhost` | Asks for a file the first time. After that, Ctrl+S writes into the same file. This also works with a file that you have opened |
+| **Firefox, Safari**, and pages without HTTPS                      | Downloads a new file each time, usually into the folder "Downloads". Keep the newest one                                       |
 
 If your browser writes into files:
 
 - It may ask once whether the page may change the file. It asks again after the page was closed or reloaded.
-- To save in another place, press Ctrl+Shift+S or choose Export, then "Another JSON file". From then on, Ctrl+S
+- To save in another place, press Ctrl+Shift+S or choose Export, then "Another document file". From then on, Ctrl+S
   writes into that file.
 - If another program has changed the file meanwhile, it is not replaced. A message tells you, and the next
   Ctrl+S asks for a file.
-- After you have opened a Markdown file, Save asks for a new JSON file. Your Markdown file stays as it is.
+- After you have opened a Markdown file, Save asks for a new file. Your Markdown file stays as it is.
 
 If your browser downloads: some browsers ask for a place first. If you cancel there, no file is written, but the
 application cannot notice that and treats your work as saved. Press Ctrl+S again in that case.
 
-**Open** (Ctrl+O) reads JSON and Markdown files. Two samples are in
+**Open** (Ctrl+O) reads BrainTornado and Markdown files. You can also drag a file from a folder and drop it into the
+window:
+
+![A frame around the window says: Drop the file to open it.](images/drop-file.png)
+
+Files that were saved with version 0.3.0 or before end with `.json`. They open as before, and Ctrl+S keeps writing into
+them. To give one the new ending, use Ctrl+Shift+S, or simply rename it. The content is the same.
+
+Two samples are in
 [examples/documents](../examples/documents).
 
 **Export** (Ctrl+E) opens a menu:
 
-![The menu has the entries Markdown, SVG as shown, SVG with collapsed branches, and Another JSON file.](images/export-menu.png)
+![The menu has the entries Markdown, SVG as shown, SVG with collapsed branches, and Another document file.](images/export-menu.png)
 
 "SVG as shown" leaves out what is collapsed, and tells how many ideas that are. The picture always has light
 colors and does not contain notes. It looks like this:
@@ -226,6 +237,51 @@ changed or left out, a message says what:
 ![A message says that weekend-trip.md was opened with changes, and lists three of them.](images/import-message.png)
 
 [File formats](formats.md) has all details.
+
+## Save by itself
+
+Press Alt+A, or the button beside Save, and choose how often: from every 30 seconds to every 30 minutes.
+
+![The menu Save automatically, set to every 5 minutes.](images/auto-save.png)
+
+- **Save once yourself first.** Until then there is no file to write into, and "Unsaved changes, save once" is shown
+  at the bottom. This also holds for a file that you have just opened, because the browser may ask for permission.
+- It does not disturb you. Notes that you are typing are included; a title counts when you have finished it.
+- If a file cannot be written, or another program has changed it, a message says so. It then waits until you have
+  saved again.
+- The browser remembers the choice for all documents. "Off" ends it.
+
+This works in Chrome, Edge and similar browsers, on a page with HTTPS or `localhost`. Other browsers cannot write into
+files, so the choice is gray there. Your work is still protected by the [recovery copy](#unsaved-work-and-recovery).
+
+## Install it like a program
+
+You can install the application from its page. It then has its own icon and window, and starts without a connection.
+Nothing else changes: it is the same application, and your files stay where they are.
+
+| Browser             | How to install                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| **Chrome, Edge**    | The install symbol at the right end of the address bar, or "Install" in the browser's menu  |
+| **Safari on a Mac** | The menu File, then "Add to Dock"                                                           |
+| **Firefox**         | Depends on the version and system. Without installing, it still starts without a connection |
+
+With Chrome or Edge on a computer, the installed application can also open your files: double-click a `.braintornado`
+file. The first time, the browser asks whether that is allowed. Each file opens in its own window.
+
+To start without a connection, the page must have been opened once before, with HTTPS or on `localhost`. To remove the
+application, use its menu or the list of programs of your system. Your files stay.
+
+## New versions
+
+The application asks its server at every start and once an hour whether there is a newer version. If so, it says:
+
+![Version 9.9.9 is ready. Reload, Later.](images/update.png)
+
+"Reload" starts the new version. If there are unsaved changes, the browser asks before it leaves the page, so you can
+save first. "Later" hides the notice; the new version then comes the next time
+you open or reload the page.
+
+To ask at once, press F1 and choose "Check for updates". The same place shows which version you have.
 
 ## Unsaved work and recovery
 
@@ -261,7 +317,7 @@ Alt+I, or the last button at the bottom, shows what the program knows about the 
 ![A list with the number of ideas, the last change, the file, the recovery copy and more.](images/details.png)
 
 The useful lines in daily work are "Undo", which says what Ctrl+Z would take back, "File", which says where
-Ctrl+S writes, and "Recovery copy", which says when your unsaved work was last stored, or that this is not possible. If you report a problem, please include "Version".
+Ctrl+S writes, "Auto-save", and "Recovery copy", which says when your unsaved work was last stored, or that this is not possible. If you report a problem, please include "Version".
 
 ## Work with the keyboard only
 
@@ -285,6 +341,8 @@ F1 lists all keys. The same list with more explanation is in [Visual editor](edi
 | The map does not appear                          | The whole tree is visible, the window is small, or the map is switched off (Alt+M)         |
 | A file is not opened                             | The message says why, with the line if possible. The document that was open is still there |
 | Saving makes a new file each time                | The browser cannot write into files, or the page has no HTTPS. See [Files](#files)         |
+| Nothing is saved by itself                       | Save once yourself. See [Save by itself](#save-by-itself)                                  |
+| There is no way to install it                    | The page has no HTTPS, the window is private, or it is installed already                   |
 | Pasting text from another program does nothing   | Only ideas can be pasted. Save the text as a Markdown file and open that                   |
 | No question about unsaved work after a crash     | The address is another one, it has no HTTPS, or the last changes had been saved            |
 

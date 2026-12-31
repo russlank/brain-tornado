@@ -23,7 +23,7 @@ const items = (page: Page) => page.getByRole('treeitem');
 const node = (page: Page, title: string) =>
   page.getByRole('treeitem', { name: title, exact: true });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const status = (page: Page) => page.getByRole('status');
+const status = (page: Page) => page.locator('#status');
 const state = (page: Page) => page.locator('#document-state');
 const dialog = (page: Page) => page.getByRole('dialog');
 
@@ -75,7 +75,7 @@ test('saves a file that opens again unchanged', async ({ page }) => {
   await expect(page).toHaveTitle('• Plan: A/B? – BrainTornado');
 
   const saved = await download(page, () => button(page, 'Save').click());
-  expect(saved.name).toBe('Plan A B.json');
+  expect(saved.name).toBe('Plan A B.braintornado');
   await expect(state(page)).toBeHidden();
   await expect(page).toHaveTitle('Plan: A/B? – BrainTornado');
   const { nodes, ...rest } = JSON.parse(saved.text) as DocumentData;
@@ -106,7 +106,7 @@ test('saving includes the text that is being typed', async ({ page }) => {
   await button(page, 'Rename').click();
   await page.keyboard.type('Typed title');
   const first = await download(page, () => page.keyboard.press('Control+s'));
-  expect(first.name).toBe('Typed title.json');
+  expect(first.name).toBe('Typed title.braintornado');
   const notes = page.getByRole('textbox', { name: 'Notes' });
   await page.keyboard.press('Shift+F2');
   await notes.fill('Typed notes');
@@ -190,10 +190,11 @@ test.describe('unsaved changes', () => {
 
 test.describe('files that cannot be opened', () => {
   const cases: [string, string, string | Buffer, RegExp][] = [
+    ['damaged content', 'a.braintornado', '{', /not valid JSON/],
     ['damaged JSON', 'a.json', '{"schemaVersion": 1', /not valid JSON/],
     ['another format version', 'a.json', FILE.replace(':1', ':7'), /version 7 is not supported/],
     ['a broken tree', 'a.json', FILE.replace('["x"]', '["x","y"]'), /child does not exist/],
-    ['a wrong file type', 'a.png', 'x', /Choose a file of type \.json,\.md/],
+    ['a wrong file type', 'a.png', 'x', /Choose a file of type \.braintornado,\.json,\.md/],
     ['a type that JavaScript objects know', 'a.constructor', 'x', /Choose a file of type/],
     ['a file without a type', 'a', 'x', /Choose a file of type/],
     ['a binary file', 'a.md', Buffer.from([0xff, 0xfe, 0x00]), /not UTF-8/],
@@ -332,4 +333,60 @@ test('nothing moves when a message or the unsaved state appears', async ({ page 
   await expect(status(page)).toBeEmpty();
   await expectUnmoved();
   await expect(node(page, 'Money')).toHaveAttribute('aria-selected', 'true');
+});
+
+test.describe('dropped files', () => {
+  /** Sends the event that the browser makes when files are dragged from another program. */
+  const drag = (page: Page, type: string, files: Record<string, string>) =>
+    page.evaluate(
+      ([event, contents]) => {
+        const dataTransfer = new DataTransfer();
+        for (const [name, content] of Object.entries(contents)) {
+          dataTransfer.items.add(new File([content], name));
+        }
+        const target = document.querySelector('#workspace svg');
+        const init = { dataTransfer, bubbles: true, cancelable: true };
+        // False when the page handles it, so that the browser does not show the file instead.
+        return target?.dispatchEvent(new DragEvent(event, init));
+      },
+      [type, files] as const,
+    );
+  const hint = (page: Page) => page.getByText('Drop the file to open it');
+
+  test('open, after the question about unsaved changes', async ({ page }) => {
+    await expect(hint(page)).toBeHidden();
+    expect(await drag(page, 'dragover', { 'plan.json': FILE })).toBe(false);
+    await expect(hint(page)).toBeVisible();
+    await drag(page, 'dragleave', { 'plan.json': FILE });
+    await expect(hint(page)).toBeHidden();
+
+    await addIdea(page, 'Mine');
+    await drag(page, 'dragover', { 'plan.json': FILE });
+    expect(await drag(page, 'drop', { 'plan.json': FILE })).toBe(false);
+    await expect(hint(page)).toBeHidden();
+    await expect(dialog(page)).toBeVisible();
+    // The question comes first; another file cannot be dropped meanwhile.
+    expect(await drag(page, 'drop', { 'list.md': '# List' })).toBe(false);
+    await button(page, 'Discard changes').click();
+    await expect(node(page, 'One')).toBeVisible();
+    await drag(page, 'drop', { 'list.md': '# List\n- a' });
+    await expect(node(page, 'List')).toBeVisible();
+  });
+
+  test('are refused when they cannot be opened', async ({ page }) => {
+    await drag(page, 'drop', { 'a.md': '# A', 'b.md': '# B' });
+    await expect(status(page)).toHaveText('Drop one file at a time.');
+    await drag(page, 'drop', { 'a.png': 'x' });
+    await expect(status(page)).toContainText('Choose a file of type');
+    await expect(items(page)).toHaveCount(23);
+    // Text is not for the page; text fields take it by themselves.
+    expect(await drag(page, 'dragover', {})).toBe(true);
+    await expect(hint(page)).toBeHidden();
+  });
+});
+
+test('auto-save is not offered where files can only be downloaded', async ({ page }) => {
+  await button(page, 'Auto-save').click();
+  await expect(page.getByRole('combobox', { name: 'Save automatically' })).toBeDisabled();
+  await expect(page.locator('#auto-save')).toContainText('this browser cannot write into files');
 });

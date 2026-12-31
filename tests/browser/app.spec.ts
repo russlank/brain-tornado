@@ -191,7 +191,7 @@ test('notes that are refused stay with their idea', async ({ page }) => {
   const long = 'x'.repeat(100_001);
   await notes(page).fill(long);
   await node(page, 'Money').click();
-  await expect(page.getByRole('status')).toContainText('longer than');
+  await expect(page.locator('#status')).toContainText('longer than');
   await expect(node(page, 'Herbs')).toHaveAttribute('aria-selected', 'true');
   await expect(notes(page)).toHaveValue(long);
   await notes(page).fill('Basil');
@@ -205,10 +205,10 @@ for (const action of ['Rename', 'Add child']) {
     await button(page, action).click();
     await titleField(page).fill('x'.repeat(10_001));
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).not.toBeEmpty();
+    await expect(page.locator('#status')).not.toBeEmpty();
     await titleField(page).fill('Garden');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).toBeEmpty();
+    await expect(page.locator('#status')).toBeEmpty();
     await expect(node(page, 'Garden')).toBeVisible();
   });
 }

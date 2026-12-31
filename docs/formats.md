@@ -49,6 +49,10 @@ Selection, zoom, collapsed branches and undo history belong to the view or sessi
 
 ## JSON
 
+The application saves this format with the ending `.braintornado`, and the media type
+`application/vnd.braintornado+json`. It also opens files with the ending `.json`, which it wrote until version 0.3.0. The
+content is the same.
+
 The native format, version 1, is UTF-8 text with this structure:
 
 ```json

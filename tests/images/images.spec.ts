@@ -90,6 +90,32 @@ test('link preview', async ({ page }) => {
   await page.screenshot({ path: 'src/app/link-preview.jpg', quality: 88, scale: 'css' });
 });
 
+test('icons of the installed application', async ({ page }) => {
+  const icon = await readFile('src/app/icon.svg', 'utf8');
+  // Systems that shape icons themselves get a full square; `share` is what the logo fills of it.
+  for (const [name, size, share] of [
+    ['icon-192', 192, 1],
+    ['icon-512', 512, 1],
+    ['icon-maskable-512', 512, 0.8],
+    ['icon-apple-180', 180, 0.9],
+  ] as const) {
+    const isSquare = share < 1;
+    await page.setContent(`
+      <style>
+        html { width: ${size}px; height: ${size}px; }
+        body { margin: 0; ${isSquare ? 'background: linear-gradient(135deg, #0d9488, #1f5fd6);' : ''} }
+        svg { display: block; width: ${size * share}px; margin: ${(size * (1 - share)) / 2}px; }
+        ${isSquare ? 'rect { fill: none; }' : ''}
+      </style>${icon}`);
+    await page.screenshot({
+      path: `src/app/icons/${name}.png`,
+      clip: { x: 0, y: 0, width: size, height: size },
+      omitBackground: true,
+      scale: 'css',
+    });
+  }
+});
+
 test('exported file', async ({ page }) => {
   await startWithSample(page);
   await page.getByRole('button', { name: 'Export' }).click();

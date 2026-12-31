@@ -9,4 +9,5 @@
 !LICENSE
 !tsconfig
 !src
+!scripts/web-app.ts
 !deploy/docker/nginx.conf

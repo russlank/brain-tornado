@@ -56,6 +56,7 @@ once. `npm test` still passes, because the unit tests do not rely on this distan
 src/index.ts      public API of the package
 src/<part>/       the parts, each with an index.ts as its only entrance
 src/app/          the application, a host like any other; index.html is its page
+src/service-worker/  keeps the files of the application on the device
 tests/<part>/     unit tests (*.test.ts), run by Vitest in Node.js
 tests/browser/    browser tests (*.spec.ts), run by Playwright
                   fixture/ is a bare page with editors, diagram.ts has the helpers

@@ -46,6 +46,7 @@ export class LinkedFile {
   readonly #handle: FileSystemFileHandle;
   /** What the file should contain; undefined when its content does not matter. */
   #text: string | undefined;
+  #hasWritten = false;
 
   constructor(handle: FileSystemFileHandle, text?: string) {
     this.#handle = handle;
@@ -54,6 +55,11 @@ export class LinkedFile {
 
   get name(): string {
     return this.#handle.name;
+  }
+
+  /** Whether writing was allowed before. Otherwise the browser may ask for permission. */
+  get hasWritten(): boolean {
+    return this.#hasWritten;
   }
 
   /**
@@ -76,6 +82,7 @@ export class LinkedFile {
       throw new Error(describe(error), { cause: error });
     }
     this.#text = text;
+    this.#hasWritten = true;
   }
 
   async #expectUnchanged(): Promise<void> {

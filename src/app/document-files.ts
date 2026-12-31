@@ -1,4 +1,9 @@
-import { createDocument, type DocumentData, type DocumentSession } from '../core/index.ts';
+import {
+  createDocument,
+  type DocumentData,
+  type DocumentSession,
+  type PendingSave,
+} from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 import {
   jsonCodec,
@@ -18,11 +23,17 @@ import {
 import type { QuestionDialog } from './question-dialog.ts';
 import { createSampleDocument } from './sample-document.ts';
 
-const JSON_FILE: FileFormat = { mimeType: 'application/json', extension: '.json' };
+/** JSON inside. An ending of its own lets the device open such files with this application. */
+const DOCUMENT_FILE: FileFormat = {
+  mimeType: 'application/vnd.braintornado+json',
+  extension: '.braintornado',
+};
 const MARKDOWN_FILE: FileFormat = { mimeType: 'text/markdown', extension: '.md' };
 const SVG_FILE: FileFormat = { mimeType: 'image/svg+xml', extension: '.svg' };
 
 const CODECS: ReadonlyMap<string, DocumentCodec> = new Map([
+  ['braintornado', jsonCodec],
+  // The ending until version 0.3.0.
   ['json', jsonCodec],
   ['md', markdownCodec],
   ['markdown', markdownCodec],
@@ -31,11 +42,15 @@ const ACCEPTED_FILES = [...CODECS.keys()].map((extension) => `.${extension}`).jo
 
 const SAVED_FILES: FileType = {
   description: 'BrainTornado document',
-  accept: { 'application/json': ['.json'] },
+  accept: { [DOCUMENT_FILE.mimeType]: [DOCUMENT_FILE.extension] },
 };
 const OPENED_FILES: FileType = {
   description: 'Documents and outlines',
-  accept: { 'application/json': ['.json'], 'text/markdown': ['.md', '.markdown'] },
+  accept: {
+    [DOCUMENT_FILE.mimeType]: [DOCUMENT_FILE.extension],
+    'application/json': ['.json'],
+    'text/markdown': ['.md', '.markdown'],
+  },
 };
 
 const MAX_SHOWN_PROBLEMS = 5;
@@ -52,8 +67,10 @@ export class DocumentFiles {
   readonly #unsavedDialog: QuestionDialog<'save' | 'discard'>;
   /** Applies text that is being typed. Returns false when that was refused and reported. */
   readonly #commitText: () => boolean;
+  /** The same for notes only, which does not interrupt the user. */
+  readonly #commitNotes: () => boolean;
   readonly #showMessage: (message: string) => void;
-  readonly #onSaved: () => void;
+  readonly #onSaveEnd: () => void;
   /** A new object for each document, because a save may end after another one was opened. */
   #target: { file?: LinkedFile } = {};
   #lastSave: Promise<unknown> = Promise.resolve();
@@ -64,16 +81,22 @@ export class DocumentFiles {
     editor: Editor,
     unsavedDialog: QuestionDialog<'save' | 'discard'>,
     commitText: () => boolean,
+    commitNotes: () => boolean,
     showMessage: (message: string) => void,
-    /** Saving is not a change of the document, so there is no event for it. */
-    onSaved: () => void,
+    /** A save has ended, well or not. That is not a change of the document, so it has no event. */
+    onSaveEnd: () => void,
   ) {
     this.#editor = editor;
     this.#session = editor.session;
     this.#unsavedDialog = unsavedDialog;
     this.#commitText = commitText;
+    this.#commitNotes = commitNotes;
     this.#showMessage = showMessage;
-    this.#onSaved = onSaved;
+    this.#onSaveEnd = onSaveEnd;
+    // The file of the previous document must never get another one, whoever loads it.
+    this.#session.subscribe(({ type }) => {
+      if (type === 'load') this.#target = {};
+    });
   }
 
   /** Where saving goes, for the user. */
@@ -93,21 +116,29 @@ export class DocumentFiles {
     const choice = await chooseFileToOpen(OPENED_FILES);
     if (choice === 'canceled') return;
     if (choice === 'unavailable') {
-      chooseFile(ACCEPTED_FILES, (file) => void this.#open(file));
+      chooseFile(ACCEPTED_FILES, (file) => void this.open(file));
       return;
     }
+    await this.openHandle(choice);
+  }
+
+  /** Opens a file that the user has chosen in a dialog or on the device. */
+  async openHandle(handle: FileSystemFileHandle): Promise<void> {
+    let file: File;
     try {
-      await this.#open(await choice.getFile(), choice);
+      file = await handle.getFile();
     } catch {
-      this.#showMessage(`${choice.name} was not opened. It cannot be read.`);
+      this.#showMessage(`${handle.name} was not opened. It cannot be read.`);
+      return;
     }
+    await this.open(file, handle);
   }
 
   /**
    * The current document stays when the file cannot be opened or a later request overtakes it. With a
    * handle, saving will write into the same file.
    */
-  async #open(file: File, handle?: FileSystemFileHandle): Promise<void> {
+  async open(file: File, handle?: FileSystemFileHandle): Promise<void> {
     const request = ++this.#lastRequest;
     const [, title = file.name, extension = ''] = /^(.*)\.([^.]+)$/.exec(file.name) ?? [];
     const codec = CODECS.get(extension.toLowerCase());
@@ -152,9 +183,30 @@ export class DocumentFiles {
     return this.#saveAfterLast(() => undefined);
   }
 
-  /** One at a time, so that the latest content is written last. */
+  /** Whether the document has a file into which the user has saved before. */
+  get canSaveUnasked(): boolean {
+    return this.#target.file?.hasWritten ?? false;
+  }
+
+  /** Saves in the background, only if that needs no question. A title being typed is left alone. */
+  saveUnasked(): Promise<void> {
+    return this.#afterLastSave(async () => {
+      const target = this.#target;
+      if (!target.file?.hasWritten || !this.#commitNotes()) return;
+      if (!this.#session.hasUnsavedChanges) return;
+      const pending = this.#session.prepareSave();
+      const encoded = jsonCodec.encode(pending.document);
+      if (encoded.ok) await this.#write(encoded.text, target.file, target, pending);
+    });
+  }
+
   #saveAfterLast(fileOf: () => LinkedFile | undefined): Promise<boolean> {
-    const save = this.#lastSave.then(() => this.#save(fileOf()));
+    return this.#afterLastSave(() => this.#save(fileOf()));
+  }
+
+  /** One at a time, so that the latest content is written last. */
+  #afterLastSave<T>(action: () => Promise<T>): Promise<T> {
+    const save = this.#lastSave.then(action);
     this.#lastSave = save.catch(() => undefined);
     return save;
   }
@@ -166,28 +218,45 @@ export class DocumentFiles {
     const encoded = jsonCodec.encode(pending.document);
     let file = knownFile;
     if (encoded.ok && !file) {
-      const choice = await chooseFileToSave(fileNameOf(this.#title) + '.json', SAVED_FILES);
+      const choice = await chooseFileToSave(
+        fileNameOf(this.#title) + DOCUMENT_FILE.extension,
+        SAVED_FILES,
+      );
       if (choice === 'canceled') return false;
       if (choice !== 'unavailable') file = new LinkedFile(choice);
     }
     if (!encoded.ok || !file) {
-      if (!this.#download(encoded, JSON_FILE)) return false;
-    } else {
-      try {
-        await file.write(encoded.text);
-      } catch (error) {
-        // The next attempt asks for a file, so that there is always a way to save.
-        if (target.file === file) delete target.file;
-        const reason = error instanceof Error ? error.message : '';
-        const advice = target.file ? '' : ' Save again to choose a file.';
-        this.#showMessage(`${file.name} was not saved. ${reason}${advice}`);
-        return false;
-      }
-      target.file = file;
-      this.#showMessage(`Saved in ${file.name}.`);
+      if (!this.#download(encoded, DOCUMENT_FILE)) return false;
+      pending.confirm();
+      this.#onSaveEnd();
+      return true;
     }
+    if (!(await this.#write(encoded.text, file, target, pending))) return false;
+    this.#showMessage(`Saved in ${file.name}.`);
+    return true;
+  }
+
+  /** Writes and makes this the file of the document. Tells the user when that fails. */
+  async #write(
+    text: string,
+    file: LinkedFile,
+    target: { file?: LinkedFile },
+    pending: PendingSave,
+  ): Promise<boolean> {
+    try {
+      await file.write(text);
+    } catch (error) {
+      // The next attempt asks for a file, so that there is always a way to save.
+      if (target.file === file) delete target.file;
+      const reason = error instanceof Error ? error.message : '';
+      const advice = target.file ? '' : ' Save again to choose a file.';
+      this.#showMessage(`${file.name} was not saved. ${reason}${advice}`);
+      this.#onSaveEnd();
+      return false;
+    }
+    target.file = file;
     pending.confirm();
-    this.#onSaved();
+    this.#onSaveEnd();
     return true;
   }
 
@@ -235,7 +304,7 @@ export class DocumentFiles {
       if (request !== this.#lastRequest) return;
     }
     const result = this.#session.load(data);
-    if (result.ok) this.#target = file ? { file } : {};
+    if (result.ok && file) this.#target.file = file;
     this.#showMessage(result.ok ? message : result.error.message);
     this.#editor.focus();
   }

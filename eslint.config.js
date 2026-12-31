@@ -46,4 +46,5 @@ export default tseslint.config(
   part('interaction', ['core', 'geometry']),
   part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
   part('app', ['core', 'editor', 'formats']),
+  part('service-worker', []),
 );

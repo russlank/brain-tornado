@@ -17,6 +17,7 @@ RUN npm ci --no-audit
 COPY index.html vite.config.ts tsconfig.json LICENSE ./
 COPY tsconfig tsconfig
 COPY src src
+COPY scripts/web-app.ts scripts/
 # Shown in the application. The pipeline passes it; otherwise add
 # --build-arg CI_COMMIT_SHA="$(git rev-parse HEAD)"
 ARG CI_COMMIT_SHA=

@@ -60,7 +60,7 @@ the core and the application use `src/geometry`.
 | SVG renderer | `src/renderer-svg/` | Measures and draws; tells what is under the pointer      | Commands, keys               |
 | Interaction  | `src/interaction/`  | Recognizes gestures and keys                             | What they mean               |
 | Editor       | `src/editor/`       | Connects the parts; actions; API for hosts               | Files, page around it        |
-| Application  | `src/app/`          | Bars, notes, search, help, files, recovery               | Everything inside the editor |
+| Application  | `src/app/`          | Bars, notes, search, help, files, recovery, updates      | Everything inside the editor |
 
 The last column is the useful one when you wonder where new code belongs.
 
@@ -401,11 +401,16 @@ flowchart TD
     Main --> Find[find-bar]
     Main --> Status["status-bar, details-panel"]
     Main --> Help[help-dialog]
-    Main --> Preferences["preferences<br/>colors, map"]
+    Main --> Preferences["preferences<br/>colors, map, auto-save"]
     Status --> Facts[document-facts]
     Help --> Commands
     Main --> Files[document-files]
     Main --> Recovery[recovery]
+    Main --> AutoSave["auto-save<br/>every few minutes"]
+    AutoSave --> Files
+    Main --> Drop["file-drop<br/>a file from outside"]
+    Main --> Updates["updates<br/>newer versions"]
+    Updates --> Worker["src/service-worker<br/>files kept on the device"]
     Files --> Linked["linked-file<br/>write into a file"]
     Files --> Access["file-access<br/>choose, read, download"]
     Files --> Codecs[codecs of src/formats]
@@ -420,6 +425,34 @@ What the application adds to the actions of the editor, such as saving and findi
 commands in `main.ts`. Each has a name, its keys and a function. Keys, tooltips, buttons and the help are
 all made from this table. The help lists the actions of the editor beside it, which it gets from
 `editor.shortcuts`.
+
+### Installed, and without a connection
+
+Three files make the application installable. `scripts/web-app.ts`, a plugin for Vite, adds them to the build:
+
+| File                   | For                                                                           |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `manifest.webmanifest` | The browser: name, icons, and that `.braintornado` files belong to it         |
+| `service-worker.js`    | Keeping all files on the device. It is compiled from `src/service-worker`     |
+| `version.json`         | The running application, which compares itself with the version of the server |
+
+```mermaid
+sequenceDiagram
+    participant Page as Running page
+    participant Browser as Service worker
+    participant Server
+    Page->>Server: version.json?newest
+    Server-->>Page: a newer version
+    Page->>Browser: look for an update
+    Browser->>Server: all files of the new version
+    Server-->>Browser: complete
+    Browser-->>Page: in use from the next start
+    Page->>Page: show the notice with "Reload"
+```
+
+The service worker answers only for the files that it has in its list. Everything else goes to the server. A version of
+which one file is missing is not used, so the old and the new version never mix. The development server has no
+service worker; use `npm run build` and `npm run preview` to try this.
 
 ## Errors and untrusted input
 

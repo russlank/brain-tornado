@@ -122,7 +122,7 @@ import { jsonCodec, markdownCodec } from 'brain-tornado';
 const decoded = markdownCodec.decode(await readFile('plan.md', 'utf8'));
 if (decoded.ok) {
   const encoded = jsonCodec.encode(decoded.document);
-  if (encoded.ok) await writeFile('plan.json', encoded.text);
+  if (encoded.ok) await writeFile('plan.braintornado', encoded.text);
 }
 ```
 

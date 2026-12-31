@@ -65,7 +65,7 @@ async function addNames(page: Page, bar: string, side: 'above' | 'below') {
 test('window', async ({ page }) => {
   await node(page, 'Herbs').click();
   await addNumbers(page, [
-    [735, 20],
+    [772, 20],
     [40, 75],
     [942, 20],
     [262, 624],
@@ -153,8 +153,40 @@ test('map', async ({ page }) => {
 
 test('export menu', async ({ page }) => {
   await page.keyboard.press('Control+e');
-  const clip = { x: 0, y: 0, width: 460, height: 230 };
+  const clip = { x: 0, y: 0, width: 520, height: 230 };
   await page.screenshot({ path: `${IMAGES}/export-menu.png`, clip });
+});
+
+test('auto-save', async ({ page }) => {
+  await page.keyboard.press('Alt+a');
+  await page.getByRole('combobox', { name: 'Save automatically' }).selectOption('Every 5 minutes');
+  const clip = { x: 0, y: 0, width: 540, height: 190 };
+  await page.screenshot({ path: `${IMAGES}/auto-save.png`, clip });
+});
+
+test('dragged file', async ({ page }) => {
+  await page.evaluate(() => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([], 'plan.braintornado'));
+    dispatchEvent(new DragEvent('dragover', { dataTransfer, cancelable: true }));
+  });
+  await page.screenshot({ path: `${IMAGES}/drop-file.png` });
+});
+
+test('newer version', async ({ page }) => {
+  await page.route('**/version.json?newest', (route) =>
+    route.fulfill({ json: { version: '9.9.9', commit: '' } }),
+  );
+  // Without files kept on the device, a newer version of the server is ready at once.
+  await page.addInitScript(() => {
+    navigator.serviceWorker.register = () => Promise.reject(new Error('Not for this picture'));
+  });
+  await page.goto('/');
+  await expect(page.locator('#update-status')).toHaveText('Version 9.9.9 is ready.');
+  await page.screenshot({
+    path: `${IMAGES}/update.png`,
+    clip: await clipAround(page, '#update', 24),
+  });
 });
 
 test('messages and details of an opened file', async ({ page }) => {
@@ -177,7 +209,7 @@ test('messages and details of an opened file', async ({ page }) => {
     clip: await clipAround(page, '#message', 16),
   });
 
-  await open('product-launch.json');
+  await open('product-launch.braintornado');
   await expect(node(page, 'Goals')).toBeVisible();
   await node(page, 'Goals').click();
   await page.keyboard.press('Alt+ArrowDown');

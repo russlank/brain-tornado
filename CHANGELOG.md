@@ -3,6 +3,22 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+- The application can be installed like a program, and starts without a connection. See
+  [Install it like a program](docs/user-guide.md#install-it-like-a-program).
+- Documents are saved with the ending `.braintornado`. An installed application can open them with a double-click. Files
+  with `.json` still open, and saving still writes into them.
+- A notice tells when there is a newer version. "Check for updates" in the help asks at once.
+- A file can be opened by dropping it into the window.
+- Alt+A switches auto-save on, every 30 seconds to 30 minutes. It works in browsers that can write into files, after the
+  document was saved once.
+
+### For installations
+
+- Going back to a version before 0.4.0 needs a step by each user. See
+  [New versions, and going back](docs/deployment.md#new-versions-and-going-back).
+
 ## [0.3.0] - 2026-12-31
 
 - In Chrome, Edge and similar browsers, saving writes into the file that was opened or chosen, instead of downloading

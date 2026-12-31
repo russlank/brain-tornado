@@ -4,8 +4,10 @@ import './app.css';
 import { connectActionButtons } from './action-buttons.ts';
 import { attachArrowKeys, goToArea, type Area } from './arrow-keys.ts';
 import { connectCommands, describeCommand, keysOf, type Command } from './commands.ts';
+import { AutoSave } from './auto-save.ts';
 import { DetailsPanel } from './details-panel.ts';
 import { createEmptyDocument, DocumentFiles } from './document-files.ts';
+import { attachFileDrop } from './file-drop.ts';
 import { FindBar } from './find-bar.ts';
 import { fillHelp } from './help-dialog.ts';
 import { addIcons, setIcon } from './icons.ts';
@@ -16,6 +18,14 @@ import { QuestionDialog } from './question-dialog.ts';
 import { RecoveryStore } from './recovery-store.ts';
 import { Recovery } from './recovery.ts';
 import { StatusBar } from './status-bar.ts';
+import { Updates } from './updates.ts';
+
+/** What an installed application is started with; not all browsers have it. */
+type LaunchingWindow = Window & {
+  readonly launchQueue?: {
+    setConsumer(consumer: (launch: { files: readonly FileSystemFileHandle[] }) => void): void;
+  };
+};
 
 let preferences = readPreferences();
 // First, so that the page appears in the right colors.
@@ -65,9 +75,32 @@ const unsavedDialog = new QuestionDialog(element('#unsaved', HTMLDialogElement),
   'discard',
 ]);
 const commitText = () => editor.commitTitle() && notesPanel.commit();
-const files = new DocumentFiles(editor, unsavedDialog, commitText, showMessage, () => {
+const commitNotes = () => notesPanel.commit();
+const files = new DocumentFiles(editor, unsavedDialog, commitText, commitNotes, showMessage, () => {
   showDocumentState();
   recovery?.update();
+});
+const autoSave = new AutoSave(
+  {
+    menu: element('#auto-save', HTMLElement),
+    toggle: element('#toggle-auto-save', HTMLButtonElement),
+    interval: element('#auto-save-interval', HTMLSelectElement),
+    explanation: element('#auto-save-explanation', HTMLElement),
+  },
+  files,
+  preferences.autoSave,
+  (seconds) => {
+    changePreferences({ autoSave: seconds });
+    showDocumentState();
+  },
+);
+attachFileDrop(element('#drop-hint', HTMLElement), {
+  onFile: (file, handle) => void files.open(file, handle),
+  onRefused: showMessage,
+});
+// A file that the user has opened on the device with the installed application.
+(window as LaunchingWindow).launchQueue?.setConsumer(({ files: [handle] }) => {
+  if (handle) void files.openHandle(handle);
 });
 onExportClick('#export-markdown', () => files.exportMarkdown());
 onExportClick('#export-svg', () => files.exportSvg({ includeCollapsed: false }));
@@ -105,6 +138,7 @@ const detailsPanel = new DetailsPanel(
   editor,
   () => [
     ['File', files.description],
+    ['Auto-save', autoSave.description],
     ['Recovery copy', recovery?.description ?? 'Not possible in this browser or at this address'],
   ],
 );
@@ -144,6 +178,11 @@ const COMMANDS = {
     label: 'Save as another file',
     keys: [{ key: 's', mod: true, shift: true }],
     run: () => void files.saveAs(),
+  },
+  'auto-save': {
+    label: 'Auto-save',
+    keys: [{ key: 'a', alt: true }],
+    run: () => element('#toggle-auto-save', HTMLButtonElement).click(),
   },
   export: {
     label: 'Export',
@@ -199,7 +238,20 @@ const COMMANDS = {
 connectCommands(COMMANDS);
 fillHelp(element('#help-list', HTMLElement), editor, COMMANDS);
 showIdentity(element('#identity', HTMLAnchorElement));
+
+const updateStatus = element('#update-status', HTMLElement);
+const updates = new Updates((version) => {
+  updateStatus.textContent = `Version ${version} is ready.`;
+});
+// The browser asks before it leaves unsaved work.
+onClick('#update-reload', () => location.reload());
+onClick('#update-close', () => {
+  updateStatus.textContent = '';
+  editor.focus();
+});
+onClick('#check-update', () => void checkForUpdate());
 // These buttons open their popover by themselves.
+element('#toggle-auto-save', HTMLButtonElement).title = describeCommand(COMMANDS['auto-save']);
 element('#export', HTMLButtonElement).title = describeCommand(COMMANDS.export);
 element('#show-details', HTMLButtonElement).title = describeCommand(COMMANDS.details);
 showPreferences();
@@ -236,7 +288,20 @@ function showDocumentState(): void {
   const title = session.document.get(session.document.rootId)?.title.trim() || 'Untitled';
   const isUnsaved = session.hasUnsavedChanges;
   document.title = `${isUnsaved ? '• ' : ''}${title} – BrainTornado`;
-  element('#document-state', HTMLElement).hidden = !isUnsaved;
+  const state = element('#document-state', HTMLElement);
+  state.hidden = !isUnsaved;
+  state.textContent = autoSave.isWaiting ? 'Unsaved changes, save once' : 'Unsaved changes';
+}
+
+async function checkForUpdate(): Promise<void> {
+  const result = element('#check-result', HTMLElement);
+  result.textContent = 'Asking the server …';
+  const texts = {
+    current: 'This is the newest version.',
+    ready: 'A newer version is ready. Load the page again to use it.',
+    unknown: 'No answer. Try again later.',
+  };
+  result.textContent = texts[await updates.check()];
 }
 
 function nextTheme(): void {

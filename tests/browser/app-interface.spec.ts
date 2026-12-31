@@ -57,7 +57,7 @@ test('refused notes keep the panel open', async ({ page }) => {
   await page.keyboard.press('Shift+F2');
   await notes(page).fill('x'.repeat(1_000_001));
   await button(page, 'Close notes').click();
-  await expect(page.getByRole('status')).not.toBeEmpty();
+  await expect(page.locator('#status')).not.toBeEmpty();
   await expect(notes(page)).toBeVisible();
 });
 

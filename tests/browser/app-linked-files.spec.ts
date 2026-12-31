@@ -15,14 +15,14 @@ declare global {
 const node = (page: Page, title: string) =>
   page.getByRole('treeitem', { name: title, exact: true });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const status = (page: Page) => page.getByRole('status');
+const status = (page: Page) => page.locator('#status');
 const state = (page: Page) => page.locator('#document-state');
 const asked = (page: Page) => page.evaluate(() => window.asked);
 
 test.beforeEach(async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium can write into files.');
   await page.addInitScript(() => {
-    window.answer = 'plan.json';
+    window.answer = 'plan.braintornado';
     window.asked = [];
     const pick = async (question: string) => {
       window.asked.push(question);
@@ -67,29 +67,29 @@ async function addIdea(page: Page, title: string) {
 test('asks for a file once and then writes into it', async ({ page }) => {
   await addIdea(page, 'One');
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
   await expect(state(page)).toBeHidden();
-  expect(await contentOf(page, 'plan.json')).toContain('"One"');
+  expect(await contentOf(page, 'plan.braintornado')).toContain('"One"');
 
   await addIdea(page, 'Two');
   await expect(state(page)).toBeVisible();
   await button(page, 'Save').click();
   await expect(state(page)).toBeHidden();
-  const text = await contentOf(page, 'plan.json');
+  const text = await contentOf(page, 'plan.braintornado');
   expect(text).toContain('"Two"');
   // Complete, although the previous content was shorter.
   expect(JSON.parse(text)).toHaveProperty('schemaVersion', 1);
-  expect(await asked(page)).toEqual(['Community garden.json']);
+  expect(await asked(page)).toEqual(['Community garden.braintornado']);
   await button(page, 'Document details').click();
-  await expect(page.locator('#details-list')).toContainText('plan.json');
+  await expect(page.locator('#details-list')).toContainText('plan.braintornado');
 });
 
 test('a shorter document leaves nothing of a longer one', async ({ page }) => {
-  await write(page, 'plan.json', 'x'.repeat(100_000));
+  await write(page, 'plan.braintornado', 'x'.repeat(100_000));
   await button(page, 'New').click();
   await page.keyboard.press('Control+s');
   await expect(status(page)).toContainText('Saved in');
-  expect(JSON.parse(await contentOf(page, 'plan.json'))).toHaveProperty('schemaVersion', 1);
+  expect(JSON.parse(await contentOf(page, 'plan.braintornado'))).toHaveProperty('schemaVersion', 1);
 });
 
 test('canceling keeps the changes unsaved and the document open', async ({ page }) => {
@@ -106,30 +106,34 @@ test('canceling keeps the changes unsaved and the document open', async ({ page 
   await expect(node(page, 'Mine')).toBeVisible();
   await expect(state(page)).toBeVisible();
 
-  await answer(page, 'plan.json');
+  await answer(page, 'plan.braintornado');
   await button(page, 'New').click();
   await page.getByRole('dialog').getByText('Save', { exact: true }).click();
   await expect(page.getByRole('treeitem')).toHaveCount(1);
-  expect(await contentOf(page, 'plan.json')).toContain('"Mine"');
+  expect(await contentOf(page, 'plan.braintornado')).toContain('"Mine"');
 });
 
 test('saves into the opened file, and a new document gets a file of its own', async ({ page }) => {
   await page.keyboard.press('Control+s');
   await expect(status(page)).toContainText('Saved in');
   await button(page, 'New').click();
-  await answer(page, 'other.json');
+  await answer(page, 'other.braintornado');
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in other.json.');
+  await expect(status(page)).toHaveText('Saved in other.braintornado.');
 
-  await answer(page, 'plan.json');
+  await answer(page, 'plan.braintornado');
   await button(page, 'Open').click();
   await expect(node(page, 'Herbs')).toBeVisible();
   await addIdea(page, 'Later');
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
-  expect(await contentOf(page, 'plan.json')).toContain('"Later"');
-  expect(await contentOf(page, 'other.json')).not.toContain('"Later"');
-  expect(await asked(page)).toEqual(['Community garden.json', 'New idea.json', 'open']);
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
+  expect(await contentOf(page, 'plan.braintornado')).toContain('"Later"');
+  expect(await contentOf(page, 'other.braintornado')).not.toContain('"Later"');
+  expect(await asked(page)).toEqual([
+    'Community garden.braintornado',
+    'New idea.braintornado',
+    'open',
+  ]);
 });
 
 test('saving never replaces an opened Markdown file', async ({ page }) => {
@@ -137,54 +141,54 @@ test('saving never replaces an opened Markdown file', async ({ page }) => {
   await answer(page, 'list.md');
   await button(page, 'Open').click();
   await expect(node(page, 'List')).toBeVisible();
-  await answer(page, 'plan.json');
+  await answer(page, 'plan.braintornado');
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
   expect(await contentOf(page, 'list.md')).toBe('# List\n\n- a\n');
 });
 
 test('saves as another file, which then belongs to the document', async ({ page }) => {
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
-  await answer(page, 'copy.json');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
+  await answer(page, 'copy.braintornado');
   await button(page, 'Export').click();
-  await button(page, 'Another JSON file').click();
-  await expect(status(page)).toHaveText('Saved in copy.json.');
-  await expect(button(page, 'Another JSON file')).toBeHidden();
+  await button(page, 'Another document file').click();
+  await expect(status(page)).toHaveText('Saved in copy.braintornado.');
+  await expect(button(page, 'Another document file')).toBeHidden();
   await addIdea(page, 'Only here');
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in copy.json.');
-  expect(await contentOf(page, 'plan.json')).not.toContain('"Only here"');
+  await expect(status(page)).toHaveText('Saved in copy.braintornado.');
+  expect(await contentOf(page, 'plan.braintornado')).not.toContain('"Only here"');
 
   // Canceling keeps the file of the document.
   await answer(page, 'AbortError');
   await page.keyboard.press('Control+Shift+S');
   await expect.poll(() => asked(page)).toHaveLength(3);
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in copy.json.');
+  await expect(status(page)).toHaveText('Saved in copy.braintornado.');
   expect(await asked(page)).toHaveLength(3);
 });
 
 test('does not replace what another program has written', async ({ page }) => {
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
-  await write(page, 'plan.json', 'newer');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
+  await write(page, 'plan.braintornado', 'newer');
   await addIdea(page, 'Mine');
   await page.keyboard.press('Control+s');
   await expect(status(page)).toHaveText(
-    'plan.json was not saved. Another program has changed it. Save again to choose a file.',
+    'plan.braintornado was not saved. Another program has changed it. Save again to choose a file.',
   );
   await expect(state(page)).toBeVisible();
-  expect(await contentOf(page, 'plan.json')).toBe('newer');
+  expect(await contentOf(page, 'plan.braintornado')).toBe('newer');
   // The user decides, in the dialog of the browser.
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
-  expect(await contentOf(page, 'plan.json')).toContain('"Mine"');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
+  expect(await contentOf(page, 'plan.braintornado')).toContain('"Mine"');
 });
 
 test('says why a file could not be written, and stays unsaved', async ({ page }) => {
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
   await addIdea(page, 'Mine');
   await page.evaluate(() => {
     const original = FileSystemFileHandle.prototype.createWritable;
@@ -201,7 +205,7 @@ test('says why a file could not be written, and stays unsaved', async ({ page })
   await expect(state(page)).toBeHidden();
   await addIdea(page, 'More');
   await page.evaluate(async () => {
-    await (await navigator.storage.getDirectory()).removeEntry('plan.json');
+    await (await navigator.storage.getDirectory()).removeEntry('plan.braintornado');
   });
   await page.keyboard.press('Control+s');
   await expect(status(page)).toContainText('It is no longer there.');
@@ -212,7 +216,7 @@ test('edits made while a file is written stay unsaved, and saves never overlap',
   page,
 }) => {
   await page.keyboard.press('Control+s');
-  await expect(status(page)).toHaveText('Saved in plan.json.');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
   // Writing ends only when the test says so, however fast the machine is.
   await page.evaluate(() => {
     const { dataset } = document.body;
@@ -233,8 +237,8 @@ test('edits made while a file is written stay unsaved, and saves never overlap',
   await expect(body).toHaveAttribute('data-most-at-once', '1');
   await addIdea(page, 'Second');
   await finishWriting();
-  await expect.poll(() => contentOf(page, 'plan.json')).toContain('"First"');
-  expect(await contentOf(page, 'plan.json')).not.toContain('"Second"');
+  await expect.poll(() => contentOf(page, 'plan.braintornado')).toContain('"First"');
+  expect(await contentOf(page, 'plan.braintornado')).not.toContain('"Second"');
   await expect(state(page)).toBeVisible();
 
   await page.keyboard.press('Control+s');
@@ -246,7 +250,7 @@ test('edits made while a file is written stay unsaved, and saves never overlap',
       return state(page).isHidden();
     })
     .toBe(true);
-  expect(await contentOf(page, 'plan.json')).toContain('"Third"');
+  expect(await contentOf(page, 'plan.braintornado')).toContain('"Third"');
   await expect(body).toHaveAttribute('data-most-at-once', '1');
 });
 
@@ -256,8 +260,199 @@ test('downloads when the browser forbids to choose a file', async ({ page }) => 
     page.waitForEvent('download'),
     page.keyboard.press('Control+s'),
   ]);
-  expect(file.suggestedFilename()).toBe('Community garden.json');
+  expect(file.suggestedFilename()).toBe('Community garden.braintornado');
   const chooser = page.waitForEvent('filechooser');
   await button(page, 'Open').click();
   await chooser;
+});
+
+test('an older JSON file is saved in place', async ({ page }) => {
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toContainText('Saved in');
+  await write(page, 'old.json', await contentOf(page, 'plan.braintornado'));
+  await answer(page, 'old.json');
+  await button(page, 'Open').click();
+  await expect(node(page, 'Herbs')).toBeVisible();
+  await addIdea(page, 'Added');
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toHaveText('Saved in old.json.');
+  expect(await contentOf(page, 'old.json')).toContain('"Added"');
+});
+
+test('a dropped file opens and is saved in place', async ({ page }) => {
+  await write(
+    page,
+    'dropped.braintornado',
+    '{"schemaVersion":1,"documentId":"d","rootId":"r","nodes":{"r":{"id":"r","title":"Dropped","children":[]}}}',
+  );
+  await page.evaluate(async () => {
+    const folder = await navigator.storage.getDirectory();
+    const handle = await folder.getFileHandle('dropped.braintornado');
+    Object.assign(DataTransferItem.prototype, {
+      getAsFileSystemHandle: () => Promise.resolve(handle),
+    });
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(await handle.getFile());
+    dispatchEvent(new DragEvent('drop', { dataTransfer, cancelable: true }));
+  });
+  await expect(node(page, 'Dropped')).toBeVisible();
+  await addIdea(page, 'Added');
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toHaveText('Saved in dropped.braintornado.');
+  expect(await asked(page)).toEqual([]);
+});
+
+test('a file that the device opens with the application belongs to the document', async ({
+  page,
+}) => {
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toContainText('Saved in');
+  await page.addInitScript(() => {
+    const launchQueue = {
+      setConsumer: (consumer: (launch: { files: FileSystemFileHandle[] }) => void) => {
+        void navigator.storage
+          .getDirectory()
+          .then((folder) => folder.getFileHandle('plan.braintornado'))
+          .then((handle) => consumer({ files: [handle] }));
+      },
+    };
+    Object.defineProperty(window, 'launchQueue', { value: launchQueue });
+  });
+  await page.goto('/');
+  await expect(node(page, 'Herbs')).toBeVisible();
+  await addIdea(page, 'Launched');
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
+  expect(await contentOf(page, 'plan.braintornado')).toContain('"Launched"');
+  expect(await asked(page)).toEqual([]);
+});
+
+test.describe('auto-save', () => {
+  const interval = (page: Page) => page.getByRole('combobox', { name: 'Save automatically' });
+  const MINUTE = 60_000;
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await expect(page.getByRole('treeitem')).toHaveCount(1);
+  });
+
+  async function switchOn(page: Page) {
+    await page.keyboard.press('Alt+a');
+    await expect(interval(page)).toBeFocused();
+    await interval(page).selectOption('Every minute');
+  }
+
+  /** Tries again also when the file is just being replaced and cannot be read. */
+  const expectContent = (page: Page, text: string) =>
+    expect(async () => {
+      expect(await contentOf(page, 'plan.braintornado')).toContain(text);
+    }).toPass();
+
+  test('starts after the first save and then needs nothing', async ({ page }) => {
+    await switchOn(page);
+    const menu = page.locator('#auto-save');
+    await expect(menu).toContainText('Starts when you have saved this document once.');
+    await page.keyboard.press('Escape');
+    await addIdea(page, 'One');
+    await expect(state(page)).toHaveText('Unsaved changes, save once');
+    await page.clock.runFor(2 * MINUTE);
+    // It never opens a dialog by itself.
+    expect(await asked(page)).toEqual([]);
+    await expect(state(page)).toBeVisible();
+
+    await page.keyboard.press('Control+s');
+    await expect(state(page)).toBeHidden();
+    await addIdea(page, 'Two');
+    await expect(state(page)).toHaveText('Unsaved changes');
+    await page.clock.runFor(MINUTE);
+    await expect(state(page)).toBeHidden();
+    expect(await contentOf(page, 'plan.braintornado')).toContain('"Two"');
+    await expect(status(page)).toBeEmpty();
+    await button(page, 'Auto-save').click();
+    await expect(menu).toContainText('Saves into plan.braintornado.');
+    await expect(button(page, 'Auto-save')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('does not interrupt typing', async ({ page }) => {
+    await switchOn(page);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+s');
+    await expect(status(page)).toContainText('Saved in');
+    await addIdea(page, 'Done');
+    await button(page, 'Rename').click();
+    const title = page.getByRole('textbox', { name: 'Title' });
+    await title.fill('Half a ti');
+    await page.clock.runFor(MINUTE);
+    await expectContent(page, '"Done"');
+    await expect(title).toBeFocused();
+    await expect(title).toHaveValue('Half a ti');
+    await page.keyboard.type('tle');
+    await page.keyboard.press('Enter');
+    await expect(node(page, 'Half a title')).toBeVisible();
+
+    // Notes are often typed for a long time, so they are saved meanwhile.
+    await page.keyboard.press('Shift+F2');
+    const notes = page.getByRole('textbox', { name: 'Notes' });
+    await page.keyboard.type('A long thought');
+    await page.keyboard.press('ArrowLeft');
+    await page.clock.runFor(MINUTE);
+    await expectContent(page, '"notes": "A long thought"');
+    await expect(notes).toBeFocused();
+    await page.keyboard.type('!');
+    await expect(notes).toHaveValue('A long though!t');
+  });
+
+  test('leaves a file alone that was only opened', async ({ page }) => {
+    await addIdea(page, 'Saved');
+    await page.keyboard.press('Control+s');
+    await expect(status(page)).toContainText('Saved in');
+    const saved = await contentOf(page, 'plan.braintornado');
+    await button(page, 'Open').click();
+    // Undo starts anew with the opened document.
+    await expect(button(page, 'Undo')).toHaveAttribute('aria-disabled', 'true');
+    await switchOn(page);
+    await page.keyboard.press('Escape');
+    await addIdea(page, 'Only tried');
+    await page.clock.runFor(2 * MINUTE);
+    // The browser would ask for permission, out of the blue.
+    await expect(state(page)).toHaveText('Unsaved changes, save once');
+    expect(await contentOf(page, 'plan.braintornado')).toBe(saved);
+  });
+
+  test('stops at a file that another program has changed', async ({ page }) => {
+    await switchOn(page);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+s');
+    await expect(status(page)).toContainText('Saved in');
+    await write(page, 'plan.braintornado', 'newer');
+    await addIdea(page, 'Mine');
+    await page.clock.runFor(MINUTE);
+    await expect(status(page)).toContainText('Another program has changed it.');
+    await expect(state(page)).toHaveText('Unsaved changes, save once');
+    await page.clock.runFor(2 * MINUTE);
+    expect(await contentOf(page, 'plan.braintornado')).toBe('newer');
+  });
+
+  test('is remembered, but a new document has to be saved once', async ({ page }) => {
+    await switchOn(page);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+s');
+    await expect(status(page)).toContainText('Saved in');
+    const saved = await contentOf(page, 'plan.braintornado');
+    await button(page, 'New').click();
+    await addIdea(page, 'Other');
+    await page.clock.runFor(2 * MINUTE);
+    expect(await contentOf(page, 'plan.braintornado')).toBe(saved);
+    await expect(state(page)).toHaveText('Unsaved changes, save once');
+
+    page.on('dialog', (dialog) => void dialog.accept());
+    await page.reload();
+    await expect(button(page, 'Auto-save')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+    await button(page, 'Auto-save').click();
+    await expect(interval(page)).toHaveValue('60');
+    await interval(page).selectOption('Off');
+    await expect(button(page, 'Auto-save')).toHaveAttribute('aria-pressed', 'false');
+  });
 });

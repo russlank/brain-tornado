@@ -299,6 +299,48 @@ Two rules make opening safe. A file is read and checked before the application a
 so a wrong file never leads to that question. And if the user chooses several files quickly one after the
 other, only the last one counts.
 
+### A file ending of its own
+
+**Choice:** Documents are saved as `.braintornado`. The content is still JSON. Files with `.json` can be opened, and
+saving writes into them as before.
+
+**Why:** An installed application can tell the system which files it opens. With `.json`, it would offer itself for
+the files of many other programs.
+
+**Cost:** Other programs do not recognize the ending. To look inside, open the file with a text editor.
+
+### Saving by itself never asks
+
+**Choice:** Auto-save writes only into a file into which the user has already saved since it was opened. It is off
+until the user chooses an interval.
+
+**Why:** Browsers show a question before a page writes into a file for the first time. Without a click before it, such a
+question is refused or comes as a surprise. Opening a file to read it should also not change it.
+
+Auto-save includes notes that are being typed, but leaves an open title alone, because finishing it would take the
+text field away from the user. After an error it stops for this document until the user saves again, so the same message
+does not come every minute.
+
+**Cost:** The user has to save once in each document. In browsers that cannot write files there is no auto-save:
+a new download every few minutes would only fill the folder.
+
+### The user decides when a new version starts
+
+**Choice:** The files of the application are kept on the device. A newer version is fetched completely in the
+background, and a notice offers to load the page again.
+
+**Why:** Starting without a connection needs files on the device. Then the browser alone would not show a new version
+until much later, so the application has to look for it. Loading the page by itself could interrupt work.
+
+The application compares the version and commit in `version.json` with its own. Listening only to the browser would not
+tell the number, and would miss pages that have no files on the device.
+
+The service worker and the manifest are made by about 200 lines of our own. The usual packages for this bring many
+others along, and this application needs only one simple rule: keep the listed files.
+
+**Cost:** A service worker stays in the browser until it is replaced. An installation cannot go back to a version
+before 0.4.0 without a [step by each user](deployment.md#new-versions-and-going-back).
+
 ### Recovery is not saving
 
 **Choice:** While there are unsaved changes, the browser keeps a copy on the device. After a crash, the

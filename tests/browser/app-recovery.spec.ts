@@ -105,7 +105,7 @@ test('keeps the old entry when restored work cannot be stored again', async ({ c
   const page = await openApp(context);
   await button(page, 'Restore').click();
   await expect(node(page, 'Precious')).toBeVisible();
-  await expect(page.getByRole('status')).toContainText('too large to be recovered');
+  await expect(page.locator('#status')).toContainText('too large to be recovered');
   expect(await entries(page)).toBe(1);
 });
 
@@ -113,7 +113,7 @@ test('says so once when there is not enough space', async ({ page }) => {
   await fillStorage(page);
   await page.goto('/');
   await addIdea(page, 'Large');
-  await expect(page.getByRole('status')).toContainText('too large to be recovered');
+  await expect(page.locator('#status')).toContainText('too large to be recovered');
   await expect(node(page, 'Large')).toBeVisible();
 });
 
@@ -127,7 +127,7 @@ test('keeps the last copy when a newer one does not fit', async ({ context }) =>
     };
   });
   await addIdea(page, 'Too much');
-  await expect(page.getByRole('status')).toContainText('latest changes cannot be recovered');
+  await expect(page.locator('#status')).toContainText('latest changes cannot be recovered');
   await button(page, 'Document details').click();
   await expect(page.locator('#details-list')).toContainText('without the latest changes');
   await page.close();

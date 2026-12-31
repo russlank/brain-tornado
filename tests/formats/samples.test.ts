@@ -6,7 +6,7 @@ const read = (name: string) =>
   readFileSync(new URL(`../../examples/documents/${name}`, import.meta.url), 'utf8');
 
 test('the JSON sample opens and is saved again without any difference', () => {
-  const source = read('product-launch.json');
+  const source = read('product-launch.braintornado');
   const decoded = jsonCodec.decode(source);
   if (!decoded.ok) throw new Error(JSON.stringify(decoded.diagnostics));
   expect(decoded.diagnostics).toEqual([]);
