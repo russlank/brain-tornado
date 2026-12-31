@@ -1,5 +1,6 @@
 import type { Issue, IssueCode } from '../result.ts';
 import type { IdeaNode, NodeId } from './node.ts';
+import { linkReferences, type Referrers } from './references.ts';
 
 export interface NodeLookup {
   get(id: NodeId): IdeaNode | undefined;
@@ -10,11 +11,12 @@ export interface ParentLookup {
   parentOf(id: NodeId): NodeId | undefined;
 }
 
-/** A checked tree. Parents are derived from the child lists. */
+/** A checked tree. Parents and referrers are derived from the nodes. */
 export interface Tree {
   readonly rootId: NodeId;
   readonly nodes: ReadonlyMap<NodeId, IdeaNode>;
   readonly parents: ReadonlyMap<NodeId, NodeId>;
+  readonly referrers: Referrers;
 }
 
 /** A value read from input, or the reasons why it could not be read. */
@@ -50,7 +52,7 @@ export function isInBranch(source: ParentLookup, id: NodeId, branchId: NodeId): 
 }
 
 /**
- * Checks that the nodes form one ordered tree below the root. All steps are iterative, so depth and
+ * Checks that the nodes form one ordered tree below the root, with references inside it. All steps are iterative, so depth and
  * cycles are harmless. The caller must not change `nodes` afterwards.
  */
 export function checkTree(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>): Checked<Tree> {
@@ -59,7 +61,9 @@ export function checkTree(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>):
   }
   const { parents, issues } = linkParents(rootId, nodes);
   issues.push(...findUnreachable(rootId, nodes, parents));
-  return issues.length > 0 ? { issues } : { value: { rootId, nodes, parents } };
+  const { referrers, issues: referenceIssues } = linkReferences(nodes);
+  for (const found of referenceIssues) issues.push(found);
+  return issues.length > 0 ? { issues } : { value: { rootId, nodes, parents, referrers } };
 }
 
 function linkParents(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>) {

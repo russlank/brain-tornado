@@ -1,5 +1,6 @@
 import type { JsonObject } from '../model/json.ts';
 import type { BranchData, NodeId } from '../model/node.ts';
+import type { Arrows } from '../model/references.ts';
 
 /** Content of a new idea. */
 export interface NewNode {
@@ -54,14 +55,26 @@ export type SingleCommand =
       readonly index?: number;
     }
   | { readonly type: 'reorder'; readonly nodeId: NodeId; readonly index: number }
-  /** Inserts a copy of the branch with new IDs. */
+  /**
+   * Connects two ideas beside the hierarchy, or changes the reference that connects them already,
+   * whichever way it leads.
+   */
+  | {
+      readonly type: 'set-reference';
+      readonly fromId: NodeId;
+      readonly toId: NodeId;
+      readonly arrows: Arrows;
+    }
+  /** Removes the reference between two ideas, whichever way it leads. */
+  | { readonly type: 'remove-reference'; readonly fromId: NodeId; readonly toId: NodeId }
+  /** Inserts a copy of the branch with new IDs. References inside it are copied too. */
   | {
       readonly type: 'insert-branch';
       readonly parentId: NodeId;
       readonly index?: number;
       readonly branch: BranchData;
     }
-  /** Inserts a copy with new IDs directly after the original. */
+  /** The same with a branch of the document, directly after the original. */
   | { readonly type: 'duplicate-branch'; readonly nodeId: NodeId };
 
 export type DocumentCommand =

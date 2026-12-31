@@ -13,12 +13,14 @@ before you change it. If you change a decision, update its entry. New words are 
 **Data and undo**
 
 - [Immutable nodes in a table](#immutable-nodes-in-a-table)
+- [References belong to the idea where they start](#references-belong-to-the-idea-where-they-start)
 - [Undo by recorded changes](#undo-by-recorded-changes)
 - [Events from listeners are queued](#events-from-listeners-are-queued)
 
 **Drawing**
 
 - [Tree layout with a band for each branch](#tree-layout-with-a-band-for-each-branch)
+- [References do not move ideas](#references-do-not-move-ideas)
 - [Redraw everything, touch only what differs](#redraw-everything-touch-only-what-differs)
 - [Text measured with a canvas](#text-measured-with-a-canvas)
 - [Style inside the SVG](#style-inside-the-svg)
@@ -38,6 +40,7 @@ before you change it. If you change a decision, update its entry. New words are 
 
 - [markdown-it as the Markdown parser](#markdown-it-as-the-markdown-parser)
 - [Notes keep their Markdown source](#notes-keep-their-markdown-source)
+- [References as links in Markdown](#references-as-links-in-markdown)
 - [Export draws from the same scene](#export-draws-from-the-same-scene)
 - [Save into the file where the browser can](#save-into-the-file-where-the-browser-can)
 - [Recovery is not saving](#recovery-is-not-saving)
@@ -67,6 +70,19 @@ old document without copying it, and nobody can change the document except throu
 **Cost:** Every edit copies the table and checks the whole tree. That took about 0.2 ms for 1,000 ideas
 and 11 to 14 ms for 50,000, measured with Node.js 26 on the development machine. This is fast enough, so
 we keep the simple solution.
+
+### References belong to the idea where they start
+
+**Choice:** An idea has a list of the ideas it refers to, each with its arrows. There is at most one reference
+between two ideas. Which ideas refer to an idea is calculated, like its parent.
+
+**Why:** Undo, events, the recovery copy and the size limit already work with ideas that change, so references
+needed no code there. The other form, a separate table of lines, would be a second kind of thing in each of these
+places. One reference for each pair is enough, because its arrows can show both directions, and two lines on top of
+each other could not be told apart.
+
+**Cost:** Deleting an idea also changes the ideas that refer to it. A second reference between the same two ideas,
+with another meaning, is not possible.
 
 ### Undo by recorded changes
 
@@ -102,6 +118,17 @@ own branch grows or is collapsed. Other methods push branches into the gaps of t
 saves height, but both advantages are lost.
 
 **Cost:** Diagrams are somewhat higher than necessary.
+
+### References do not move ideas
+
+**Choice:** The tree is arranged first, as if there were no references. Their lines are then drawn between the
+finished boxes, behind the ideas.
+
+**Why:** The place of an idea tells where it is in the tree. If a reference could move it, one key press would
+rearrange the picture. Lines behind the ideas never cover text.
+
+**Cost:** A long line can pass behind ideas in between. It is dotted and gray, so that the tree stays the main
+thing, and it becomes stronger when one of its ideas is selected.
 
 ### Redraw everything, touch only what differs
 
@@ -260,6 +287,18 @@ When notes are exported, they become block quotes.
 could be mistaken for an idea when the file is read again.
 
 **Cost:** The notes field shows Markdown signs such as `**` instead of bold text.
+
+### References as links in Markdown
+
+**Choice:** References are written as links in a last section "References". Their ideas get a small HTML mark that the
+links lead to. The import reads exactly this form, and treats everything else as an ordinary section.
+
+**Why:** Markdown has no sign for a line between two list items. Links are what readers know, and they can be clicked.
+A link at the idea itself would mix with its title and could not show an arrow in both directions. The heading marks
+that many programs make by themselves exist only for headings, and most ideas are list items.
+
+**Cost:** The titles of these ideas are a little harder to read in the source, and programs that remove HTML
+do not jump to them. Another language cannot be used for the heading.
 
 ### Export draws from the same scene
 

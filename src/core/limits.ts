@@ -9,6 +9,8 @@ export interface Limits {
   readonly metadataDepth: number;
   /** Number of values in one node's metadata, or in the presentation data. */
   readonly metadataValues: number;
+  /** References that start at one node. */
+  readonly references: number;
   readonly historyEntries: number;
   /** Changed nodes summed over the whole history, which bounds its memory. */
   readonly historyNodeChanges: number;
@@ -22,6 +24,7 @@ export const DEFAULT_LIMITS: Limits = Object.freeze({
   idLength: 200,
   metadataDepth: 32,
   metadataValues: 10_000,
+  references: 1_000,
   historyEntries: 500,
   historyNodeChanges: 200_000,
 });

@@ -141,6 +141,7 @@ test('buttons show when they are unavailable, and then do nothing', async ({ pag
     'Redo',
     'Duplicate',
     'Delete',
+    'Change arrows',
     'Move up',
     'Move down',
     'Move out',
@@ -150,9 +151,23 @@ test('buttons show when they are unavailable, and then do nothing', async ({ pag
   await button(page, 'Delete').click({ force: true });
   await expect(page.getByRole('treeitem')).toHaveCount(23);
   await page.keyboard.press('Escape');
-  expect(await unavailable()).toHaveLength(12);
+  expect(await unavailable()).toHaveLength(14);
   await button(page, 'Show notes').click();
   await expect(notes(page)).toBeDisabled();
+});
+
+test('references can be added and changed with the buttons', async ({ page }) => {
+  const path = page.locator('#path');
+  await node(page, 'Herbs').click();
+  await button(page, 'Add reference').click();
+  await node(page, 'Small yearly fee').click();
+  await expect(path).toHaveText('Herbs → Small yearly fee');
+  await button(page, 'Change arrows').click();
+  await button(page, 'Change arrows').click();
+  await expect(path).toHaveText(/ ↔ /);
+  await button(page, 'Delete').click();
+  await expect(path).toHaveText(/ › (Herbs|Small yearly fee)$/);
+  await expect(button(page, 'Change arrows')).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('the edit buttons work with the keyboard', async ({ page }) => {

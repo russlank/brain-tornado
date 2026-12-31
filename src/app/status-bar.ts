@@ -1,3 +1,4 @@
+import type { Arrows, NodeId } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 import { count, factsOf } from './document-facts.ts';
 
@@ -6,6 +7,8 @@ export interface StatusElements {
   readonly facts: HTMLElement;
   readonly zoom: HTMLElement;
 }
+
+const ARROW_SIGNS: Readonly<Record<Arrows, string>> = { none: '–', end: '→', both: '↔' };
 
 /** Tells where the active idea is, how large the document is and how far it is zoomed. */
 export class StatusBar {
@@ -41,16 +44,19 @@ export class StatusBar {
 
   #showPath(): void {
     const { session, view } = this.#editor;
-    const { activeId, selectedIds } = view;
+    const { activeId, selectedIds, selectedReference } = view;
+    const titleOf = (id: NodeId) => session.document.get(id)?.title.trim() || 'Untitled';
     const { path } = this.#elements;
-    if (activeId === undefined) {
+    if (selectedReference) {
+      const { fromId, toId, arrows } = selectedReference;
+      path.textContent = `${titleOf(fromId)} ${ARROW_SIGNS[arrows]} ${titleOf(toId)}`;
+    } else if (activeId === undefined) {
       path.textContent = 'Nothing selected';
     } else if (selectedIds.length > 1) {
       path.textContent = `${selectedIds.length} ideas selected`;
     } else {
       const ids = [activeId, ...session.document.ancestorsOf(activeId)].reverse();
-      const titles = ids.map((id) => session.document.get(id)?.title.trim() || 'Untitled');
-      path.textContent = titles.join(' › ');
+      path.textContent = ids.map(titleOf).join(' › ');
     }
   }
 

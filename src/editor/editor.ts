@@ -1,5 +1,5 @@
 import type { DocumentCommand, DocumentSession, NodeId, OperationError } from '../core/index.ts';
-import type { Point, Size } from '../geometry/index.ts';
+import { boundsOf, type Point, type Rect, type Size } from '../geometry/index.ts';
 import {
   attachBranchDrag,
   attachKeyboard,
@@ -31,6 +31,7 @@ import { BranchMove } from './branch-move.ts';
 import { attachClipboard } from './clipboard.ts';
 import { DEFAULT_KEYS } from './default-keys.ts';
 import { FrameScheduler } from './frame-scheduler.ts';
+import { NewReference } from './new-reference.ts';
 import { NotesPreview } from './notes-preview.ts';
 import { TitleEditor, type TitleEdit } from './title-editor.ts';
 
@@ -72,6 +73,7 @@ export class Editor {
   readonly #actions: Readonly<Record<ActionName, Action>>;
   readonly #keys: readonly KeyBinding<ActionName>[];
   readonly #frame = new FrameScheduler(() => this.#draw());
+  readonly #newReference: NewReference;
   readonly #disposal = new AbortController();
   readonly #notesPreview: NotesPreview;
   #map: OverviewMap | undefined;
@@ -104,6 +106,15 @@ export class Editor {
       () => this.focus(),
     );
 
+    // Before the other input, because it uses some of the same keys.
+    this.#newReference = new NewReference(
+      this.#root,
+      session,
+      this.view,
+      this.#diagram,
+      (fromId, toId) => this.#connect(fromId, toId),
+      this.#disposal.signal,
+    );
     const context: ActionContext = {
       session,
       view: this.view,
@@ -111,6 +122,7 @@ export class Editor {
       editTitle: (edit) => this.#editTitle(edit),
       zoomBy: (factor) => this.zoomBy(factor),
       fitToView: () => this.fitToView(),
+      newReference: this.#newReference,
       showNotes: options.onShowNotes,
     };
     this.#actions = createActions(context);
@@ -244,8 +256,15 @@ export class Editor {
       {
         panBy: (delta) => this.view.setCamera(panBy(this.view.camera, delta)),
         zoomAt: (point, factor) => this.#zoomAt(point, factor),
-        select: (id) => this.view.select(id),
+        select: (id) => {
+          if (this.#newReference.isStarted) this.#newReference.choose(id);
+          else this.view.select(id);
+        },
         toggleSelected: (id) => this.view.toggleSelected(id),
+        selectReference: ({ fromId, toId }) => {
+          this.#newReference.cancel();
+          this.view.selectReference(fromId, toId);
+        },
         rename: (id) => {
           this.view.select(id);
           this.run('rename');
@@ -260,9 +279,12 @@ export class Editor {
     );
     attachKeyboard(svg, this.#keys, (name) => this.run(name), signal);
     attachClipboard(svg, context, signal);
-    const branchMove = new BranchMove(this.view, this.#diagram, (command) => {
-      this.#execute(command, 'Move');
-    });
+    const branchMove = new BranchMove(
+      this.view,
+      this.#diagram,
+      () => this.#newReference.cancel(),
+      (command) => this.#execute(command, 'Move'),
+    );
     return attachBranchDrag(svg, this.#diagram, branchMove, signal);
   }
 
@@ -331,6 +353,14 @@ export class Editor {
     return undefined;
   }
 
+  /** Adds a reference with one arrow, unless there is one already, and selects it. */
+  #connect(fromId: NodeId, toId: NodeId): void {
+    if (!this.session.document.referenceBetween(fromId, toId)) {
+      this.#execute({ type: 'set-reference', fromId, toId, arrows: 'end' }, 'Add reference');
+    }
+    this.view.selectReference(fromId, toId);
+  }
+
   #editTitle(edit: TitleEdit): void {
     this.#titleEditor.open(edit);
     // The next frame puts the field in its place, before the browser shows it.
@@ -379,7 +409,8 @@ export class Editor {
       if (this.#diagram.scene) this.#map?.setScene(this.#diagram.scene);
     }
     this.#adjustCamera();
-    this.#diagram.setSelection(this.view.selectedIds);
+    this.#diagram.setSelection(this.view.selectedIds, this.view.selectedReference);
+    this.#newReference.draw();
     this.#diagram.setCamera(this.view.camera);
     this.#map?.update(this.view.camera, this.#size);
     this.#placeTitleEditor();
@@ -390,11 +421,11 @@ export class Editor {
     if (this.#fitIsPending) this.#size = this.#diagram.size;
     // A hidden editor has no size; it is fitted when it appears.
     if (this.#size.width === 0 || this.#size.height === 0) return;
-    const activeBox = this.#boxOf(this.view.activeId);
     if (this.#fitIsPending) {
       this.view.setCamera(fitCamera(this.#diagram.bounds, this.#size, FIT_PADDING));
-    } else if (this.#revealIsPending && activeBox) {
-      this.view.setCamera(revealRect(this.view.camera, activeBox, this.#size, REVEAL_MARGIN));
+    } else if (this.#revealIsPending) {
+      const box = this.#selectedBox;
+      if (box) this.view.setCamera(revealRect(this.view.camera, box, this.#size, REVEAL_MARGIN));
     }
     this.#fitIsPending = false;
     this.#revealIsPending = false;
@@ -411,6 +442,20 @@ export class Editor {
     const { scale } = camera;
     const size = { width: box.width * scale, height: box.height * scale };
     this.#titleEditor.place({ x, y, ...size }, scale);
+  }
+
+  /** What to bring into view: the active node, or both ends of a reference if there is room. */
+  get #selectedBox(): Rect | undefined {
+    const { activeId, camera, selectedReference } = this.view;
+    if (!selectedReference) return this.#boxOf(activeId);
+    const to = this.#boxOf(selectedReference.toId);
+    const from = this.#boxOf(selectedReference.fromId);
+    if (!from || !to) return undefined;
+    const both = boundsOf([from, to]);
+    const isRoomy =
+      both.width * camera.scale <= this.#size.width - 2 * REVEAL_MARGIN &&
+      both.height * camera.scale <= this.#size.height - 2 * REVEAL_MARGIN;
+    return isRoomy ? both : to;
   }
 
   #boxOf(id: NodeId | undefined) {

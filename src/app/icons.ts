@@ -12,6 +12,8 @@ const ICONS: Readonly<Record<string, string>> = {
   'add-sibling': 'M4 4h13v5H4zM4 15h6v5H4zM17 13v8M13 17h8',
   rename: 'm4 20 1-5L16 4l4 4L9 19zM14 6l4 4',
   duplicate: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  refer: 'M4 4h6v5H4zM14 15h6v5h-6zM10 6.5h1.5M14.5 6.5h.1M17 8.5v.1M17 11.5v.1',
+  arrows: 'M4 8h16M16 4l4 4-4 4M20 16H4M8 12l-4 4 4 4',
   delete: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5',
   'move-up': 'M12 20V5M6 11l6-6 6 6',
   'move-down': 'M12 4v15M6 13l6 6 6-6',

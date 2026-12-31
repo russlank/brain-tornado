@@ -86,7 +86,7 @@ when the diagram is smaller than 480 × 320 pixels.
 ## SVG export
 
 `editor.exportSvg()` returns `{ text, hiddenCount }`: the content of a file, and the number of ideas
-missing in it because their branch is collapsed. `exportSvg({ includeCollapsed: true })` includes them.
+missing in it because their branch is collapsed. References are included. `exportSvg({ includeCollapsed: true })` includes them.
 The file shows the whole diagram whatever the zoom, always in light colors, without selection or
 controls. It contains no scripts, links or other resources. Titles are shortened as on the screen, and
 the full title is the tooltip. Notes are not included. Characters that XML does not allow are replaced.
@@ -101,27 +101,30 @@ returns false when the title is refused.
 Keys work only while the diagram itself has the focus, so several editors and other fields on a page
 do not disturb each other. On a Mac, Cmd works like Ctrl.
 
-| Key                    | Action                                                                    |
-| ---------------------- | ------------------------------------------------------------------------- |
-| Tab                    | Add a child to the active idea and type its title                         |
-| Enter                  | Add a sibling after the active idea, or a child to the root               |
-| F2                     | Rename the active idea                                                    |
-| Delete or Backspace    | Delete the selected branches                                              |
-| Ctrl+D                 | Duplicate the selected branches                                           |
-| Alt+Up, Alt+Down       | Move the selected siblings up or down                                     |
-| Alt+Left               | Move the selected siblings out one level, to after their parent           |
-| Alt+Right              | Move the selected siblings into the idea above them                       |
-| Shift+F2               | Show the notes, if the host can                                           |
-| +, −, 0                | Zoom in, zoom out, show the whole diagram                                 |
-| Ctrl+arrow keys        | Pan                                                                       |
-| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, and paste as children of the active idea                       |
-| Ctrl+Z                 | Undo                                                                      |
-| Ctrl+Shift+Z, Ctrl+Y   | Redo                                                                      |
-| Arrow keys             | Go to the parent, a child, or the idea above or below; Right also expands |
-| Shift+arrow keys       | Go there and add the idea to the selection                                |
-| Home                   | Go to the root                                                            |
-| Space                  | Collapse or expand the active branch                                      |
-| Escape                 | Cancel a drag, or clear the selection                                     |
+| Key                    | Action                                                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Tab                    | Add a child to the active idea and type its title                                                                   |
+| Enter                  | Add a sibling after the active idea, or a child to the root                                                         |
+| F2                     | Rename the active idea                                                                                              |
+| Delete or Backspace    | Delete the selected branches or the selected reference                                                              |
+| Ctrl+D                 | Duplicate the selected branches                                                                                     |
+| Alt+Up, Alt+Down       | Move the selected siblings up or down                                                                               |
+| Alt+Left               | Move the selected siblings out one level, to after their parent                                                     |
+| Alt+Right              | Move the selected siblings into the idea above them                                                                 |
+| R                      | Refer from the active idea to another one: go there and press Enter. With two selected ideas, connect them          |
+| Shift+R                | Select the first reference of the active idea, or the next one of the document                                      |
+| A                      | Change the arrows of the selected reference                                                                         |
+| Shift+F2               | Show the notes, if the host can                                                                                     |
+| +, −, 0                | Zoom in, zoom out, show the whole diagram                                                                           |
+| Ctrl+arrow keys        | Pan                                                                                                                 |
+| Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, and paste as children of the active idea                                                                 |
+| Ctrl+Z                 | Undo                                                                                                                |
+| Ctrl+Shift+Z, Ctrl+Y   | Redo                                                                                                                |
+| Arrow keys             | Go to the parent, a child, or the idea above or below; Right also expands. From a reference, go to its start or end |
+| Shift+arrow keys       | Go there and add the idea to the selection                                                                          |
+| Home                   | Go to the root                                                                                                      |
+| Space                  | Collapse or expand the active branch                                                                                |
+| Escape                 | Cancel a drag or a new reference, or clear the selection                                                            |
 
 Tab would normally leave the diagram. **To leave it with the keyboard**, press Shift+Tab, or Escape
 and then Tab: without a selection, Tab has its usual meaning. The next arrow key selects the root
@@ -131,6 +134,7 @@ again.
 | --------------------------------------------------- | ----------------------------------------------------------------------- |
 | Click an idea                                       | Select it; with Ctrl or Shift, add it to the selection or remove it     |
 | Double-click an idea                                | Rename it                                                               |
+| Click a dotted line                                 | Select the reference; hidden ideas at its ends are shown                |
 | Drag an idea                                        | Move its branch, or all selected branches                               |
 | Click the circle beside an idea                     | Collapse or expand its branch; a number tells how many ideas are hidden |
 | Rest on the notes mark                              | Read the notes                                                          |
@@ -171,6 +175,18 @@ in the error color means that the branch cannot go there, for example into itsel
 releasing far away from every idea, Escape, a lost pointer and any change to the document from
 elsewhere leave the document as it is. A move is one undo step, however many branches it takes along.
 
+### References
+
+![A dashed preview leads from Herbs to Small yearly fee.](images/new-reference.png)
+
+R starts a new reference at the active idea. Until the other idea is chosen, everything else still works:
+the user can go around, zoom and expand branches. A message in the corner tells what to do, and is announced to
+screen readers. Escape, a drag, and any change to the document end it. A new reference has one arrow. If the
+two ideas are connected already, their reference is selected instead.
+
+A reference and ideas are never selected together: `view.selectedReference` is set, or `view.selectedIds`
+has ideas. `view.selectReference(a, b)` selects from code.
+
 ## Behavior
 
 - **Selection** can have several ideas. The last one is the active idea, which has a thicker frame. It
@@ -197,12 +213,17 @@ elsewhere leave the document as it is. A move is one undo step, however many bra
   loaded.
 - **Accessibility:** the diagram is a tree widget with one tab stop. The active idea is announced
   through `aria-activedescendant`.
+- **References** never influence the positions of ideas. When an end is hidden, the line goes to the collapsed
+  idea, and several lines that would look the same become one. The description of an idea names the ideas that
+  it refers to and those that refer to it.
 
 ## Limitations
 
 - Checked against the automatic accessibility rules of WCAG 2.2 (A and AA), but not tried with a screen
   reader.
 - Pasting plain text from other programs does nothing.
+- References have no text, color or shape that the user can choose. A line can pass behind ideas that are in its way.
+- When several branches are copied together, references between two of them are not copied, only those inside each.
 - The view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
 - On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but
   the zoom buttons of the application work.

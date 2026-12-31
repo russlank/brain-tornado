@@ -15,6 +15,7 @@ export type DiagnosticCode =
   | 'kept-as-source'
   | 'moved-to-notes'
   | 'separator-removed'
+  | 'references-lost'
   // Warnings about writing
   | 'metadata-lost'
   | 'presentation-lost';

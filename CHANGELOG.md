@@ -3,6 +3,18 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+- An idea can refer to any other idea, whatever branch it is in. A dotted line shows it, with an arrow at one end, at
+  both or at none. Press R, or use the new buttons. See [Refer to another idea](docs/user-guide.md#refer-to-another-idea).
+- References are saved in the document, are in the exported picture, and become links in Markdown, from where they can
+  be opened again.
+
+### For installations
+
+- Version 0.4.0 and older ones refuse a document that contains references, instead of losing them. Documents without
+  references still open there.
+
 ## [0.4.0] - 2026-12-31
 
 - The application can be installed like a program, and starts without a connection. See

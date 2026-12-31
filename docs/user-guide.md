@@ -127,6 +127,36 @@ Escape.
 another idea, and press Ctrl+V: the copy becomes a child of that idea. In other programs, such as a mail,
 the same copy arrives as an indented list.
 
+## Refer to another idea
+
+Some ideas belong together although they are in different branches. A **reference** shows that with a dotted line.
+The tree stays as it is: no idea moves.
+
+1. Select the idea where the line should start.
+2. Press **R**, or click the button with the two boxes and the dotted line.
+3. Click the other idea. Or go there with the arrow keys and press Enter. Escape cancels.
+
+![A dashed preview leads from Herbs to Small yearly fee. A message says what to do next.](images/new-reference.png)
+
+The new line is selected, so you can change it at once. Press **A**, or click the button with the two arrows, until
+the arrows are right. They go around in this order: one way, the other way, both ways, none.
+
+![A thick blue dotted line leads from Herbs to Small yearly fee, with an arrow at its end.](images/reference.png)
+
+| To                         | Do this                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| Select a reference         | Click its line, or press Shift+R until it is selected                      |
+| Go to one of its two ideas | Arrow keys: Left or Up to where it starts, Right or Down to where it leads |
+| Change its arrows          | A                                                                          |
+| Remove it                  | Delete                                                                     |
+| Connect two ideas at once  | Select both, then press R. The line starts at the one you selected first   |
+
+- The bar at the bottom names both ideas of the selected reference.
+- There can be one reference between two ideas. For both directions, use the line with two arrows.
+- When an end is hidden in a collapsed branch, the line leads to that branch. A click on it shows the hidden idea.
+- When an idea is deleted, its references go too. Undo brings them back.
+- A copied branch keeps the references inside it, but not those that lead out of it.
+
 ## Hide what you do not need now
 
 Click the small circle beside an idea, or press Space, to collapse its branch. The circle then tells how many

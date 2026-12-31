@@ -1,9 +1,11 @@
-import type { NodeId } from '../core/index.ts';
+import type { NodeId, Reference } from '../core/index.ts';
 import type { Rect, Size } from '../geometry/index.ts';
-import type { DropPlace, TreeLayout } from '../layout/index.ts';
+import { referenceCurve, type DropPlace, type TreeLayout } from '../layout/index.ts';
 import type { Camera } from '../view/index.ts';
-import { drawDropPreview } from './drop-preview.ts';
+import { describeNode } from './describe-node.ts';
+import { drawDropPreview, drawReferencePreview } from './drop-preview.ts';
 import { NodeElement } from './node-element.ts';
+import { ReferenceElement } from './reference-element.ts';
 import { createScene, curve, type DiagramSource, type Place, type Scene } from './scene.ts';
 import { DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
 import { arrangeChildren, createSvg, setAttributes } from './svg.ts';
@@ -16,10 +18,9 @@ export interface DiagramOptions {
 }
 
 /** What is at a place in the diagram. */
-export interface DiagramHit {
-  readonly nodeId: NodeId;
-  readonly part: 'node' | 'toggle' | 'notes';
-}
+export type DiagramHit =
+  | { readonly part: 'node' | 'toggle' | 'notes'; readonly nodeId: NodeId }
+  | { readonly part: 'reference'; readonly reference: Reference };
 
 /** A drag in progress, as the diagram shows it. */
 export interface DragPreview {
@@ -40,14 +41,17 @@ export class SvgDiagram {
   readonly fontFamily: string;
   readonly #viewport = createSvg('g', { class: 'bt-viewport', role: 'none' });
   readonly #edgesLayer = createSvg('g', { class: 'bt-edges', 'aria-hidden': 'true' });
+  readonly #referencesLayer = createSvg('g', { class: 'bt-references', 'aria-hidden': 'true' });
   readonly #nodesLayer = createSvg('g', { class: 'bt-nodes', role: 'none' });
   readonly #dropLayer = createSvg('g', { class: 'bt-drop', 'aria-hidden': 'true' });
   #sizer: TitleSizer;
   readonly #nodes = new Map<NodeId, NodeElement>();
   readonly #edges = new Map<NodeId, SVGPathElement>();
+  readonly #references = new Map<string, ReferenceElement>();
   readonly #idPrefix = `bt-${++diagramCount}-`;
   #elementCount = 0;
   #selectedIds: readonly NodeId[] = [];
+  #selectedReference: Reference | undefined;
   #draggedIds: readonly NodeId[] = [];
   #scene: Scene | undefined;
 
@@ -64,14 +68,19 @@ export class SvgDiagram {
     this.svg.style.font = `${TEXT_STYLE.fontSize}px ${this.fontFamily}`;
     const style = createSvg('style');
     style.textContent = DIAGRAM_CSS;
-    this.#viewport.append(this.#edgesLayer, this.#nodesLayer, this.#dropLayer);
+    this.#viewport.append(
+      this.#edgesLayer,
+      this.#referencesLayer,
+      this.#nodesLayer,
+      this.#dropLayer,
+    );
     this.svg.append(style, this.#viewport);
     container.append(this.svg);
   }
 
-  /** Bounds of all visible nodes in world coordinates. */
+  /** Bounds of everything visible in world coordinates. */
   get bounds(): Rect {
-    return this.layout?.bounds ?? { x: 0, y: 0, width: 0, height: 0 };
+    return this.#scene?.bounds ?? { x: 0, y: 0, width: 0, height: 0 };
   }
 
   get size(): Size {
@@ -100,19 +109,22 @@ export class SvgDiagram {
     const { layout, places } = this.#scene;
     this.#updateNodes(source, layout, places);
     this.#updateEdges(layout, places);
-    this.setSelection(this.#selectedIds);
+    this.#updateReferences(this.#scene);
+    this.setSelection(this.#selectedIds, this.#selectedReference);
   }
 
   setCamera({ x, y, scale }: Camera): void {
     setAttributes(this.#viewport, { transform: `translate(${x} ${y}) scale(${scale})` });
   }
 
-  /** Marks the selected nodes. The last one is the active node. */
-  setSelection(ids: readonly NodeId[]): void {
+  /** Marks the selected nodes, of which the last one is the active node, or a selected reference. */
+  setSelection(ids: readonly NodeId[], reference?: Reference): void {
     const activeId = ids.at(-1);
     for (const id of this.#selectedIds) this.#nodes.get(id)?.setSelected(false, false);
     for (const id of ids) this.#nodes.get(id)?.setSelected(true, id === activeId);
     this.#selectedIds = ids;
+    this.#selectedReference = reference;
+    this.#markReferences();
     const active = activeId === undefined ? undefined : this.#nodes.get(activeId);
     // Focus stays on the SVG, so redrawing nodes can never lose it.
     if (active) setAttributes(this.svg, { 'aria-activedescendant': active.group.id });
@@ -135,8 +147,20 @@ export class SvgDiagram {
     this.svg.classList.toggle('bt-drop-invalid', target !== undefined && parent === undefined);
   }
 
+  /** Shows a reference that is being added, to a target if there is one, or removes its traces. */
+  showNewReference(ends?: { readonly fromId: NodeId; readonly toId: NodeId | undefined }): void {
+    const from = ends && this.layout?.boxes.get(ends.fromId);
+    const to = ends?.toId === undefined ? undefined : this.layout?.boxes.get(ends.toId);
+    const curve = from && to && from !== to ? referenceCurve(from, to) : undefined;
+    this.#dropLayer.replaceChildren(...(from ? drawReferencePreview(from, curve) : []));
+    this.svg.classList.toggle('bt-referring', ends !== undefined);
+  }
+
   hitTest(target: EventTarget | null): DiagramHit | undefined {
     if (!(target instanceof Element) || !this.svg.contains(target)) return undefined;
+    const key = target.closest('[data-reference]')?.getAttribute('data-reference');
+    const line = key ? this.#scene?.references.get(key) : undefined;
+    if (line) return { part: 'reference', reference: line.reference };
     const nodeId = target.closest('[data-node-id]')?.getAttribute('data-node-id');
     if (nodeId === null || nodeId === undefined) return undefined;
     if (target.closest('.bt-toggle')) return { nodeId, part: 'toggle' };
@@ -166,6 +190,7 @@ export class SvgDiagram {
         box,
         title,
         hasNotes: Boolean(node?.notes),
+        description: describeNode(document, id),
         sizedTitle: this.#sizer.measure(title),
         collapsed: node?.children.length ? collapsed : undefined,
         hiddenCount: collapsed ? document.descendantsOf(id).length : 0,
@@ -176,6 +201,32 @@ export class SvgDiagram {
       this.#nodesLayer,
       inOrder.map(({ group }) => group),
     );
+  }
+
+  #updateReferences({ references }: Scene): void {
+    removeMissing(this.#references, references, ({ group }) => group);
+    for (const [key, reference] of references) {
+      let element = this.#references.get(key);
+      if (!element) {
+        element = new ReferenceElement(key);
+        this.#references.set(key, element);
+        this.#referencesLayer.append(element.group);
+      }
+      element.update(reference);
+    }
+  }
+
+  #markReferences(): void {
+    const selectedIds = new Set(this.#selectedIds);
+    const { fromId, toId } = this.#selectedReference ?? {};
+    for (const [key, element] of this.#references) {
+      const line = this.#scene?.references.get(key);
+      if (!line) continue;
+      element.setSelected(
+        line.reference.fromId === fromId && line.reference.toId === toId,
+        selectedIds.has(line.fromId) || selectedIds.has(line.toId),
+      );
+    }
   }
 
   #updateEdges(layout: TreeLayout, places: Scene['places']): void {

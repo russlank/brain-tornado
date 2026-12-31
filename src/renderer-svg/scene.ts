@@ -1,8 +1,13 @@
 import type { DocumentSnapshot, NodeId } from '../core/index.ts';
-import type { Point } from '../geometry/index.ts';
+import { boundsOf, type Point, type Rect } from '../geometry/index.ts';
 import { layoutTree, type Edge, type TreeLayout } from '../layout/index.ts';
 import { BRANCH_COLORS } from './style.ts';
 import type { TitleSizer } from './title-sizer.ts';
+import {
+  boundsOfReferences,
+  visibleReferencesOf,
+  type VisibleReference,
+} from './visible-references.ts';
 
 /** What the diagram needs to know about the view it shows. */
 export interface DiagramSource {
@@ -15,6 +20,10 @@ export interface DiagramSource {
 export interface Scene {
   readonly layout: TreeLayout;
   readonly places: ReadonlyMap<NodeId, Place>;
+  /** They follow the layout and do not influence it. */
+  readonly references: ReadonlyMap<string, VisibleReference>;
+  /** Around everything that is drawn. */
+  readonly bounds: Rect;
 }
 
 export function createScene(source: DiagramSource, sizer: TitleSizer): Scene {
@@ -25,7 +34,13 @@ export function createScene(source: DiagramSource, sizer: TitleSizer): Scene {
     childrenOf: (id) => source.visibleChildrenOf(id),
     sizeOf: (id) => sizer.measure(document.get(id)?.title ?? '').size,
   });
-  return { layout, places: placesOf(document.rootId, layout.edges) };
+  const references = visibleReferencesOf(document, layout);
+  return {
+    layout,
+    places: placesOf(document.rootId, layout.edges),
+    references,
+    bounds: boundsOf([layout.bounds, ...boundsOfReferences(references.values())]),
+  };
 }
 
 /** Path of an edge. */

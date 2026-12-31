@@ -1,7 +1,7 @@
 import type { ActionName, Editor } from '../editor/index.ts';
 import { keysOf, type Command } from './commands.ts';
 
-type Group = 'Ideas' | 'Move' | 'Select' | 'View';
+type Group = 'Ideas' | 'References' | 'Move' | 'Select' | 'View';
 
 /** Every action has a group; the compiler asks for one when an action is added. */
 const GROUPS: Readonly<Record<ActionName, Group>> = {
@@ -11,6 +11,9 @@ const GROUPS: Readonly<Record<ActionName, Group>> = {
   'show-notes': 'Ideas',
   duplicate: 'Ideas',
   delete: 'Ideas',
+  refer: 'References',
+  'change-arrows': 'References',
+  'next-reference': 'References',
   undo: 'Ideas',
   redo: 'Ideas',
   'move-up': 'Move',
@@ -56,6 +59,7 @@ export function fillHelp(
   ]);
   container.replaceChildren(
     section('Ideas', [...rowsOf('Ideas'), ...clipboard]),
+    section('References', rowsOf('References')),
     section('Move ideas', rowsOf('Move')),
     section('Select', rowsOf('Select')),
     section('View', rowsOf('View')),
@@ -72,6 +76,7 @@ export function fillHelp(
       ['Rename', ['Double-click']],
       ['Move a branch', ['Drag an idea']],
       ['Select several', ['Shift+click']],
+      ['Select a reference', ['Click its dotted line']],
       ['Pan', ['Drag the background', 'Wheel']],
       ['Zoom', ['Ctrl+wheel']],
       ['Read notes', ['Point at the notes mark']],

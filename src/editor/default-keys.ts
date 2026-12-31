@@ -13,6 +13,9 @@ export const DEFAULT_KEYS: readonly KeyBinding<ActionName>[] = [
   { key: 'Delete', action: 'delete' },
   { key: 'Backspace', action: 'delete' },
   { key: 'd', mod: true, action: 'duplicate' },
+  { key: 'r', action: 'refer' },
+  { key: 'r', shift: true, action: 'next-reference' },
+  { key: 'a', action: 'change-arrows' },
   { key: 'ArrowUp', alt: true, repeat: true, action: 'move-up' },
   { key: 'ArrowDown', alt: true, repeat: true, action: 'move-down' },
   // Otherwise the browser would go to another page when a branch cannot move any further.

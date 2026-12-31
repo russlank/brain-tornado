@@ -44,12 +44,13 @@ function encode(document: DocumentSnapshot): EncodeResult {
   return { ok: true, text: `${JSON.stringify(file, null, 2)}\n`, diagnostics: [] };
 }
 
-function inOrder({ id, title, notes, metadata, children }: IdeaNode): IdeaNode {
+function inOrder({ id, title, notes, metadata, references, children }: IdeaNode): IdeaNode {
   return {
     id,
     title,
     ...(notes !== undefined && { notes }),
     ...(metadata && { metadata }),
+    ...(references && { references }),
     children,
   };
 }

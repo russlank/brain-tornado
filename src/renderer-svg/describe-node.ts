@@ -1,0 +1,27 @@
+import type { DocumentSnapshot, NodeId } from '../core/index.ts';
+
+const MAX_TITLES = 5;
+
+/** Tells in words what the marks and lines at a node show; empty when there are none. */
+export function describeNode(document: DocumentSnapshot, id: NodeId): string {
+  const titles = { to: [] as string[], from: [] as string[], related: [] as string[] };
+  for (const { fromId, toId, arrows } of document.referencesOf(id)) {
+    const other = document.get(fromId === id ? toId : fromId);
+    const list = arrows !== 'end' ? titles.related : fromId === id ? titles.to : titles.from;
+    list.push(other?.title.trim() || 'Untitled');
+  }
+  return [
+    document.get(id)?.notes ? 'Has notes' : '',
+    listOf('Refers to', titles.to),
+    listOf('Referred to by', titles.from),
+    listOf('Related to', titles.related),
+  ]
+    .filter(Boolean)
+    .join('. ');
+}
+
+function listOf(name: string, titles: readonly string[]): string {
+  if (titles.length === 0) return '';
+  const more = titles.length - MAX_TITLES;
+  return `${name} ${titles.slice(0, MAX_TITLES).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
+}

@@ -1,9 +1,10 @@
 import type { NodeId } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
 import { createScene, curve, type DiagramSource, type Place } from './scene.ts';
-import { lightBranchColor, lightColor, NODE_STYLE, TEXT_STYLE } from './style.ts';
+import { lightBranchColor, lightColor, NODE_STYLE, REFERENCE_STROKE, TEXT_STYLE } from './style.ts';
 import { createSvg } from './svg.ts';
 import { createCanvasMeasure, placeLines, TitleSizer } from './title-sizer.ts';
+import { curvePath, headsPath } from './visible-references.ts';
 
 export interface SvgExport {
   /** Content of the file. */
@@ -17,15 +18,14 @@ const PADDING = 24;
 /**
  * Draws the visible ideas as a file of their own. It has fixed colors on a light background and
  * plain attributes instead of a style sheet, because many programs read only those. It contains no
- * controls, scripts, links or references.
+ * controls, scripts, links or anything that is stored elsewhere.
  */
 export function exportSvg(source: DiagramSource, fontFamily: string): SvgExport {
   const { document } = source;
   const widthOf = createCanvasMeasure(fontFamily);
   const sizer = new TitleSizer(widthOf);
-  const { layout, places } = createScene(source, sizer);
+  const { layout, places, references, bounds } = createScene(source, sizer);
 
-  const { bounds } = layout;
   const [x, y] = [bounds.x - PADDING, bounds.y - PADDING];
   const [width, height] = [bounds.width + 2 * PADDING, bounds.height + 2 * PADDING];
   const svg = createSvg('svg', { width, height, viewBox: `${x} ${y} ${width} ${height}` });
@@ -35,6 +35,15 @@ export function exportSvg(source: DiagramSource, fontFamily: string): SvgExport 
   for (const { childId, start, end } of layout.edges) {
     const stroke = lightBranchColor(places.get(childId)?.branch);
     edges.append(createSvg('path', { d: curve(start, end), stroke }));
+  }
+
+  const color = lightColor('reference');
+  const lines = createSvg('g', { fill: 'none', stroke: color, ...REFERENCE_STROKE });
+  const heads = createSvg('g', { fill: color });
+  for (const reference of references.values()) {
+    lines.append(createSvg('path', { d: curvePath(reference.curve) }));
+    const d = headsPath(reference);
+    if (d) heads.append(createSvg('path', { d }));
   }
 
   const nodes = createSvg('g', {
@@ -75,7 +84,7 @@ export function exportSvg(source: DiagramSource, fontFamily: string): SvgExport 
   };
   for (const [id, box] of layout.boxes) drawNode(id, box);
 
-  svg.append(edges, nodes);
+  svg.append(edges, lines, heads, nodes);
   const content = new XMLSerializer().serializeToString(svg);
   return {
     text: `<?xml version="1.0" encoding="UTF-8"?>\n${content}\n`,

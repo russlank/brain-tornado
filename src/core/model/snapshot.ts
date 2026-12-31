@@ -1,5 +1,12 @@
 import type { JsonObject } from './json.ts';
-import type { BranchData, DocumentData, IdeaNode, NodeId } from './node.ts';
+import {
+  createNode,
+  type BranchData,
+  type DocumentData,
+  type IdeaNode,
+  type NodeId,
+} from './node.ts';
+import { mapReferences, referenceTo, type Reference } from './references.ts';
 import { branchIds, type NodeLookup, type ParentLookup, type Tree } from './tree.ts';
 
 /** What a document has besides its tree. */
@@ -70,6 +77,33 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
     return branchIds(this, this.rootId).filter((id) => wanted.has(id) && !isCovered(id));
   }
 
+  /** The ideas whose references lead to this one. */
+  referrersOf(id: NodeId): readonly NodeId[] {
+    return this.#tree.referrers.get(id) ?? [];
+  }
+
+  /** The references that start or end at a node, those that start there first. */
+  referencesOf(id: NodeId): Reference[] {
+    const starting = (this.get(id)?.references ?? []).map((own) => ({ fromId: id, ...own }));
+    const ending = this.referrersOf(id).map((fromId) => this.referenceBetween(fromId, id));
+    return [...starting, ...(ending as Reference[])];
+  }
+
+  /** The reference that connects two nodes, whichever of them it starts at. */
+  referenceBetween(a: NodeId, b: NodeId): Reference | undefined {
+    const forward = referenceTo(this.get(a), b);
+    if (forward) return { fromId: a, ...forward };
+    const backward = referenceTo(this.get(b), a);
+    return backward && { fromId: b, ...backward };
+  }
+
+  /** All references, in no particular order. */
+  *references(): Generator<Reference> {
+    for (const { id: fromId, references = [] } of this.nodes()) {
+      for (const reference of references) yield { fromId, ...reference };
+    }
+  }
+
   /** All nodes, in no particular order. */
   nodes(): Iterable<IdeaNode> {
     return this.#tree.nodes.values();
@@ -85,10 +119,18 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
     return { ...this.#properties, ...this.branchData(this.rootId) };
   }
 
-  /** A plain copy of a node and everything below it. */
+  /** A plain copy of a node and everything below it, without references that lead out of it. */
   branchData(id: NodeId): BranchData {
     const nodes: Record<NodeId, IdeaNode> = {};
-    for (const next of branchIds(this, id)) nodes[next] = this.get(next) as IdeaNode;
+    const ids = new Set(branchIds(this, id));
+    for (const next of ids) {
+      const node = this.get(next) as IdeaNode;
+      const isInside = node.references?.every(({ toId }) => ids.has(toId)) ?? true;
+      const inside = (toId: NodeId) => (ids.has(toId) ? toId : undefined);
+      nodes[next] = isInside
+        ? node
+        : createNode({ ...node, references: mapReferences(node.references, inside) });
+    }
     return { rootId: id, nodes };
   }
 }

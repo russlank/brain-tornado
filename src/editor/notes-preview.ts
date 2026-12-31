@@ -1,10 +1,9 @@
 import type { NodeId } from '../core/index.ts';
+import type { DiagramHit } from '../renderer-svg/index.ts';
 
 /** What the preview needs from the diagram. */
 export interface NotesSource {
-  hitTest(
-    target: EventTarget | null,
-  ): { readonly nodeId: NodeId; readonly part: string } | undefined;
+  hitTest(target: EventTarget | null): DiagramHit | undefined;
   notesOf(id: NodeId): string | undefined;
 }
 

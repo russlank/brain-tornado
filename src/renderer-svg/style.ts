@@ -17,6 +17,13 @@ export const NODE_STYLE = {
   toggleOffset: 13,
 } as const;
 
+/** Dashes without length, whose round ends are dots. */
+export const REFERENCE_STROKE = {
+  'stroke-width': 2.5,
+  'stroke-linecap': 'round',
+  'stroke-dasharray': '0 6',
+} as const;
+
 export const DEFAULT_FONT_FAMILY = 'system-ui, sans-serif';
 
 /** Each color for a light and a dark page. The names are those of the CSS variables. */
@@ -26,6 +33,7 @@ const COLORS = {
   root: ['#26324a', '#dfe6f5'],
   'root-text': ['#ffffff', '#1a2130'],
   focus: ['#1f5fd6', '#8ab4ff'],
+  reference: ['#5f6b80', '#9aa7bd'],
   error: ['#c2261d', '#ff8a80'],
 } as const;
 
@@ -55,13 +63,18 @@ const colorVariables = [
   .map(([name, [light, dark]]) => `  --bt-${name}: light-dark(${light}, ${dark});`)
   .join('\n');
 
+const declarations = (style: Readonly<Record<string, string | number>>) =>
+  Object.entries(style)
+    .map(([name, value]) => `${name}: ${value};`)
+    .join(' ');
+
 /**
  * The style is part of the SVG, so a diagram needs no style sheet from its host. `light-dark()`
  * follows the `color-scheme` of the host page.
  */
 export const DIAGRAM_CSS = `
 /* Everything that the editor draws shares the colors. */
-.bt-diagram, .bt-map, .bt-notes-preview {
+.bt-diagram, .bt-map, .bt-notes-preview, .bt-hint {
 ${colorVariables}
 }
 .bt-diagram {
@@ -90,6 +103,33 @@ ${Array.from(
 .bt-root .bt-box { fill: var(--bt-root); }
 .bt-root .bt-text { fill: var(--bt-root-text); }
 .bt-edge { fill: none; stroke: var(--bt-color); stroke-width: 2; }
+.bt-reference { --bt-color: var(--bt-reference); cursor: pointer; }
+.bt-reference:hover, .bt-reference.bt-related { --bt-color: var(--bt-text); }
+.bt-reference.bt-selected { --bt-color: var(--bt-focus); }
+.bt-reference path { fill: none; stroke: var(--bt-color); }
+.bt-reference .bt-reference-line { ${declarations(REFERENCE_STROKE)} }
+.bt-reference.bt-selected .bt-reference-line { stroke-width: 4; }
+.bt-reference .bt-reference-heads { fill: var(--bt-color); stroke-linejoin: round; }
+.bt-reference .bt-reference-target { stroke: transparent; stroke-width: 14; }
+.bt-diagram.bt-referring, .bt-diagram.bt-referring .bt-node { cursor: crosshair; }
+.bt-hint {
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  left: 12px;
+  box-sizing: border-box;
+  max-width: calc(100% - 24px);
+  padding: 0.5rem 0.8rem;
+  font-size: 0.85rem;
+  color: var(--bt-text);
+  pointer-events: none;
+  background: var(--bt-surface);
+  border: 1px solid var(--bt-focus);
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 15%);
+}
+/* Not hidden, because screen readers announce only changes of an element that is already there. */
+.bt-hint:empty { clip-path: inset(50%); }
 .bt-node[aria-selected="true"] .bt-box { stroke: var(--bt-focus); stroke-width: 2.5; }
 .bt-node.bt-active .bt-box { stroke-width: 4; }
 .bt-notes { cursor: pointer; }
@@ -149,7 +189,7 @@ ${Array.from(
 .bt-drop { pointer-events: none; }
 .bt-drop-parent { fill: none; stroke: var(--bt-focus); stroke-width: 2; stroke-dasharray: 5 4; }
 .bt-drop-marker { fill: var(--bt-focus); }
-.bt-drop-edge { fill: none; stroke: var(--bt-focus); stroke-width: 2; stroke-dasharray: 5 4; }
+.bt-drop-edge, .bt-drop-reference { fill: none; stroke: var(--bt-focus); stroke-width: 2; stroke-dasharray: 5 4; }
 .bt-drop-forbidden { fill: none; stroke: var(--bt-error); stroke-width: 2.5; stroke-dasharray: 5 4; }
 .bt-toggle { cursor: pointer; }
 .bt-toggle circle { fill: var(--bt-surface); stroke: var(--bt-color); stroke-width: 1.5; }

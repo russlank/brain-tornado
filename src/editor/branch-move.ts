@@ -11,18 +11,26 @@ type MoveCommand = Extract<SingleCommand, { type: 'move-branches' }>;
 export class BranchMove implements DragHandler {
   readonly #view: ViewState;
   readonly #diagram: SvgDiagram;
+  readonly #onStart: () => void;
   readonly #execute: (command: MoveCommand) => void;
   #draggedIds: readonly NodeId[] = [];
   #command: MoveCommand | undefined;
 
-  constructor(view: ViewState, diagram: SvgDiagram, execute: (command: MoveCommand) => void) {
+  constructor(
+    view: ViewState,
+    diagram: SvgDiagram,
+    onStart: () => void,
+    execute: (command: MoveCommand) => void,
+  ) {
     this.#view = view;
     this.#diagram = diagram;
+    this.#onStart = onStart;
     this.#execute = execute;
   }
 
   /** Dragging a selected node takes the whole selection along. */
   start(nodeId: NodeId): void {
+    this.#onStart();
     if (!this.#view.selectedIds.includes(nodeId)) this.#view.select(nodeId);
     this.#draggedIds = this.#view.document.topmostOf(this.#view.selectedIds);
   }

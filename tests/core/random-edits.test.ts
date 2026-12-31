@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import {
   createDocument,
   createSession,
+  type Arrows,
   type DocumentData,
   type NodeId,
   type SingleCommand,
@@ -25,7 +26,7 @@ function seededRandom(seed: number): (below: number) => number {
 function randomCommand(random: (below: number) => number, ids: NodeId[]): SingleCommand {
   const id = () => ids[random(ids.length)] as NodeId;
   const node = { title: `t${random(100)}` };
-  switch (random(9)) {
+  switch (random(12)) {
     case 0:
     case 1:
       return { type: 'add-child', parentId: id(), index: random(3), node };
@@ -44,6 +45,16 @@ function randomCommand(random: (below: number) => number, ids: NodeId[]): Single
       return { type: 'move-branch', nodeId: id(), parentId: id(), index: random(3) };
     case 7:
       return { type: 'reorder', nodeId: id(), index: random(3) };
+    case 8:
+    case 9:
+      return {
+        type: 'set-reference',
+        fromId: id(),
+        toId: id(),
+        arrows: (['none', 'end', 'both'] as const)[random(3)] as Arrows,
+      };
+    case 10:
+      return { type: 'remove-reference', fromId: id(), toId: id() };
     default:
       return { type: 'duplicate-branch', nodeId: id() };
   }

@@ -60,6 +60,12 @@
       "id": "idea-8",
       "title": "Übersetzer, مترجمون, 翻訳者",
       "notes": "Texts in any language and script work.",
+      "references": [
+        {
+          "toId": "idea-10",
+          "arrows": "end"
+        }
+      ],
       "children": []
     },
     "idea-9": {

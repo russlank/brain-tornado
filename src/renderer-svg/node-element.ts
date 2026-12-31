@@ -9,6 +9,8 @@ export interface NodeAppearance {
   readonly title: string;
   readonly sizedTitle: SizedTitle;
   readonly hasNotes: boolean;
+  /** What a screen reader tells besides the title; may be empty. */
+  readonly description: string;
   /** Color class of the main branch; undefined for the root. */
   readonly branchClass: string | undefined;
   /** Undefined when the node has no children. */
@@ -53,6 +55,8 @@ export class NodeElement {
       'aria-posinset': appearance.position,
       'aria-setsize': appearance.siblingCount,
     });
+    if (!appearance.description) this.group.removeAttribute('aria-description');
+    else setAttributes(this.group, { 'aria-description': appearance.description });
     if (collapsed === undefined) this.group.removeAttribute('aria-expanded');
     else setAttributes(this.group, { 'aria-expanded': String(!collapsed) });
 
@@ -96,13 +100,11 @@ export class NodeElement {
     if (!hasNotes) {
       this.#notesMark?.remove();
       this.#notesMark = undefined;
-      this.group.removeAttribute('aria-description');
       return;
     }
     if (!this.#notesMark) {
       this.#notesMark = createNotesMark();
       this.group.append(this.#notesMark);
-      setAttributes(this.group, { 'aria-description': 'Has notes' });
     }
     setAttributes(this.#notesMark, { transform: `translate(${box.width - 8} 0)` });
   }

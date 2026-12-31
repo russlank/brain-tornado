@@ -5,6 +5,8 @@ import type {
   NodeId,
   SingleCommand,
 } from '../core/index.ts';
+import type { NewReference } from './new-reference.ts';
+import { createReferenceActions } from './reference-actions.ts';
 import type { TitleEdit } from './title-editor.ts';
 import { newIdeaEdit, renameEdit } from './title-edits.ts';
 import { neighborOf, panBy, type Direction, type ViewState } from '../view/index.ts';
@@ -25,6 +27,7 @@ export interface ActionContext {
   editTitle(edit: TitleEdit): void;
   zoomBy(factor: number): void;
   fitToView(): void;
+  readonly newReference: Pick<NewReference, 'isStarted' | 'start' | 'choose'>;
   /** Missing when the host does not show notes. */
   readonly showNotes?: ((id: NodeId) => void) | undefined;
 }
@@ -74,6 +77,11 @@ export function createActions(context: ActionContext) {
     label: `${mode === 'move' ? 'Go' : 'Extend selection'} ${direction}`,
     isAvailable: always,
     run: () => {
+      const reference = view.selectedReference;
+      if (reference) {
+        const isBack = direction === 'left' || direction === 'up';
+        return view.select(isBack ? reference.fromId : reference.toId);
+      }
       const from = active();
       if (from === undefined) return view.select(session.document.rootId);
       if (mode === 'move' && direction === 'right' && view.isCollapsed(from)) {
@@ -137,8 +145,14 @@ export function createActions(context: ActionContext) {
     },
     delete: {
       label: 'Delete',
-      isAvailable: hasBranches,
+      isAvailable: () => hasBranches() || view.selectedReference !== undefined,
       run: () => {
+        const reference = view.selectedReference;
+        if (reference) {
+          const { fromId, toId } = reference;
+          execute({ type: 'remove-reference', fromId, toId }, 'Delete reference');
+          return;
+        }
         const ids = branches();
         const next = selectionAfterDeleting(session, ids);
         const commands = ids.map((nodeId) => ({ type: 'delete-branch', nodeId }) as const);
@@ -156,6 +170,7 @@ export function createActions(context: ActionContext) {
         if (result) view.select(...result.created);
       },
     },
+    ...createReferenceActions(context),
     'move-up': move('Move up', (...args) => siblingMove(...args, -1)),
     'move-down': move('Move down', (...args) => siblingMove(...args, 1)),
     'move-out': move('Move out one level', moveOut),
@@ -202,7 +217,7 @@ export function createActions(context: ActionContext) {
     'pan-down': pan('down', 0, 1),
     'clear-selection': {
       label: 'Clear selection',
-      isAvailable: hasActive,
+      isAvailable: () => hasActive() || view.selectedReference !== undefined,
       run: () => view.select(),
     },
     'go-to-root': {

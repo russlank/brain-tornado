@@ -11,7 +11,8 @@ export type IssueCode =
   | 'duplicate-child'
   | 'multiple-parents'
   | 'orphan-node'
-  | 'cycle';
+  | 'cycle'
+  | 'invalid-reference';
 
 /** One reason why data is not a valid document. */
 export interface Issue {
@@ -30,6 +31,7 @@ export type ErrorCode =
   | 'id-generation-failed'
   | 'root-operation'
   | 'move-into-own-branch'
+  | 'self-reference'
   | 'index-out-of-range'
   | 'revision-conflict';
 

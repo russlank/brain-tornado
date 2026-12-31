@@ -4,6 +4,7 @@ import {
   type DocumentSession,
   type DocumentSnapshot,
   type NodeId,
+  type Reference,
 } from '../core/index.ts';
 import type { Camera } from './camera.ts';
 
@@ -12,7 +13,8 @@ export type ViewChange = 'camera' | 'selection' | 'collapse';
 /**
  * What one view shows of a document: camera, selection and collapsed branches. None of it is part
  * of the document or its history. Selected nodes are always visible, never inside a collapsed
- * branch. One of them is the active node, where keyboard navigation continues.
+ * branch. One of them is the active node, where keyboard navigation continues. Instead of nodes, one
+ * reference can be selected.
  */
 export class ViewState {
   readonly #publisher = new Publisher<ViewChange>((error) => void Promise.reject(error as Error));
@@ -21,6 +23,7 @@ export class ViewState {
   #document: DocumentSnapshot;
   /** In the order of selection; the active node is the last one. */
   #selected: readonly NodeId[];
+  #reference: Reference | undefined;
   #camera: Camera = { x: 0, y: 0, scale: 1 };
 
   constructor(session: Pick<DocumentSession, 'document' | 'subscribe'>) {
@@ -52,6 +55,11 @@ export class ViewState {
     return this.#selected.at(-1);
   }
 
+  /** Undefined when nodes or nothing are selected. */
+  get selectedReference(): Reference | undefined {
+    return this.#reference;
+  }
+
   /**
    * Selects exactly these nodes and expands the branches around them. The last one becomes the
    * active node. Unknown IDs are ignored.
@@ -61,6 +69,14 @@ export class ViewState {
     if (ids.length > 0 && known.length === 0) return;
     this.#reveal(known);
     this.#setSelected(known);
+  }
+
+  /** Selects the reference between two nodes, if there is one, and expands the branches around it. */
+  selectReference(a: NodeId, b: NodeId): void {
+    const reference = this.#document.referenceBetween(a, b);
+    if (!reference) return;
+    this.#reveal([a, b]);
+    this.#setSelected([], reference);
   }
 
   /** Adds a node to the selection as the active one. */
@@ -88,6 +104,8 @@ export class ViewState {
       if (visible.length < this.#selected.length) {
         this.#setSelected([...visible.filter((other) => other !== id), id]);
       }
+      const { fromId, toId } = this.#reference ?? {};
+      if ([fromId, toId].some((end) => end !== undefined && hidden(end))) this.#setSelected([id]);
     } else {
       this.#collapsed.delete(id);
     }
@@ -116,6 +134,7 @@ export class ViewState {
       return;
     }
     for (const id of this.#collapsed) if (!this.#hasChildren(id)) this.#collapsed.delete(id);
+    if (this.#reference) return this.#followReference(this.#reference);
     const activeId = this.activeId;
     if (activeId === undefined) return;
     const remaining = this.#selected.filter((id) => event.document.get(id));
@@ -128,6 +147,12 @@ export class ViewState {
     }
   }
 
+  /** A reference that is gone leaves the selection to the idea where it started. */
+  #followReference({ fromId, toId }: Reference): void {
+    if (this.#document.referenceBetween(fromId, toId)) return this.selectReference(fromId, toId);
+    this.select([fromId, toId].find((id) => this.#document.get(id)) ?? this.#document.rootId);
+  }
+
   #reveal(ids: readonly NodeId[]): void {
     let expanded = false;
     for (const ancestor of ids.flatMap((id) => this.#document.ancestorsOf(id))) {
@@ -136,9 +161,11 @@ export class ViewState {
     if (expanded) this.#publisher.publish('collapse');
   }
 
-  #setSelected(ids: readonly NodeId[]): void {
+  #setSelected(ids: readonly NodeId[], reference?: Reference): void {
     const { length } = this.#selected;
-    if (ids.length === length && ids.every((id, index) => id === this.#selected[index])) return;
+    const isSame = ids.length === length && ids.every((id, i) => id === this.#selected[i]);
+    if (isSame && reference === this.#reference) return;
+    this.#reference = reference;
     this.#selected = ids;
     this.#publisher.publish('selection');
   }

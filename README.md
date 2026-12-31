@@ -26,6 +26,7 @@ your device there too. Press F1 and "Open the sample" for a tree to play with.
 - **Fast to type.** Tab adds a child, Enter a sibling. Everything works with the keyboard, and F1 shows all
   keys.
 - **Direct.** Drag a branch to move it. The preview shows exactly where it will land.
+- **Connected.** Dotted lines join ideas that belong together across branches, with or without arrows.
 - **Safe.** Every step can be undone, files are checked before they replace your work, and unsaved work
   can be recovered after a crash.
 - **At hand.** Install it like a program. It then starts from the desktop, also without a connection.
@@ -117,6 +118,7 @@ minutes. In short:
 | Move a branch      | Drag it onto, above or below another idea, or press Alt with an arrow key                   |
 | Get around         | Arrow keys; drag the background to pan, Ctrl with the wheel to zoom; click on the small map |
 | Write notes        | Shift+F2, or a click on the notes mark of an idea. Point at the mark to read them           |
+| Refer to an idea   | R, then click the other idea; A changes the arrows of the dotted line, Delete removes it    |
 | Collapse or expand | Space, or a click on the circle beside an idea                                              |
 | Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                                     |
 | Find               | Ctrl+F, then Enter or F3 for the next match, with Shift for the previous one                |
@@ -139,11 +141,11 @@ The icons offer the same actions; point at one to see its name and key.
 
 ### Files
 
-| Format          | Open | Save | Contains                                                            |
-| --------------- | ---- | ---- | ------------------------------------------------------------------- |
-| `.braintornado` | Yes  | Yes  | Everything. This is the format to work with. It is JSON inside      |
-| Markdown        | Yes  | Yes  | Titles, notes, hierarchy and order. The page tells what is left out |
-| SVG             | No   | Yes  | The picture, for documents and other programs                       |
+| Format          | Open | Save | Contains                                                             |
+| --------------- | ---- | ---- | -------------------------------------------------------------------- |
+| `.braintornado` | Yes  | Yes  | Everything. This is the format to work with. It is JSON inside       |
+| Markdown        | Yes  | Yes  | Titles, notes, order and references. The page tells what is left out |
+| SVG             | No   | Yes  | The picture, for documents and other programs                        |
 
 Two samples to open are in [examples/documents](examples/documents).
 
@@ -202,7 +204,8 @@ action, command and file format.
 - Browsers: the current desktop versions of Chromium, Firefox and WebKit are tested, on Linux. Safari
   on a Mac, phones, tablets and touch screens are not.
 - Screen readers have not been tried. Automatic accessibility checks pass.
-- Every idea has one parent. There are no links between branches, images or shared editing.
+- Every idea has one parent. References between branches have no text of their own, and there can be one between two
+  ideas. There are no images and no shared editing.
 - Diagrams grow to the right only; positions are always calculated.
 - Titles are plain text, and notes are shown as their source.
 - Up to 1,000 visible ideas are [measured](docs/performance.md); a document can have 50,000.

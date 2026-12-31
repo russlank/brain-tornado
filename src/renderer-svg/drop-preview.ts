@@ -1,8 +1,8 @@
 import type { Rect } from '../geometry/index.ts';
-import type { DropPlace } from '../layout/index.ts';
-import { DEFAULT_SPACING } from '../layout/index.ts';
+import { DEFAULT_SPACING, type Curve, type DropPlace } from '../layout/index.ts';
 import { NODE_STYLE } from './style.ts';
 import { createSvg } from './svg.ts';
+import { curvePath } from './visible-references.ts';
 
 const MARKER = { width: 60, height: 6 };
 const HALO = 5;
@@ -28,6 +28,13 @@ export function drawDropPreview(
     }),
     createSvg('rect', { class: 'bt-drop-marker', rx: MARKER.height / 2, ...bar }),
   ];
+}
+
+/** Draws a reference that has no end yet, or leads to the idea that would be chosen. */
+export function drawReferencePreview(from: Rect, curve: Curve | undefined): SVGElement[] {
+  const start = frame(from, 'bt-drop-parent');
+  if (!curve) return [start];
+  return [start, createSvg('path', { class: 'bt-drop-reference', d: curvePath(curve) })];
 }
 
 function barAt(position: DropPlace['position'], target: Rect): Rect {

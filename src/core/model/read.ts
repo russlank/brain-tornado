@@ -2,13 +2,15 @@ import { DEFAULT_LIMITS, type Limits } from '../limits.ts';
 import type { Issue } from '../result.ts';
 import { copyJsonObject, idProblem, textProblem } from './content.ts';
 import { isRecord } from './json.ts';
-import { createNode, type IdeaNode, type NodeId } from './node.ts';
+import { createNode, type IdeaNode, type NodeId, type NodeReference } from './node.ts';
+import { ARROWS, isArrows } from './references.ts';
 import { DocumentSnapshot } from './snapshot.ts';
 import { checkTree, type Checked, type Tree } from './tree.ts';
 
 const TREE_FIELDS = ['rootId', 'nodes'];
 const DOCUMENT_FIELDS = [...TREE_FIELDS, 'documentId', 'presentation'];
-const NODE_FIELDS = ['id', 'title', 'notes', 'metadata', 'children'];
+const NODE_FIELDS = ['id', 'title', 'notes', 'metadata', 'references', 'children'];
+const REFERENCE_FIELDS = ['toId', 'arrows'];
 
 /** Enough to understand what is wrong without flooding the caller. */
 const MAX_ISSUES = 100;
@@ -105,6 +107,8 @@ function readNode(
     input.metadata === undefined ? undefined : copyJsonObject('metadata', input.metadata, limits);
   if (metadata?.problem) report(metadata.problem);
 
+  const references = readReferences(input.references, report, limits);
+
   const { children } = input;
   if (!Array.isArray(children) || !children.every((child) => typeof child === 'string')) {
     report({ code: 'invalid-structure', message: '"children" must be a list of IDs.' });
@@ -117,7 +121,34 @@ function readNode(
     title: input.title as string,
     ...(input.notes !== undefined && { notes: input.notes as string }),
     ...(metadata?.value && { metadata: metadata.value }),
+    references,
     children,
+  });
+}
+
+function readReferences(
+  input: unknown,
+  report: (issue: Issue) => void,
+  limits: Limits,
+): readonly NodeReference[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input)) {
+    report({ code: 'invalid-structure', message: '"references" must be a list.' });
+    return [];
+  }
+  if (input.length > limits.references) {
+    const message = `An idea has more than ${limits.references} references.`;
+    report({ code: 'limit-exceeded', message });
+    return [];
+  }
+  return input.flatMap((item: unknown) => {
+    if (!isRecord(item) || typeof item.toId !== 'string' || !isArrows(item.arrows)) {
+      const message = `A reference needs "toId" and "arrows", which is ${ARROWS.map((name) => `"${name}"`).join(' or ')}.`;
+      report({ code: 'invalid-structure', message });
+      return [];
+    }
+    unknownFields(item, REFERENCE_FIELDS).forEach(report);
+    return [{ toId: item.toId, arrows: item.arrows }];
   });
 }
 

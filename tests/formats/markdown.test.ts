@@ -237,6 +237,97 @@ describe('writing', () => {
   });
 });
 
+/** References as `From sign To`, with the titles of the ideas. */
+function referencesIn(document: DocumentSnapshot): string[] {
+  const title = (id: string) => document.get(id)?.title;
+  return [...document.references()]
+    .map(({ fromId, toId, arrows }) => `${title(fromId)} ${arrows} ${title(toId)}`)
+    .sort();
+}
+
+describe('references', () => {
+  const connected = (nodes: Record<string, Partial<IdeaNode>>) => {
+    const complete = Object.entries(nodes).map(([id, node]) => [
+      id,
+      { id, title: id, children: [], ...node },
+    ]);
+    return documentOf('', { rootId: 'r', nodes: Object.fromEntries(complete) as object });
+  };
+
+  test('are links in a section at the end', () => {
+    const document = connected({
+      r: { title: 'Plan', children: ['a', 'b', 'c'] },
+      a: { title: '[x] Herbs', notes: 'n', references: [{ toId: 'c', arrows: 'both' }] },
+      b: { title: 'Other', references: [{ toId: 'r', arrows: 'none' }] },
+      c: { title: 'a]b #', references: [{ toId: 'b', arrows: 'end' }] },
+    });
+    const { text, diagnostics } = encode(document);
+    expect(text).toBe(`# <a id="idea-1"></a>Plan
+
+- [x] <a id="idea-2"></a>Herbs
+  > n
+- <a id="idea-3"></a>Other
+- <a id="idea-4"></a>a]b #
+
+## References
+
+- [\\[x\\] Herbs](#idea-2) ↔ [a\\]b \\#](#idea-4)
+- [Other](#idea-3) – [Plan](#idea-1)
+- [a\\]b \\#](#idea-4) → [Other](#idea-3)
+`);
+    expect(diagnostics).toEqual([]);
+    const again = markdownCodec.decode(text.replaceAll('\n', '\r\n'));
+    if (!again.ok) throw new Error();
+    expect(again.diagnostics).toEqual([]);
+    expect(shapeOf(again.document)).toEqual(shapeOf(document));
+    expect(referencesIn(again.document)).toEqual(referencesIn(document));
+  });
+
+  test.each(['', ' a ', 'a\nb', '\\', ']', '[a](b)', '<a id="idea-1"></a>', '# a', '[ ] x', '`]`'])(
+    'survive the title %j',
+    (title) => {
+      const document = connected({
+        r: { title, children: ['a'], references: [{ toId: 'a', arrows: 'end' }] },
+        a: { title },
+      });
+      const result = markdownCodec.decode(encode(document).text);
+      if (!result.ok) throw new Error();
+      expect(result.diagnostics).toEqual([]);
+      expect(shapeOf(result.document)).toEqual(shapeOf(document));
+      expect(referencesIn(result.document)).toEqual(referencesIn(document));
+    },
+  );
+
+  test.each<[string, string, Shape]>([
+    ['nothing', '', ['T', undefined, 'References']],
+    [
+      'a book',
+      '- [Book](http://b)',
+      ['T', undefined, ['References', undefined, 'Book (http://b)']],
+    ],
+    [
+      'also something else',
+      '- [a](#idea-1) → [b](#idea-2)\n- c',
+      ['T', undefined, ['References', undefined, 'a (#idea-1) → b (#idea-2)', 'c']],
+    ],
+  ])('leaves a section with %s alone', (_name, content, shape) => {
+    expect(decode(`# T\n\n## References\n\n${content}\n`).shape).toEqual(shape);
+  });
+
+  test('says which ones cannot be added', () => {
+    const a = '<a id="idea-1"></a>';
+    const b = '<a id="idea-2"></a>';
+    const item = (from: number, to: number) => `- [x](#idea-${from}) → [x](#idea-${to})`;
+    const items = [item(1, 2), item(2, 1), item(1, 1), item(1, 9)].join('\n');
+    const source = `---\nx: y\n---\n# T\n- ${a}a\n- ${b}b\n\n## References\n\n${items}\n`;
+    const result = markdownCodec.decode(source);
+    if (!result.ok) throw new Error();
+    expect(referencesIn(result.document)).toEqual(['a end b']);
+    const lost = result.diagnostics.find(({ code }) => code === 'references-lost');
+    expect(lost).toMatchObject({ severity: 'warning', line: 11 });
+  });
+});
+
 describe('round trip', () => {
   test('empty ideas everywhere', () => {
     const empty: Shape = ['', undefined, ['', undefined, '', ''], ''];

@@ -4,6 +4,7 @@ import type { IdGenerator } from '../model/ids.ts';
 import { isRecord } from '../model/json.ts';
 import type { IdeaNode, NodeId } from '../model/node.ts';
 import { readBranch } from '../model/read.ts';
+import { isArrows, mapReferences, referenceTo } from '../model/references.ts';
 import { branchIds, isInBranch, type NodeLookup } from '../model/tree.ts';
 import {
   requireIndex,
@@ -59,6 +60,7 @@ const HANDLERS: Handlers = {
       ...(notes !== undefined && notes !== null && { notes: requireText('notes', notes, limits) }),
       ...(metadata !== undefined &&
         metadata !== null && { metadata: requireMetadata(metadata, limits) }),
+      ...(node.references && { references: node.references }),
       children: node.children,
     });
     return undefined;
@@ -90,6 +92,38 @@ const HANDLERS: Handlers = {
     return undefined;
   },
 
+  'set-reference': (draft, { fromId, toId, arrows }, { limits }) => {
+    if (!isArrows(arrows)) reject('invalid-command', 'The arrows must be none, end or both.');
+    requireNode(draft, fromId);
+    requireNode(draft, toId);
+    if (fromId === toId) reject('self-reference', 'An idea cannot refer to itself.', fromId);
+    // Without a direction, it does not matter where a reference starts, so it stays there.
+    const isReversed = referenceTo(draft.get(toId), fromId) !== undefined;
+    const [from, to] = isReversed && arrows !== 'end' ? [toId, fromId] : [fromId, toId];
+    const isKnown = referenceTo(draft.get(from), to) !== undefined;
+    if (!isKnown) removeReference(draft, to, from);
+    const node = requireNode(draft, from);
+    const references = node.references ?? [];
+    if (!isKnown && references.length >= limits.references) {
+      reject('limit-exceeded', `An idea can have at most ${limits.references} references.`, from);
+    }
+    draft.put({
+      ...node,
+      references: isKnown
+        ? references.map((reference) => (reference.toId === to ? { toId: to, arrows } : reference))
+        : [...references, { toId: to, arrows }],
+    });
+    return undefined;
+  },
+
+  'remove-reference': (draft, { fromId, toId }) => {
+    requireNode(draft, fromId);
+    requireNode(draft, toId);
+    removeReference(draft, fromId, toId);
+    removeReference(draft, toId, fromId);
+    return undefined;
+  },
+
   'insert-branch': (draft, { parentId, index, branch }, context) => {
     const place = { parentId, index: requireIndex(draft, parentId, index) };
     const { value: tree, issues } = readBranch(branch, context.limits);
@@ -117,6 +151,14 @@ export function stageCommand(
   // The key and the command have the same type, which the compiler cannot relate here.
   const handler = HANDLERS[command.type] as Handler<SingleCommand>;
   return handler(draft, command, context);
+}
+
+/** Does nothing when there is no such reference. */
+function removeReference(draft: Draft, fromId: NodeId, toId: NodeId): void {
+  const node = requireNode(draft, fromId);
+  if (!referenceTo(node, toId)) return;
+  const references = node.references?.filter((reference) => reference.toId !== toId) ?? [];
+  draft.put({ ...node, references });
 }
 
 function addNode(draft: Draft, place: Place, content: NewNode, context: CommandContext): NodeId {
@@ -162,7 +204,7 @@ function moveBranches(
   ids.forEach((id, offset) => draft.attach(id, parentId, position + offset));
 }
 
-/** Copies a branch with new IDs. The source may be the draft itself. */
+/** Copies a branch with new IDs. The source may be the draft itself. References to others stay out. */
 function copyBranch(
   draft: Draft,
   source: NodeLookup,
@@ -182,7 +224,12 @@ function copyBranch(
   }
   const copyIdOf = (id: NodeId) => newIds.get(id) as NodeId;
   for (const node of nodes) {
-    draft.put({ ...node, id: copyIdOf(node.id), children: node.children.map(copyIdOf) });
+    draft.put({
+      ...node,
+      id: copyIdOf(node.id),
+      references: mapReferences(node.references, (id) => newIds.get(id)),
+      children: node.children.map(copyIdOf),
+    });
   }
   draft.attach(copyIdOf(sourceId), place.parentId, place.index);
   return copyIdOf(sourceId);

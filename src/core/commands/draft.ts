@@ -12,6 +12,8 @@ export class Draft implements NodeLookup, ParentLookup {
   // null marks a removed node, or a node that has no parent at the moment.
   readonly #nodes = new Map<NodeId, IdeaNode | null>();
   readonly #parents = new Map<NodeId, NodeId | null>();
+  /** Staged nodes from which references start. */
+  readonly #referring = new Set<NodeId>();
   #size: number;
 
   constructor(base: DocumentSnapshot) {
@@ -37,6 +39,7 @@ export class Draft implements NodeLookup, ParentLookup {
   put(node: IdeaNode): void {
     if (!this.get(node.id)) this.#size += 1;
     this.#nodes.set(node.id, createNode(node));
+    if (node.references?.length) this.#referring.add(node.id);
     for (const child of node.children) this.#parents.set(child, node.id);
   }
 
@@ -55,12 +58,21 @@ export class Draft implements NodeLookup, ParentLookup {
     this.#parents.set(id, null);
   }
 
-  /** Detaches a branch and removes all its nodes. */
+  /** Detaches a branch and removes all its nodes, with the references that lead to them. */
   removeBranch(branchId: NodeId): void {
     this.detach(branchId);
-    for (const id of branchIds(this, branchId)) {
+    const ids = new Set(branchIds(this, branchId));
+    const referring = new Set(this.#referring);
+    for (const id of ids) for (const from of this.#base.referrersOf(id)) referring.add(from);
+    for (const id of referring) {
+      const node = this.get(id);
+      if (ids.has(id) || !node?.references?.some(({ toId }) => ids.has(toId))) continue;
+      this.put({ ...node, references: node.references.filter(({ toId }) => !ids.has(toId)) });
+    }
+    for (const id of ids) {
       this.#nodes.set(id, null);
       this.#parents.set(id, null);
+      this.#referring.delete(id);
       this.#size -= 1;
     }
   }

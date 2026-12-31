@@ -1,6 +1,13 @@
 import { jsonEqual, type JsonObject } from './json.ts';
+import type { Arrows } from './references.ts';
 
 export type NodeId = string;
+
+/** A reference as the idea where it starts has it. */
+export interface NodeReference {
+  readonly toId: NodeId;
+  readonly arrows: Arrows;
+}
 
 /** One idea. Records are frozen; an edit replaces the record. */
 export interface IdeaNode {
@@ -9,6 +16,8 @@ export interface IdeaNode {
   /** Absent and empty notes are different values, and both are preserved. */
   readonly notes?: string;
   readonly metadata?: JsonObject;
+  /** Connections to other ideas beside the hierarchy; absent when there are none. */
+  readonly references?: readonly NodeReference[];
   /** The only record of the hierarchy, in sibling order. */
   readonly children: readonly NodeId[];
 }
@@ -27,8 +36,16 @@ export interface DocumentData extends BranchData {
 }
 
 /** Freezes a node whose values are already checked. */
-export function createNode(node: IdeaNode): IdeaNode {
-  return Object.freeze({ ...node, children: Object.freeze([...node.children]) });
+export function createNode({ references = [], ...node }: IdeaNode): IdeaNode {
+  return Object.freeze({
+    ...node,
+    ...(references.length > 0 && {
+      references: Object.freeze(
+        references.map(({ toId, arrows }) => Object.freeze({ toId, arrows })),
+      ),
+    }),
+    children: Object.freeze([...node.children]),
+  });
 }
 
 export function sameNode(a: IdeaNode | undefined, b: IdeaNode | undefined): boolean {
@@ -39,7 +56,18 @@ export function sameNode(a: IdeaNode | undefined, b: IdeaNode | undefined): bool
     a.title === b.title &&
     a.notes === b.notes &&
     jsonEqual(a.metadata, b.metadata) &&
+    sameReferences(a.references, b.references) &&
     a.children.length === b.children.length &&
     a.children.every((child, index) => child === b.children[index])
+  );
+}
+
+function sameReferences(
+  a: readonly NodeReference[] = [],
+  b: readonly NodeReference[] = [],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every(({ toId, arrows }, index) => toId === b[index]?.toId && arrows === b[index].arrows)
   );
 }

@@ -1,4 +1,4 @@
-import type { DocumentData, IdeaNode } from '../core/index.ts';
+import type { Arrows, DocumentData, IdeaNode } from '../core/index.ts';
 
 type Outline = readonly [title: string, ...children: Outline[]];
 
@@ -24,7 +24,12 @@ const SAMPLE: Outline = [
   ['Money', ['Tools: buy used or borrow'], ['Apply for a grant'], ['Small yearly fee']],
 ];
 
-/** The document that is shown on first use. */
+const REFERENCES: readonly (readonly [from: string, to: string, Arrows])[] = [
+  ['Watering plan for the summer', 'Water connection nearby', 'end'],
+  ['Flowers for bees', 'Apply for a grant', 'none'],
+];
+
+/** The document that is opened from the help. */
 export function createSampleDocument(): DocumentData {
   const nodes: Record<string, IdeaNode> = {};
   const add = ([title, ...children]: Outline): string => {
@@ -33,5 +38,12 @@ export function createSampleDocument(): DocumentData {
     nodes[id] = { id, title, children: children.map(add) };
     return id;
   };
-  return { documentId: 'sample', rootId: add(SAMPLE), nodes };
+  const rootId = add(SAMPLE);
+  const idOf = (title: string) => Object.values(nodes).find((node) => node.title === title)?.id;
+  for (const [from, to, arrows] of REFERENCES) {
+    const [fromId, toId] = [idOf(from), idOf(to)];
+    const node = nodes[fromId ?? ''];
+    if (node && toId) nodes[node.id] = { ...node, references: [{ toId, arrows }] };
+  }
+  return { documentId: 'sample', rootId, nodes };
 }

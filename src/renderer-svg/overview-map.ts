@@ -47,7 +47,7 @@ export class OverviewMap {
   /** Follows the camera of the diagram, whose element has the given size. */
   update(camera: Camera, view: Size): void {
     if (!this.#scene) return;
-    const { bounds } = this.#scene.layout;
+    const { bounds } = this.#scene;
     const topLeft = toWorld(camera, { x: 0, y: 0 });
     const bottomRight = toWorld(camera, { x: view.width, y: view.height });
     const isAllShown =
@@ -77,10 +77,10 @@ export class OverviewMap {
     this.element.remove();
   }
 
-  #draw({ layout, places }: Scene): void {
+  #draw({ layout, places, bounds }: Scene): void {
     this.#pictureIsStale = false;
     const { clientWidth: width, clientHeight: height } = this.element;
-    this.#camera = fitCamera(layout.bounds, { width, height }, PADDING);
+    this.#camera = fitCamera(bounds, { width, height }, PADDING);
     const { x, y, scale } = this.#camera;
     setAttributes(this.#picture, { transform: `translate(${x} ${y}) scale(${scale})` });
     const outlines = outlinesByColor(layout, places);

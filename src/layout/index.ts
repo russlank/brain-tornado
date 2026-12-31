@@ -1,4 +1,5 @@
 export { findDropPlace, type DropPlace } from './drop-place.ts';
+export { curveBounds, referenceCurve, type Curve } from './reference-curve.ts';
 export {
   DEFAULT_SPACING,
   layoutTree,

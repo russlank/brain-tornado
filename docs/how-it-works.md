@@ -18,22 +18,23 @@ the [developer guide](development.md) how to change them.
 
 ## Words used in these pages
 
-| Word         | Meaning                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| **Idea**     | One box in the diagram. The code calls it a _node_                                       |
-| **Root**     | The first idea, at the left. Every other idea is somewhere below it                      |
-| **Branch**   | An idea together with everything below it                                                |
-| **Document** | All ideas with their titles, notes and order: what is saved in a file                    |
-| **Snapshot** | The document at one moment. It never changes; an edit makes a new one                    |
-| **Session**  | An open document. It runs commands, remembers steps for undo and tells others of changes |
-| **Command**  | A description of one change, for example "move this branch there"                        |
-| **Event**    | The message that something has changed                                                   |
-| **Action**   | Something the user can do, for example "rename". A key or a button starts it             |
-| **Layout**   | The calculated positions of all boxes and lines                                          |
-| **View**     | What one user sees of the document: selection, zoom, collapsed branches                  |
-| **Camera**   | The part of the view that says how far the diagram is moved and zoomed                   |
-| **Codec**    | Code that reads and writes one file format                                               |
-| **Host**     | The application or page around the editor                                                |
+| Word          | Meaning                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| **Idea**      | One box in the diagram. The code calls it a _node_                                       |
+| **Root**      | The first idea, at the left. Every other idea is somewhere below it                      |
+| **Branch**    | An idea together with everything below it                                                |
+| **Reference** | A dotted line between two ideas, in addition to the tree                                 |
+| **Document**  | All ideas with their titles, notes and order: what is saved in a file                    |
+| **Snapshot**  | The document at one moment. It never changes; an edit makes a new one                    |
+| **Session**   | An open document. It runs commands, remembers steps for undo and tells others of changes |
+| **Command**   | A description of one change, for example "move this branch there"                        |
+| **Event**     | The message that something has changed                                                   |
+| **Action**    | Something the user can do, for example "rename". A key or a button starts it             |
+| **Layout**    | The calculated positions of all boxes and lines                                          |
+| **View**      | What one user sees of the document: selection, zoom, collapsed branches                  |
+| **Camera**    | The part of the view that says how far the diagram is moved and zoomed                   |
+| **Codec**     | Code that reads and writes one file format                                               |
+| **Host**      | The application or page around the editor                                                |
 
 ## The loop
 
@@ -122,18 +123,21 @@ the group of _Mint_, as Chromium has it:
 
 Every value in it has a source:
 
-| In the SVG                                 | Comes from                                                                |
-| ------------------------------------------ | ------------------------------------------------------------------------- |
-| `data-node-id="m"`                         | The ID in the document. It links the element to the data                  |
-| `transform="translate(249 -43)"`           | The layout: the position of the box                                       |
-| `width="55"`                               | The measured width of the title plus padding                              |
-| `<tspan>`, one for each line               | The title, broken into lines                                              |
-| `<g class="bt-notes">`, `aria-description` | There are notes                                                           |
-| `class="bt-branch-0"`                      | The first branch below the root, which gives _Herbs_ and _Mint_ one color |
-| `aria-level`, `-posinset` and `-setsize`   | The place in the hierarchy                                                |
-| `aria-selected`                            | The view, not the document                                                |
+| In the SVG                                 | Comes from                                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `data-node-id="m"`                         | The ID in the document. It links the element to the data                            |
+| `transform="translate(249 -43)"`           | The layout: the position of the box                                                 |
+| `width="55"`                               | The measured width of the title plus padding                                        |
+| `<tspan>`, one for each line               | The title, broken into lines                                                        |
+| `<g class="bt-notes">`, `aria-description` | There are notes; the description also names ideas that are connected by a reference |
+| `class="bt-branch-0"`                      | The first branch below the root, which gives _Herbs_ and _Mint_ one color           |
+| `aria-level`, `-posinset` and `-setsize`   | The place in the hierarchy                                                          |
+| `aria-selected`                            | The view, not the document                                                          |
 
 Lines between ideas are `<path>` elements with `data-edge-to="m"`. The line is named after the idea at its right end, because only one line leads to each idea.
+
+A reference is stored at the idea where it starts, as in `"references": [{ "toId": "f", "arrows": "end" }]`. In memory,
+a third table answers which ideas refer to an idea. It is calculated too.
 
 ## From data to SVG
 
@@ -162,8 +166,11 @@ const layout = layoutTree({
   childrenOf: (id) => source.visibleChildrenOf(id),
   sizeOf: (id) => sizer.measure(document.get(id)?.title ?? '').size,
 });
-return { layout, places: placesOf(document.rootId, layout.edges) };
+const references = visibleReferencesOf(document, layout);
 ```
+
+The dotted lines of references come last. They are drawn between the finished boxes and never move an
+idea, so adding one leaves everything where it was.
 
 **Measuring** uses a canvas that is never shown. A title is measured again only when
 it is new or a font has loaded.
@@ -305,7 +312,8 @@ export interface NodeChange {
     if (this.#diagram.scene) this.#map?.setScene(this.#diagram.scene);
   }
   this.#adjustCamera();
-  this.#diagram.setSelection(this.view.selectedIds);
+  this.#diagram.setSelection(this.view.selectedIds, this.view.selectedReference);
+  this.#newReference.draw();
   this.#diagram.setCamera(this.view.camera);
   this.#map?.update(this.view.camera, this.#size);
   this.#placeTitleEditor();

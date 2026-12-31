@@ -65,6 +65,7 @@ export class DetailsPanel {
       ['Ideas', `${facts.ideas.toLocaleString('en')}, ${this.#countVisible()} shown`],
       ['Levels', `${facts.levels}`],
       ['With notes', `${facts.withNotes}`],
+      ['References', `${facts.references}`],
       ['Selected', `${view.selectedIds.length}`],
       ['File size', encoded.ok ? formatSize(new Blob([encoded.text]).size) : 'Unknown'],
       ['Document ID', session.document.documentId],

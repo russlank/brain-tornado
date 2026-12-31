@@ -151,3 +151,49 @@ test('two views of one session are independent, and a disposed view stops follow
   expect(other.document.get('a')).toBeDefined();
   expect(view.document.get('a')).toBeUndefined();
 });
+
+describe('a selected reference', () => {
+  beforeEach(() => {
+    session.execute({ type: 'set-reference', fromId: 'a1', toId: 'b1', arrows: 'end' });
+    view.setCollapsed('a', true);
+    view.selectReference('b1', 'a1');
+  });
+  const ends = () => {
+    const reference = view.selectedReference;
+    return reference && [reference.fromId, reference.toId, reference.arrows];
+  };
+
+  test('takes the place of selected nodes and shows both ends', () => {
+    expect(ends()).toEqual(['a1', 'b1', 'end']);
+    expect([view.selectedIds, view.activeId]).toEqual([[], undefined]);
+    expect(view.isCollapsed('a')).toBe(false);
+    view.select('c');
+    expect([ends(), view.activeId]).toEqual([undefined, 'c']);
+  });
+
+  test('stays while it exists, also with other arrows', () => {
+    session.execute({ type: 'set-reference', fromId: 'b1', toId: 'a1', arrows: 'both' });
+    expect(view.selectedReference?.arrows).toBe('both');
+    session.execute({ type: 'update-node', nodeId: 'c', changes: { title: 'x' } });
+    expect(view.selectedReference?.arrows).toBe('both');
+  });
+
+  test('leaves the selection to an idea when it is gone', () => {
+    session.execute({ type: 'remove-reference', fromId: 'a1', toId: 'b1' });
+    expect([ends(), view.activeId]).toEqual([undefined, 'a1']);
+    session.undo();
+    view.selectReference('a1', 'b1');
+    session.execute({ type: 'delete-branch', nodeId: 'a1' });
+    expect([ends(), view.activeId]).toEqual([undefined, 'b1']);
+  });
+
+  test('gives way to a branch collapsed around one of its ends', () => {
+    view.setCollapsed('b', true);
+    expect([ends(), view.activeId]).toEqual([undefined, 'b']);
+  });
+
+  test('does nothing for ideas without a reference between them', () => {
+    view.selectReference('a1', 'c');
+    expect(ends()).toEqual(['a1', 'b1', 'end']);
+  });
+});

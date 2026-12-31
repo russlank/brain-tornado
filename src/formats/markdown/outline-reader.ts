@@ -1,5 +1,6 @@
 import type { DiagnosticCode } from '../codec.ts';
 import type { Token } from './parser.ts';
+import { readAnchor } from './references.ts';
 import { SourceLines } from './source-lines.ts';
 import { readTitle } from './title-text.ts';
 
@@ -7,6 +8,8 @@ import { readTitle } from './title-text.ts';
 export interface Idea {
   /** Undefined when the source has no title for it. */
   title: string | undefined;
+  /** Name by which references find it. */
+  anchor?: string;
   readonly notes: { readonly lines: readonly string[]; readonly isQuote: boolean }[];
   readonly children: Idea[];
 }
@@ -94,21 +97,21 @@ export class OutlineReader {
     const idea = this.#current;
     if (this.#items.length > 0) {
       const isFirst = idea.notes.length === 0 && idea.children.length === 0;
-      if (isText && isFirst && idea.title === undefined) idea.title = this.#title(inlineSource);
+      if (isText && isFirst && idea.title === undefined) this.#setTitle(idea, inlineSource);
       else this.#addNotes(token);
     } else if (isHeading) {
-      this.#openSection(Number(token.tag.slice(1)), this.#title(inlineSource));
+      this.#openSection(Number(token.tag.slice(1)), inlineSource);
     } else {
       this.#addNotes(token);
     }
   }
 
   /** The first top-level heading names the document, wherever it stands. */
-  #openSection(level: number, title: string): void {
+  #openSection(level: number, source: string): void {
     if (level === 1) {
       this.#sections.length = 1;
       if (this.#root.title === undefined) {
-        this.#root.title = title;
+        this.#setTitle(this.#root, source);
         return;
       }
       this.#warn('several-titles');
@@ -116,7 +119,8 @@ export class OutlineReader {
     while (this.#sections.length > 1 && (this.#sections.at(-1) as Section).level >= level) {
       this.#sections.pop();
     }
-    const idea = { ...createIdea(), title };
+    const idea = createIdea();
+    this.#setTitle(idea, source);
     this.#current.children.push(idea);
     this.#sections.push({ idea, level });
   }
@@ -131,11 +135,13 @@ export class OutlineReader {
     idea.notes.push({ lines: this.#source.block([start, end], startsItem), isQuote });
   }
 
-  #title(source: string): string {
-    const { text, lost } = readTitle(source);
+  #setTitle(idea: Idea, source: string): void {
+    const { title, name } = readAnchor(source);
+    const { text, lost } = readTitle(title);
+    idea.title = text;
+    if (name !== undefined) idea.anchor = name;
     if (lost.formatting) this.#warn('formatting-removed');
     if (lost.links) this.#warn('links-as-text');
-    return text;
   }
 
   #warn(code: DiagnosticCode): void {

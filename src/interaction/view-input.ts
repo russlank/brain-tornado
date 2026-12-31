@@ -1,10 +1,13 @@
-import type { NodeId } from '../core/index.ts';
+import type { NodeId, Reference } from '../core/index.ts';
 import type { Point } from '../geometry/index.ts';
 
 export interface ViewInputTarget {
   hitTest(
     target: EventTarget | null,
-  ): { readonly nodeId: NodeId; readonly part: 'node' | 'toggle' | 'notes' } | undefined;
+  ):
+    | { readonly part: 'node' | 'toggle' | 'notes'; readonly nodeId: NodeId }
+    | { readonly part: 'reference'; readonly reference: Reference }
+    | undefined;
 }
 
 /** What the user can do to a view. Points and distances are CSS pixels within the element. */
@@ -14,6 +17,7 @@ export interface ViewActions {
   select(id: NodeId): void;
   /** Adds a node to the selection or removes it. */
   toggleSelected(id: NodeId): void;
+  selectReference(reference: Reference): void;
   rename(id: NodeId): void;
   toggle(id: NodeId): void;
   openNotes(id: NodeId): void;
@@ -30,6 +34,7 @@ const MAX_WHEEL_ZOOM = 50;
  * - drag the background, or drag anywhere with the middle button: pan
  * - wheel: pan; with Ctrl or Cmd, and with a pinch on a trackpad: zoom at the pointer
  * - click a node: select it; with Ctrl, Cmd or Shift: add it to the selection or remove it
+ * - click a reference: select it
  * - double-click a node: rename it
  * - click the toggle of a node: collapse or expand it
  * - click the notes mark of a node: open its notes
@@ -46,11 +51,13 @@ export function attachViewInput(
     'click',
     (event) => {
       const hit = target.hitTest(event.target);
-      if (hit?.part === 'toggle') actions.toggle(hit.nodeId);
-      else if (hit?.part === 'notes') actions.openNotes(hit.nodeId);
-      else if (hit && (event.ctrlKey || event.metaKey || event.shiftKey)) {
+      if (!hit) return;
+      if (hit.part === 'reference') actions.selectReference(hit.reference);
+      else if (hit.part === 'toggle') actions.toggle(hit.nodeId);
+      else if (hit.part === 'notes') actions.openNotes(hit.nodeId);
+      else if (event.ctrlKey || event.metaKey || event.shiftKey) {
         actions.toggleSelected(hit.nodeId);
-      } else if (hit) actions.select(hit.nodeId);
+      } else actions.select(hit.nodeId);
     },
     { signal },
   );

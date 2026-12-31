@@ -65,7 +65,7 @@ async function addNames(page: Page, bar: string, side: 'above' | 'below') {
 test('window', async ({ page }) => {
   await node(page, 'Herbs').click();
   await addNumbers(page, [
-    [806, 20],
+    [890, 20],
     [40, 75],
     [942, 20],
     [262, 624],
@@ -119,6 +119,20 @@ test('several selected ideas', async ({ page }) => {
   const { x, y } = await boxOf(page, 'What to grow');
   const clip = { x: x - 20, y: y - 100, width: 400, height: 190 };
   await page.screenshot({ path: `${IMAGES}/selection.png`, clip });
+});
+
+test('references', async ({ page }) => {
+  const { x, y } = await boxOf(page, 'What to grow');
+  await node(page, 'Herbs').click();
+  await page.keyboard.press('r');
+  await node(page, 'Small yearly fee').hover();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press('ArrowDown');
+  await page.screenshot({ path: `${IMAGES}/new-reference.png` });
+  await node(page, 'Small yearly fee').click();
+  await expect(page.locator('.bt-reference.bt-selected')).toHaveCount(1);
+  const clip = { x: x - 20, y: y - 90, width: 460, height: 290 };
+  await page.screenshot({ path: `${IMAGES}/reference.png`, clip });
 });
 
 test('notes', async ({ page }) => {

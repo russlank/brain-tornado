@@ -341,7 +341,7 @@ everything that must look the same:
 
 ```mermaid
 flowchart LR
-    Scene["scene.ts<br/>layout, colors by branch"] --> Live["svg-diagram.ts<br/>node-element.ts<br/>on the screen"]
+    Scene["scene.ts, visible-references.ts<br/>layout, lines, colors by branch"] --> Live["svg-diagram.ts<br/>node-element.ts<br/>reference-element.ts<br/>on the screen"]
     Scene --> Export["export-svg.ts<br/>as a file"]
     Sizer["title-sizer.ts<br/>line breaks, box sizes"] --> Scene
     Style["style.ts<br/>colors, sizes"] --> Live
@@ -358,6 +358,7 @@ svg.bt-diagram            role="tree", the only element that takes the focus
 ├── style                 all styles, with light and dark colors
 └── g.bt-viewport         the camera, as one transform
     ├── g.bt-edges        path[data-edge-to], one for each idea except the root
+    ├── g.bt-references   g[data-reference], one for each dotted line
     ├── g.bt-nodes        g[data-node-id], one for each visible idea
     └── g.bt-drop         preview of a drag, otherwise empty
 ```
@@ -369,9 +370,11 @@ svg.bt-diagram            role="tree", the only element that takes the focus
 | File                                | Job                                                        |
 | ----------------------------------- | ---------------------------------------------------------- |
 | `actions.ts`                        | A table of named actions: label, whether available, effect |
+| `reference-actions.ts`              | The part of this table for references                      |
 | `default-keys.ts`                   | Which key starts which action                              |
 | `title-editor.ts`, `title-edits.ts` | The text field, and what its text does to the document     |
 | `branch-move.ts`                    | Turns a drag into a preview and one command                |
+| `new-reference.ts`                  | Chooses the other idea of a new reference                  |
 | `clipboard.ts`                      | Copy, cut and paste                                        |
 | `notes-preview.ts`                  | Shows notes while the pointer rests on their mark          |
 | `frame-scheduler.ts`                | Combines all requests before the next frame into one       |

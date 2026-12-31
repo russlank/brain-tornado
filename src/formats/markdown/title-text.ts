@@ -62,8 +62,11 @@ export function writeHeadingTitle(title: string): string {
   return writeText(title).replace(/(?<!\\)#$/, '\\#');
 }
 
-/** Like `writeHeadingTitle`, but with real line breaks. Further lines get the indentation. */
-export function writeItemTitle(title: string, indentation: string): string {
+/**
+ * Like `writeHeadingTitle`, but with real line breaks. Further lines get the indentation. The anchor
+ * goes behind the box of a task, which has to come first.
+ */
+export function writeItemTitle(title: string, indentation: string, anchor: string): string {
   const box = TASK_BOX.exec(title)?.[0] ?? '';
   const text = title.slice(box.length);
   // Breaks at the start or end of a paragraph would not count, so these are written as references.
@@ -71,7 +74,7 @@ export function writeItemTitle(title: string, indentation: string): string {
     text,
   ) as RegExpExecArray;
   const lines = middle.split('\n').map(writeText).join(`\\\n${indentation}`);
-  return box + writeText(before) + lines + writeText(after);
+  return box + anchor + writeText(before) + lines + writeText(after);
 }
 
 /** Escapes only what Markdown would read as markup, to keep the source pleasant to read. */

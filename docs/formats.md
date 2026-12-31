@@ -42,7 +42,7 @@ source, and says how. Each kind of warning is reported once, with the first line
 | Format   | Use            | Keeps                                              |
 | -------- | -------------- | -------------------------------------------------- |
 | JSON     | Save and open  | Everything in the document                         |
-| Markdown | Exchange       | Titles, notes, hierarchy and order                 |
+| Markdown | Exchange       | Titles, notes, hierarchy, order and references     |
 | SVG      | Export picture | The drawing; see [editor.md](editor.md#svg-export) |
 
 Selection, zoom, collapsed branches and undo history belong to the view or session and are in no file.
@@ -67,6 +67,7 @@ The native format, version 1, is UTF-8 text with this structure:
       "id": "a",
       "title": "Architecture",
       "notes": "Keep it independent of the UI.",
+      "references": [{ "toId": "root", "arrows": "end" }],
       "metadata": { "color": "red" },
       "children": []
     }
@@ -74,22 +75,24 @@ The native format, version 1, is UTF-8 text with this structure:
 }
 ```
 
-| Field              | Required | Meaning                                                               |
-| ------------------ | -------- | --------------------------------------------------------------------- |
-| `schemaVersion`    | Yes      | Always 1. A file with another version is refused, never guessed at    |
-| `documentId`       | Yes      | Identifies the document, for host applications                        |
-| `rootId`           | Yes      | ID of the root idea                                                   |
-| `presentation`     | No       | JSON object for appearance settings. Kept, but not used yet           |
-| `nodes`            | Yes      | All ideas by ID                                                       |
-| `nodes.*.id`       | Yes      | The same as the key                                                   |
-| `nodes.*.title`    | Yes      | Plain text, may be empty and have several lines                       |
-| `nodes.*.notes`    | No       | Plain text                                                            |
-| `nodes.*.metadata` | No       | JSON object for additional data of other programs. Kept, but not used |
-| `nodes.*.children` | Yes      | IDs of the children in order. This alone defines the hierarchy        |
+| Field                | Required | Meaning                                                                                   |
+| -------------------- | -------- | ----------------------------------------------------------------------------------------- |
+| `schemaVersion`      | Yes      | Always 1. A file with another version is refused, never guessed at                        |
+| `documentId`         | Yes      | Identifies the document, for host applications                                            |
+| `rootId`             | Yes      | ID of the root idea                                                                       |
+| `presentation`       | No       | JSON object for appearance settings. Kept, but not used yet                               |
+| `nodes`              | Yes      | All ideas by ID                                                                           |
+| `nodes.*.id`         | Yes      | The same as the key                                                                       |
+| `nodes.*.title`      | Yes      | Plain text, may be empty and have several lines                                           |
+| `nodes.*.notes`      | No       | Plain text                                                                                |
+| `nodes.*.metadata`   | No       | JSON object for additional data of other programs. Kept, but not used                     |
+| `nodes.*.references` | No       | References that start here: `toId` is the other idea, `arrows` is `none`, `end` or `both` |
+| `nodes.*.children`   | Yes      | IDs of the children in order. This alone defines the hierarchy                            |
 
 - **Unknown fields are refused**, so that nothing is lost without notice when the file is saved again.
   Additional data belongs in `metadata`.
 - The ideas must form one tree: every idea except the root is the child of exactly one other.
+- A reference leads to another idea of the same document, and there is at most one between two ideas.
 - The [limits](core.md#limits) of the engine apply.
 - The same document always gives the same text, with fields and ideas in a fixed order.
 - If a key occurs twice in an object, the last one counts. That is how JSON is read in browsers.
@@ -127,7 +130,25 @@ The root is the heading and all other ideas are a nested list, because headings 
 Notes are block quotes, which can hold any text without being mistaken for ideas. A title with
 several lines uses backslash line breaks. Characters that Markdown would read as markup are escaped.
 
-An exported file gives the same titles, notes, hierarchy and order when it is imported again, with
+**References** become links in a section at the end. The ideas they join get a mark to which the links lead, so
+they can be clicked in programs that show Markdown:
+
+```md
+# Garden
+
+- <a id="idea-1"></a>Herbs
+- Money
+  - <a id="idea-2"></a>Small yearly fee
+
+## References
+
+- [Herbs](#idea-1) → [Small yearly fee](#idea-2)
+```
+
+The sign tells the arrows: `→` for one, `↔` for both ends, and `–` for none. Only ideas with references get a mark, so
+other documents look as before. Some web pages, for example those that remove HTML, show the links but do not jump.
+
+An exported file gives the same titles, notes, hierarchy, order and references when it is imported again, with
 two exceptions: line breaks in notes become `\n`, and the character U+0000 is replaced. Export is limited to 1,000 levels.
 
 ### Import
@@ -152,6 +173,9 @@ Import reads CommonMark with tables and strikethrough.
 | Link definitions, and links in titles using them | Kept as source, not connected                                                                |
 | Task boxes                                       | Stay in the title as `[ ]` or `[x]`, and are task boxes again after export                   |
 | HTML within a title                              | Plain text                                                                                   |
+| A last section "References" as in the export     | References. If anything else is in the section, it is read like every other section          |
+| Marks as in the export                           | Left out of the title                                                                        |
+| References to a missing idea, or twice           | Left out, with a warning                                                                     |
 | Empty file                                       | A document with only the root                                                                |
 
 A file that is nested too deeply is refused. The limit depends on the browser and is above 1,000 list
