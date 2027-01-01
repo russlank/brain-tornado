@@ -3,13 +3,15 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.6.1] - 2027-01-01
 
 - Ctrl+F also finds the labels of references, and selects the dotted line. See [Find](docs/user-guide.md#find).
 - Ideas that are copied, cut or duplicated together keep the references between them, also when they come from different
   branches.
 
 ### For developers
+
+This version changes the API, although only the third number is new. Please read this before you update the library.
 
 - `insert-branches` and `duplicate-branches` replace `insert-branch` and `duplicate-branch`. They take several branches and
   copy the references between them.

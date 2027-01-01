@@ -8,7 +8,7 @@ name: ${COMPOSE_PROJECT_NAME:-brain-tornado}
 
 services:
   app:
-    image: ${BRAIN_TORNADO_IMAGE:-docker.io/russlank/brain-tornado}:${BRAIN_TORNADO_VERSION:-0.6.0}
+    image: ${BRAIN_TORNADO_IMAGE:-docker.io/russlank/brain-tornado}:${BRAIN_TORNADO_VERSION:-0.6.1}
     restart: unless-stopped
     ports:
       - ${BRAIN_TORNADO_BIND:-127.0.0.1}:${BRAIN_TORNADO_PORT:-8080}:8080
