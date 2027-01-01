@@ -8,6 +8,8 @@ compose() {
   docker compose -p brain-tornado-test -f deploy/compose/compose.yaml -f deploy/compose/compose.build.yaml "$@"
 }
 trap 'compose down' EXIT
+# The tests for installing also put the built files on servers of their own.
+npm run build
 compose up --build --detach --wait
 version="$(node -p "require('@playwright/test/package.json').version")"
 [ $# -gt 0 ] || set -- --project=app-chromium
