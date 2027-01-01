@@ -13,7 +13,8 @@ flowchart LR
     end
 ```
 
-An installation therefore needs no database, no volumes and no backup.
+An installation therefore needs no database, no volumes and no backup. The [server example](../examples/server/README.md)
+for developers, which keeps documents, is not meant to be installed anywhere.
 
 - [Which way to choose](#which-way-to-choose)
 - [On your own computer](#on-your-own-computer)

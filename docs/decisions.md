@@ -19,6 +19,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Events from listeners are queued](#events-from-listeners-are-queued)
 - [Sessions never wait](#sessions-never-wait)
 - [Changes travel between sessions, not commands](#changes-travel-between-sessions-not-commands)
+- [The server is an example, not a part of the product](#the-server-is-an-example-not-a-part-of-the-product)
 
 **Drawing**
 
@@ -152,6 +153,19 @@ each field, and that is worth it only when people really type together.
 
 **Cost:** Two people who add ideas below the same parent at the same moment get a conflict, because the list of children
 belongs to the parent. An idea with long notes is sent completely, before and after.
+
+### The server is an example, not a part of the product
+
+**Choice:** `examples/server` runs only on the computer of the developer. It uses the HTTP server of Node.js and the
+development server that is here anyway. Edits are normal requests, and changes come back as server-sent events.
+
+**Why:** It should show that the engine is ready for a server and how little is needed, without deciding anything for
+people who build a real one: they have their own users, storage and framework. Server-sent events need no package, and a
+terminal with `curl` is enough to look at everything. WebSockets would need a package on the server, and their only
+advantage, sending in both directions, is not needed: each edit wants an answer, which a request has by nature.
+
+**Cost:** It has no users and no protection except that only the same computer can reach it. Browsers also allow
+only six such connections to one address, so not more than five windows of a browser can work at the same time.
 
 ## Drawing
 
@@ -484,8 +498,8 @@ source file.
 **Why:** It needs no second build configuration, and the bundler of the other application can leave out
 what is not used.
 
-**Cost:** Other applications need a bundler or an import map. There is one entrance for everything,
-`src/index.ts` and `src/headless.ts`, and so markdown-it is always installed along.
+**Cost:** Other applications need a bundler or an import map. There are only two entrances,
+`src/index.ts` and `src/headless.ts`. Both have the Markdown format, so markdown-it is always installed along.
 
 ### The application uses no UI framework
 

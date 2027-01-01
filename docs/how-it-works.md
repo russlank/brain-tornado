@@ -12,6 +12,7 @@ the [developer guide](development.md) how to change them.
 - [Following an edit](#following-an-edit)
 - [Following a drag](#following-a-drag)
 - [Undo](#undo)
+- [One document in two places](#one-document-in-two-places)
 - [Changes that are not edits](#changes-that-are-not-edits)
 - [Files](#files)
 - [Check yourself](#check-yourself)
@@ -29,6 +30,8 @@ the [developer guide](development.md) how to change them.
 | **Session**   | An open document. It runs commands, remembers steps for undo and tells others of changes |
 | **Command**   | A description of one change, for example "move this branch there"                        |
 | **Event**     | The message that something has changed                                                   |
+| **Change**    | One idea before and after an edit. An event has a list of them                           |
+| **Revision**  | A number that grows with each edit, undo, redo or opened document                        |
 | **Action**    | Something the user can do, for example "rename". A key or a button starts it             |
 | **Layout**    | The calculated positions of all boxes and lines                                          |
 | **View**      | What one user sees of the document: selection, zoom, collapsed branches                  |
@@ -422,6 +425,30 @@ The two documents share all nodes that are equal, so the history costs little. A
 runs as always: event, frame, layout, comparison. _Mint_ moves back in the picture without a line of
 drawing code for undo.
 
+## One document in two places
+
+The list of changes can do one thing more. It is plain data, so it can travel: to another window, or to a server. There,
+the command `apply-changes` repeats it in another session, and the loop draws the result as always.
+
+```mermaid
+flowchart LR
+    subgraph One[Session 1]
+        E1[Edit, undo or redo] --> Ev[Event with changes]
+    end
+    subgraph Two[Session 2]
+        Check{Is each idea still<br/>as it was before?}
+        Check -->|yes| Apply[The same change,<br/>with the same IDs]
+        Check -->|no| Conflict[revision-conflict:<br/>nothing changes]
+    end
+    Ev -->|apply-changes| Check
+```
+
+The field `before` is what makes undo possible, and here it protects the work of others. If somebody has renamed _Mint_ in
+session 2 in the meantime, the change does not fit and is refused. If they have renamed _Flowers_, it fits.
+
+The application does not use this; it has one session and no server. [Documents on a server](server.md) shows how to build
+on it, and [an example](../examples/server/README.md) lets you try it with two windows.
+
 ## Changes that are not edits
 
 Selection, zoom and collapsed branches belong to the **view state** of one editor. They are neither saved
@@ -466,6 +493,8 @@ Try to answer before you open the answers.
    does the host have to do so that the diagram shows it?
 3. You find a `<g data-node-id="x">` in the wrong place. Would you look in the document, the layout or
    the renderer first?
+4. Two sessions have the same document. One adds an idea below _Herbs_, and the other one renames _Herbs_ at the same
+   moment. Does the change of the first fit in the second?
 
 <details>
 <summary>Answers</summary>
@@ -476,6 +505,8 @@ Try to answer before you open the answers.
 2. Nothing. The editor is subscribed to the session and draws the next frame.
 3. Start with the layout: `transform` is copied from it. If the idea has the wrong _parent_, look at
    `children` in the document. The renderer decides nothing about positions.
+4. No. A new idea also changes its parent, because the parent has the list of children. _Herbs_ is then no longer as it was
+   before, and the answer is `revision-conflict`.
 
 </details>
 

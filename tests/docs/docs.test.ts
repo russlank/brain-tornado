@@ -2,7 +2,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-const PAGES = ['README.md', ...readdirSync('docs').filter(isPage).map(inDocs)];
+const PAGES = [
+  'README.md',
+  'examples/README.md',
+  'examples/server/README.md',
+  ...readdirSync('docs').filter(isPage).map(inDocs),
+];
 
 /** Files that the recipes of the developer guide let the reader create. */
 const RECIPE_FILES = ['src/formats/outline.ts', 'tests/formats/outline.test.ts'];

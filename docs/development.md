@@ -65,7 +65,8 @@ tests/browser/    browser tests (*.spec.ts), run by Playwright
 tests/docs/       checks the links and the quoted code of the documentation
 tests/images/     takes the pictures of the documentation
 tests/measure/    performance measurements
-examples/         applications that use only the public API, one with a server, and sample documents
+tests/server/     tests the interface of the server example
+examples/         programs that use only the public API, and sample documents; see its README.md
 scripts/          helpers of the npm commands and the pipelines
 deploy/           container image, Docker Compose and Kubernetes examples
 tsconfig/         type settings, one file for each group of parts
@@ -81,27 +82,32 @@ To get to know the code, read these files in this order. They are the main road 
 5. `src/editor/editor.ts`: how the parts are connected
 6. `src/editor/actions.ts`: what the user can do
 
+To see the same engine on a server, go on with the [server example](../examples/server/README.md#read-the-code).
+
 ## Where to change what
 
-| You want to change                   | Start in                           | Tests in                                  |
-| ------------------------------------ | ---------------------------------- | ----------------------------------------- |
-| What a key does                      | `src/editor/default-keys.ts`       | `tests/browser/editing.spec.ts`           |
-| What the user can do                 | `src/editor/actions.ts`            | `tests/browser/editing.spec.ts`           |
-| How the document can change          | `src/core/commands/`               | `tests/core/commands.test.ts`             |
-| The rules for a valid document       | `src/core/model/`                  | `tests/core/document.test.ts`             |
-| Undo, events, unsaved changes        | `src/core/session/`                | `tests/core/session.test.ts`              |
-| Positions and distances              | `src/layout/tree-layout.ts`        | `tests/layout/tree-layout.test.ts`        |
-| Line breaks in titles                | `src/layout/wrap-text.ts`          | `tests/layout/wrap-text.test.ts`          |
-| Where a dragged branch lands         | `src/layout/drop-place.ts`         | `tests/layout/drop-place.test.ts`         |
-| When a movement counts as a drag     | `src/interaction/`                 | `tests/browser/editing.spec.ts`           |
-| Colors, fonts, sizes in the diagram  | `src/renderer-svg/style.ts`        | `tests/browser/app-accessibility.spec.ts` |
-| The elements of an idea              | `src/renderer-svg/node-element.ts` | `tests/browser/editor.spec.ts`            |
-| The exported picture                 | `src/renderer-svg/export-svg.ts`   | `tests/browser/export.spec.ts`            |
-| Selection, collapsing, zoom          | `src/view/`                        | `tests/view/`                             |
-| A file format                        | `src/formats/`                     | `tests/formats/`                          |
-| The small map                        | `src/renderer-svg/overview-map.ts` | `tests/browser/overview.spec.ts`          |
-| Keys of the application              | the commands in `src/app/main.ts`  | `tests/browser/app-interface.spec.ts`     |
-| Bars, notes, search, files, recovery | `src/app/`, `index.html`           | `tests/browser/app*.spec.ts`              |
+| You want to change                   | Start in                                | Tests in                                        |
+| ------------------------------------ | --------------------------------------- | ----------------------------------------------- |
+| What a key does                      | `src/editor/default-keys.ts`            | `tests/browser/editing.spec.ts`                 |
+| What the user can do                 | `src/editor/actions.ts`                 | `tests/browser/editing.spec.ts`                 |
+| How the document can change          | `src/core/commands/`                    | `tests/core/commands.test.ts`                   |
+| The rules for a valid document       | `src/core/model/`                       | `tests/core/document.test.ts`                   |
+| Undo, events, unsaved changes        | `src/core/session/`                     | `tests/core/session.test.ts`                    |
+| Taking in changes of other sessions  | `src/core/commands/received-changes.ts` | `tests/core/several-sessions.test.ts`           |
+| What the package makes public        | `src/headless.ts`, `src/index.ts`       | `scripts/test-library.sh`                       |
+| Positions and distances              | `src/layout/tree-layout.ts`             | `tests/layout/tree-layout.test.ts`              |
+| Line breaks in titles                | `src/layout/wrap-text.ts`               | `tests/layout/wrap-text.test.ts`                |
+| Where a dragged branch lands         | `src/layout/drop-place.ts`              | `tests/layout/drop-place.test.ts`               |
+| When a movement counts as a drag     | `src/interaction/`                      | `tests/browser/editing.spec.ts`                 |
+| Colors, fonts, sizes in the diagram  | `src/renderer-svg/style.ts`             | `tests/browser/app-accessibility.spec.ts`       |
+| The elements of an idea              | `src/renderer-svg/node-element.ts`      | `tests/browser/editor.spec.ts`                  |
+| The exported picture                 | `src/renderer-svg/export-svg.ts`        | `tests/browser/export.spec.ts`                  |
+| Selection, collapsing, zoom          | `src/view/`                             | `tests/view/`                                   |
+| A file format                        | `src/formats/`                          | `tests/formats/`                                |
+| The small map                        | `src/renderer-svg/overview-map.ts`      | `tests/browser/overview.spec.ts`                |
+| Keys of the application              | the commands in `src/app/main.ts`       | `tests/browser/app-interface.spec.ts`           |
+| Bars, notes, search, files, recovery | `src/app/`, `index.html`                | `tests/browser/app*.spec.ts`                    |
+| The server example                   | `examples/server/`                      | `tests/server/`, `tests/browser/server.spec.ts` |
 
 ## The way of a change
 
@@ -293,7 +299,7 @@ flowchart TD
     Q1{Does the behavior need<br/>a page, a pointer or keys?}
     Q1 -->|no| Unit["Unit test<br/>tests/part, npm test"]
     Q1 -->|yes| Q2{Is it about the editor<br/>or about the application?}
-    Q2 -->|editor| EditorTest["Browser test with a bare page<br/>editor, editing, export"]
+    Q2 -->|editor| EditorTest["Browser test with a bare page<br/>editor, editing, export, server"]
     Q2 -->|application| AppTest["Browser test with the production build<br/>app, app-files, app-search, ..."]
 ```
 
@@ -309,7 +315,8 @@ undo restores the exact content. It finds combinations that nobody would think o
 
 **Browser tests** use a real browser, not simulated handlers. `npm run test:browser` builds the application
 and runs two groups in the Playwright container image that matches the installed version, each in
-Chromium, Firefox and WebKit: `app` tests the production build, and `editor` tests editors in a bare page.
+Chromium, Firefox and WebKit: `app` tests the production build, and `editor` tests editors in a bare page, and also the
+[server example](../examples/server/README.md) with two pages at the same time.
 The first run downloads that image, which is several gigabytes. Arguments go to Playwright:
 
 ```sh
@@ -373,6 +380,7 @@ files are in `dist/test-results/`.
 | `docs/development.md`                                                  | How do I change it?                               |
 | `docs/core.md`, `editor.md`, `formats.md`, `embedding.md`, `server.md` | How do I use it from my code?                     |
 | `docs/performance.md`                                                  | How fast is it?                                   |
+| `examples/README.md`, `examples/server/README.md`                      | What do the examples show, and how do I try them? |
 | `deploy/dockerhub/README.md`                                           | What is this image? Shown on Docker Hub           |
 
 **Quoted code cannot become outdated.** A comment before an excerpt names the file it comes from:
@@ -386,7 +394,8 @@ breaks. Copy the new code, and check whether the text around it is still true. T
 links between the pages and to files.
 
 **Pictures** are taken from the running application, those of the user guide by
-`tests/images/user-guide.spec.ts` and the others by `tests/images/images.spec.ts`. After a visible change, run
+`tests/images/user-guide.spec.ts`, those of the server example by `tests/images/server.spec.ts`, and the others by
+`tests/images/images.spec.ts`. After a visible change, run
 `npm run docs:images` and look at the results before you commit them. Without a visible change, the files stay
 the same: they are made without the commit that the help otherwise shows. The picture for [previews of links](deployment.md#previews-of-links),
 `src/app/link-preview.jpg`, is made in the same way. The names beside the buttons are read from the real buttons, and the layout picture is drawn from the

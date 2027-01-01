@@ -14,6 +14,8 @@ const encoded = jsonCodec.encode(session.document);
 if (encoded.ok) await writeFile(encoded.text);
 ```
 
+Programs without a browser import the same from [`brain-tornado/headless`](embedding.md#without-a-browser).
+
 ```mermaid
 flowchart LR
     Text[Text] -->|decode| Parse[Read the format]

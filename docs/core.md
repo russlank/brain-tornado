@@ -130,6 +130,26 @@ has changed since: `execute` and `load` return the error `revision-conflict`, an
 throw. A command that changes nothing, such as moving an idea to where it already is, succeeds with
 `changed: false`. It adds no undo step and sends no event.
 
+### Errors
+
+`error.message` is a sentence for people, and `error.code` is for programs. `error.nodeId` names the idea in question, if
+there is one.
+
+| `error.code`           | Reason                                                                            |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `invalid-command`      | The command does not exist, or a part of it is missing or wrong                   |
+| `invalid-content`      | A title, notes or other content is not allowed, for example because of its length |
+| `invalid-document`     | The result, or a document to load, breaks a rule; `error.issues` lists which      |
+| `limit-exceeded`       | There would be more ideas or references than the [limits](#limits) allow          |
+| `unknown-node`         | The idea does not exist                                                           |
+| `duplicate-id`         | The ID for a new idea is already in use                                           |
+| `id-generation-failed` | The function for new IDs did not return one that can be used                      |
+| `root-operation`       | This is not possible with the root, for example deleting it                       |
+| `move-into-own-branch` | An idea cannot move below itself                                                  |
+| `self-reference`       | An idea cannot refer to itself                                                    |
+| `index-out-of-range`   | There is no such position among the siblings                                      |
+| `revision-conflict`    | The document, or an idea in `apply-changes`, has changed in the meantime          |
+
 ## History
 
 Each edit is one undo step, including a batch. Redo restores the same IDs. A new edit discards the

@@ -13,7 +13,9 @@ The document engine is prepared for documents on a server. The new page [Documen
 Code for 0.6.1 works without changes.
 
 - `npm run dev:server` starts a small server for trying this out, on your own computer only. It is an example, and not part
-  of the application, the container image or the package.
+  of the application, the container image or the package. [Its page](examples/server/README.md) has a tour and describes its
+  interface.
+- The [examples](examples/README.md) have an overview, and the document engine a [list of its errors](docs/core.md#errors).
 - `brain-tornado/headless` has the engine and the file formats without the editor. TypeScript then needs no types of a
   browser.
 - The command `apply-changes` repeats the changes of an event in another session, and refuses them when one of the ideas

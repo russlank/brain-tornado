@@ -64,6 +64,16 @@ the core and the application use `src/geometry`.
 
 The last column is the useful one when you wonder where new code belongs.
 
+**Two entrances.** The application in this repository imports the parts that it needs. Other programs import one of two
+files that list what is public:
+
+| Entrance          | In the package           | Contains                                    |
+| ----------------- | ------------------------ | ------------------------------------------- |
+| `src/headless.ts` | `brain-tornado/headless` | Core and formats. Works without a browser   |
+| `src/index.ts`    | `brain-tornado`          | The same, and the editor with what it needs |
+
+The [examples](../examples/README.md) use nothing else.
+
 ## Principles, and the code behind them
 
 ### One document, everything else is derived
@@ -263,6 +273,11 @@ flowchart TD
 The session does not know its editors; they subscribe. `editor.dispose()` ends the subscriptions and
 removes every listener, and the session lives on. All listeners that the editor adds are
 connected to one `AbortSignal`. One call removes them all, so none is forgotten.
+
+**Sessions in several places.** Sessions do not know each other either. To keep two of them equal, for example in a page and
+on a server, something between them listens to one and runs `apply-changes` in the other. In the
+[server example](../examples/server/README.md#how-it-works) this is the class `Connection`. Neither the session nor the
+editor has any code for it. [Documents on a server](server.md) describes the rules.
 
 ## Who owns which state
 

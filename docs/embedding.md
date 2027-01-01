@@ -48,7 +48,7 @@ A third argument has the options. All of them can be left out:
 | `keys`        | Replaces the [keys](editor.md#controls)                                       |
 
 [examples/embedding](../examples/embedding/main.ts) is a complete page with two independent editors
-and buttons of its own. Run `npm run dev` and open `/examples/embedding/index.html`.
+and buttons of its own. Run `npm run dev` and open `/examples/embedding/index.html`. [All examples](../examples/README.md) have a page of their own.
 
 ![Two editors on one page, each with its own buttons and its content as Markdown below.](images/embedding.png)
 
@@ -106,7 +106,8 @@ async function save() {
 - **Saving.** Call `editor.commitText()` first, so that a title being typed is included. Then write
   `session.prepareSave().document` and confirm, as described under
   [unsaved changes](core.md#unsaved-changes).
-- **On a server.** [Documents on a server](server.md) has more about storage, conflicts and several sessions.
+- **On a server.** [Documents on a server](server.md) has more about storage, conflicts and several sessions, and
+  [an example](../examples/server/README.md) to try.
 - **Another document.** `session.load(data)` replaces the document in the same editor.
 - **Several editors.** Editors with their own sessions are independent. Editors that share a session show
   the same document, each with its own selection and zoom.

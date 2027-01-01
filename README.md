@@ -49,7 +49,7 @@ you can read and on your own device.
 
 - an **application** for the browser, which is a set of static files and needs no server program
 - a **library** that puts the same editor into other applications, or works with documents without
-  showing anything
+  showing anything, for example in a program on a server
 
 **The implementation.** Everything is written in TypeScript and drawn as SVG, the picture format of the
 web. There is no UI framework. The application uses one outside package, the Markdown
@@ -74,7 +74,8 @@ flowchart LR
    picture that differ.
 
 Opening a file or a change from another application leads to the same last step, so neither needs drawing
-code of its own.
+code of its own. What changed is plain data, so it can also be repeated in another window or
+[on a server](docs/server.md).
 [How it works](docs/how-it-works.md) follows one idea from the data to the picture and back.
 
 **The quality.** Automatic tests cover the engine without a browser and the editor in Chromium, Firefox and
@@ -188,8 +189,14 @@ session.execute({
 ```
 
 [docs/embedding.md](docs/embedding.md) explains how to install the package, what the host does, and how
-to use documents without a browser. [examples/embedding](examples/embedding/main.ts) is a complete page
-with two editors.
+to use documents without a browser.
+
+The [examples](examples/README.md) are complete programs to run and copy from: a page with two editors, and a small
+[server for testing](examples/server/README.md) with a document that several windows edit. `npm run dev:server` starts it:
+
+![Two windows with the same plan for a summer party. Ice cream was added in the left one and shows in the right one.](docs/images/server-two-windows.png)
+
+It shows what the engine is ready for. The application itself has no server and no shared editing.
 
 ## Develop
 
@@ -208,7 +215,8 @@ action, command and file format.
 - Browsers: the current desktop versions of Chromium, Firefox and WebKit are tested, on Linux. Safari
   on a Mac, phones, tablets and touch screens are not.
 - Screen readers have not been tried. Automatic accessibility checks pass.
-- Every idea has one parent. There can be one reference between two ideas. There are no images and no shared editing.
+- Every idea has one parent. There can be one reference between two ideas. There are no images, and
+  the application has no shared editing.
 - Diagrams grow to the right only; positions are always calculated.
 - Titles are plain text, and notes are shown as their source.
 - Up to 1,000 visible ideas are [measured](docs/performance.md); a document can have 50,000. Hundreds of references in
@@ -230,6 +238,7 @@ are described there.
 | put the editor into your application | [Embedding](docs/embedding.md), then [Visual editor](docs/editor.md)            |
 | work with documents in code          | [Document engine](docs/core.md) and [File formats](docs/formats.md)             |
 | keep documents on your own server    | [Documents on a server](docs/server.md)                                         |
+| see it used in small programs        | [Examples](examples/README.md)                                                  |
 | understand how it works              | [How it works](docs/how-it-works.md), then [Architecture](docs/architecture.md) |
 | know why it is built this way        | [Design decisions](docs/decisions.md) and [Performance](docs/performance.md)    |
 | change it                            | [Developer guide](docs/development.md)                                          |
