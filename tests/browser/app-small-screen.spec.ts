@@ -92,6 +92,8 @@ for (const [name, size] of [
       }
     };
     await expectLarge();
+    const icon = await button(page, 'Delete').locator('.icon').boundingBox();
+    expect(icon?.width).toBeGreaterThanOrEqual(24);
     await button(page, 'Menu').tap();
     await expectLarge();
     const report = button(page, 'Document details');
