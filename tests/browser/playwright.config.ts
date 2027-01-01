@@ -48,5 +48,12 @@ export default defineConfig({
       cwd: root,
       reuseExistingServer: false,
     },
+    {
+      // The server edition for testing, with documents that are thrown away.
+      command: 'npm run dev:server -- --port 4175 --data dist/server-test-data',
+      url: `http://${host}:4175/examples/server/index.html`,
+      cwd: root,
+      reuseExistingServer: false,
+    },
   ],
 });

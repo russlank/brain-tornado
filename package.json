@@ -24,6 +24,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:server": "node examples/server/start.ts",
     "build": "vite build",
     "build:library": "rm -rf dist/library && tsc -p tsconfig/library.json",
     "prepack": "npm run build:library",

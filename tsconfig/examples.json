@@ -3,10 +3,12 @@
   "extends": "./base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // The server example has a part for Node.js.
+    "types": ["node"],
     "paths": { "brain-tornado": ["../src/index.ts"] },
     "outDir": "../node_modules/.tmp/types/examples",
     "tsBuildInfoFile": "../node_modules/.tmp/examples.tsbuildinfo"
   },
   "include": ["../examples"],
-  "references": [{ "path": "./browser.json" }]
+  "references": [{ "path": "./browser.json" }, { "path": "./headless.json" }]
 }

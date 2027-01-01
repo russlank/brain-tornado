@@ -1,6 +1,8 @@
 node_modules/
 # Everything that is built: the application, the library, the files of a release, test results
 dist/
+# Documents of the server edition for testing
+examples/server/data/
 # Settings of one installation, see deploy/
 .env
 *.local

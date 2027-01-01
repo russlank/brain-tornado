@@ -1,14 +1,54 @@
 # Documents on a server
 
-BrainTornado has no server, and the application needs none. This page is for you if you want to build one, or a program
-that works with a document on it. It shows which parts are ready, how they fit together, and what you have to add.
+The application needs no server, and the one that is released has none. This page is for you if you want to build one, or
+a program that works with a document on it. It shows which parts are ready, how they fit together, and what you have to
+add. A small server [for trying things out](#try-it-on-your-computer) is among the examples.
 
+- [Try it on your computer](#try-it-on-your-computer)
 - [What is ready, and what is not](#what-is-ready-and-what-is-not)
 - [The idea](#the-idea)
 - [Keep a document in your own storage](#keep-a-document-in-your-own-storage)
 - [Edit a document that lives on a server](#edit-a-document-that-lives-on-a-server)
 - [Connect an editor](#connect-an-editor)
 - [Rules that keep work safe](#rules-that-keep-work-safe)
+
+## Try it on your computer
+
+With the [source](development.md#first-steps) on your computer, start the server edition for testing:
+
+```sh
+npm ci
+npm run dev:server
+```
+
+Open <http://localhost:5180> in two windows and edit in both. Each window shows the edits of the other one. To see more:
+
+- **A conflict:** stop the server with Ctrl+C. Rename the same idea differently in both windows, and start the server again.
+  One edit stays, and the other window tells that its edit could not be repeated.
+- **A restart:** everything that was confirmed is still there. The documents are files in the folder `data` beside
+  the files below. Delete it to start from the beginning.
+- **Another document:** add `?document=my-plan` to the address of the page.
+- **A program without an editor:** leave a window open and send a command from a terminal:
+
+```sh
+url=http://localhost:5180/api/documents/demo
+root=$(curl -s $url | node -p 'JSON.parse(fs.readFileSync(0)).document.rootId')
+curl -s $url/commands -H 'Content-Type: application/json' \
+  -d '{"command":{"type":"add-child","parentId":"'$root'","node":{"title":"From the terminal"}}}'
+```
+
+**It is only for testing.** There are no users and no passwords, so it can be reached only from your own computer. It is
+not part of the application, the container image or the package. The page has the diagram with its keys, but not the
+toolbar, notes, files or search of the application. Undo also takes back edits of the other window, because a session has
+one history.
+
+| File in [examples/server](../examples/server) | Job                                                              |
+| --------------------------------------------- | ---------------------------------------------------------------- |
+| `start.ts`                                    | Starts the server and delivers the page                          |
+| `api.ts`                                      | Answers requests, and sends changes to all who follow a document |
+| `shared-document.ts`                          | The session that counts, and its file                            |
+| `connection.ts`                               | In the page: sends edits, takes in those of others, tries again  |
+| `main.ts`, `index.html`                       | The page with the editor                                         |
 
 ## What is ready, and what is not
 
@@ -160,5 +200,6 @@ number that came from the server beside its session.
 - **Use the same [limits](core.md#limits) on both sides.** Otherwise one side refuses what the other has accepted.
 - **Limit the size of requests** before you read them. The engine limits the document, not the message.
 
+[api.ts](../examples/server/api.ts) and [connection.ts](../examples/server/connection.ts) follow these rules.
 [several-sessions.test.ts](../tests/core/several-sessions.test.ts) plays all this through, with two clients, slow storage
 and a restart.

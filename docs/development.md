@@ -33,23 +33,24 @@ Now make a small change to see that everything works. In `src/layout/tree-layout
 `DEFAULT_SPACING` and double the distance between levels. The application shows the wider diagram at
 once. `npm test` still passes, because the unit tests do not rely on this distance. Then undo the change.
 
-| Command                 | Purpose                                                         |
-| ----------------------- | --------------------------------------------------------------- |
-| `npm run dev`           | Development server                                              |
-| `npm test`              | Unit tests once; `npm run test:watch` repeats them on each save |
-| `npm run format`        | Correct the formatting                                          |
-| `npm run typecheck`     | Check the types of all parts                                    |
-| `npm run lint`          | Check code rules and import boundaries                          |
-| `npm run test:browser`  | Build, then test in Chromium, Firefox and WebKit                |
-| `npm run test:library`  | Pack the library and use it in a separate project               |
-| `npm run check:code`    | All checks without a browser                                    |
-| `npm run check`         | All checks. Run it before you commit                            |
-| `npm run test:image`    | Build the container image and test the application in it        |
-| `npm run build`         | The application in `dist/app/`                                  |
-| `npm run build:library` | The package in `dist/library/`                                  |
-| `npm run release:build` | The files of a [release](#releases) in `dist/release/`          |
-| `npm run measure`       | [Performance](performance.md) measurements                      |
-| `npm run docs:images`   | Take the pictures of the documentation again                    |
+| Command                 | Purpose                                                             |
+| ----------------------- | ------------------------------------------------------------------- |
+| `npm run dev`           | Development server                                                  |
+| `npm run dev:server`    | The [server edition for testing](server.md#try-it-on-your-computer) |
+| `npm test`              | Unit tests once; `npm run test:watch` repeats them on each save     |
+| `npm run format`        | Correct the formatting                                              |
+| `npm run typecheck`     | Check the types of all parts                                        |
+| `npm run lint`          | Check code rules and import boundaries                              |
+| `npm run test:browser`  | Build, then test in Chromium, Firefox and WebKit                    |
+| `npm run test:library`  | Pack the library and use it in a separate project                   |
+| `npm run check:code`    | All checks without a browser                                        |
+| `npm run check`         | All checks. Run it before you commit                                |
+| `npm run test:image`    | Build the container image and test the application in it            |
+| `npm run build`         | The application in `dist/app/`                                      |
+| `npm run build:library` | The package in `dist/library/`                                      |
+| `npm run release:build` | The files of a [release](#releases) in `dist/release/`              |
+| `npm run measure`       | [Performance](performance.md) measurements                          |
+| `npm run docs:images`   | Take the pictures of the documentation again                        |
 
 ## Find your way in the code
 
@@ -64,7 +65,7 @@ tests/browser/    browser tests (*.spec.ts), run by Playwright
 tests/docs/       checks the links and the quoted code of the documentation
 tests/images/     takes the pictures of the documentation
 tests/measure/    performance measurements
-examples/         an application that uses only the public API, and sample documents
+examples/         applications that use only the public API, one with a server, and sample documents
 scripts/          helpers of the npm commands and the pipelines
 deploy/           container image, Docker Compose and Kubernetes examples
 tsconfig/         type settings, one file for each group of parts
