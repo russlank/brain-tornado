@@ -36,5 +36,5 @@ It is for testing on your own computer, and not a server for real use.
 
 In this repository, `brain-tornado` is an alias for the source files. In your project, [install the
 package](../docs/embedding.md) and keep the imports as they are. Two files of the server import from `src/headless.ts`
-instead, because Node.js does not know the alias. Write `brain-tornado/headless` there. The server needs a package that
-is newer than version 0.6.1; until there is one, build it with `npm pack`.
+instead, because Node.js does not know the alias. Write `brain-tornado/headless` there. The server needs version 0.7.0
+of the package or a later one.
