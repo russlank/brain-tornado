@@ -7,3 +7,6 @@ examples/server/data/
 .env
 *.local
 .DS_Store
+
+# Windows Mark of the Web metadata
+*:Zone.Identifier
