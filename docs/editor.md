@@ -55,8 +55,14 @@ update();
 
 The names are in `src/editor/actions.ts`. The application's toolbar works exactly this way.
 
-`editor.show(id)` selects an idea and brings it into view, also when its branch is collapsed. Together
-with `findNodes` from the core it makes a search, as in `src/app/find-bar.ts`.
+`editor.show({ nodeId })` selects an idea and brings it into view, also when its branch is collapsed.
+`editor.show({ fromId, toId })` does the same with a reference. These are the matches of `findText` from the core, so the
+two make a search, as in `src/app/find-bar.ts`:
+
+```ts
+const [first] = findText(session.document, 'water');
+if (first) editor.show(first);
+```
 
 `editor.shortcuts` lists all actions that have keys, with their names and keys as the user sees them. The
 application makes its help from it, so the help cannot be out of date.
@@ -218,7 +224,7 @@ has ideas. `view.selectReference(a, b)` selects from code.
   loaded.
 - **Accessibility:** the diagram is a tree widget with one tab stop. The active idea is announced
   through `aria-activedescendant`.
-- **References** never influence the positions of ideas. When an end is hidden, the line goes to the collapsed
+- **References** never influence the positions of ideas. They are copied when both ideas are. When an end is hidden, the line goes to the collapsed
   idea, and several lines that would look the same become one. The description of an idea names the ideas that
   it refers to and those that refer to it.
 
@@ -227,8 +233,8 @@ has ideas. `view.selectReference(a, b)` selects from code.
 - Checked against the automatic accessibility rules of WCAG 2.2 (A and AA), but not tried with a screen
   reader.
 - Pasting plain text from other programs does nothing.
-- References have no color or shape that the user can choose, and the search does not look into their labels. A line can pass behind ideas that are in its way.
-- When several branches are copied together, references between two of them are not copied, only those inside each.
+- References have no color or shape that the user can choose. A line can pass behind ideas that are in its way.
+- A copy does not keep references that lead to ideas outside it, not even within the same document.
 - The view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
 - On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but
   the zoom buttons of the application work.

@@ -99,7 +99,7 @@ test('editor', async ({ page, browser, browserName }) => {
     await page.evaluate(() => {
       window.editor.view.setCamera({ x: 20, y: 200, scale: 0.5 });
       // Around the root, where nodes are visible at this scale for every tree.
-      window.editor.show('n1');
+      window.editor.show({ nodeId: 'n1' });
       const drag: number[] = [];
       Object.assign(window, { drag });
       // From the time stamp of the input, because browsers deliver moves right before a frame.

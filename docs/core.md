@@ -32,7 +32,9 @@ record of the hierarchy; parents are derived from it.
 
 `session.document` is an immutable snapshot with queries such as `get`, `parentOf`, `childrenOf`,
 `ancestorsOf` and `descendantsOf`. A change creates a new snapshot, so an old one stays valid.
-`findNodes(document, text)` finds ideas by title and notes, without regard to case and accents.
+`findText(document, text)` finds titles, notes and labels of references, without regard to case and accents. Each match
+is an idea, `{ nodeId }`, or a reference, `{ fromId, toId }`.
+`branchesData(ids)` returns a plain copy of some branches, for `insert-branches` here or in another document.
 `readingOrder()` gives all IDs from top to bottom, as in an outline, and `references()` follows the same order.
 `toData()` returns plain data for saving, always in the same order for the same content.
 
@@ -66,20 +68,20 @@ fields are rejected rather than silently dropped. A failure lists up to 100 issu
 
 ## Commands
 
-| Command            | Effect                                                             |
-| ------------------ | ------------------------------------------------------------------ |
-| `add-child`        | Adds an idea below a parent                                        |
-| `insert-sibling`   | Adds an idea before or after another one                           |
-| `update-node`      | Changes title, notes or metadata; `null` removes notes or metadata |
-| `delete-branch`    | Removes an idea and everything below it                            |
-| `move-branch`      | Moves an idea and everything below it                              |
-| `move-branches`    | Moves several branches next to each other, in the given order      |
-| `reorder`          | Changes the position among siblings                                |
-| `insert-branch`    | Inserts a copy of external data, with new IDs                      |
-| `duplicate-branch` | Inserts a copy with new IDs after the original                     |
-| `set-reference`    | Connects two ideas, or changes the reference between them          |
-| `remove-reference` | Removes the reference between two ideas, whichever way it goes     |
-| `batch`            | Runs several commands as one edit                                  |
+| Command              | Effect                                                               |
+| -------------------- | -------------------------------------------------------------------- |
+| `add-child`          | Adds an idea below a parent                                          |
+| `insert-sibling`     | Adds an idea before or after another one                             |
+| `update-node`        | Changes title, notes or metadata; `null` removes notes or metadata   |
+| `delete-branch`      | Removes an idea and everything below it                              |
+| `move-branch`        | Moves an idea and everything below it                                |
+| `move-branches`      | Moves several branches next to each other, in the given order        |
+| `reorder`            | Changes the position among siblings                                  |
+| `insert-branches`    | Inserts copies of external branches next to each other, with new IDs |
+| `duplicate-branches` | Inserts copies with new IDs, each after its original                 |
+| `set-reference`      | Connects two ideas, or changes the reference between them            |
+| `remove-reference`   | Removes the reference between two ideas, whichever way it goes       |
+| `batch`              | Runs several commands as one edit                                    |
 
 **Positions.** An `index` is the position that the idea has among its siblings _after_ the command.
 Moving the first of three siblings to the end is therefore index 2. Without an index, the idea goes
@@ -88,6 +90,13 @@ last. The root cannot be moved, deleted or duplicated, and has no siblings.
 **References** follow the ideas. When `set-reference` comes without a `label`, a known reference keeps the one it has; an
 empty label removes it. Deleting an idea removes the references that lead to it, in the same undo
 step, and moving keeps them. A copy keeps the references between the copied ideas and leaves out the others.
+This is why both commands for copies take all branches at once: copied one by one, they would lose the references from one
+to the other.
+
+```ts
+const branches = session.document.branchesData(['a', 'b']);
+session.execute({ type: 'insert-branches', parentId: 'c', branches });
+```
 
 **All or nothing.** Commands in a batch see the effects of those before them. If one fails, the
 whole batch is rejected and `error.step` tells which one. To refer to a new idea later in the same

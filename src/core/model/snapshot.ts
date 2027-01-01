@@ -1,7 +1,7 @@
 import type { JsonObject } from './json.ts';
 import {
   createNode,
-  type BranchData,
+  type BranchesData,
   type DocumentData,
   type IdeaNode,
   type NodeId,
@@ -127,13 +127,22 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
 
   /** A plain copy. Nodes are listed in tree order, so equal documents give equal output. */
   toData(): DocumentData {
-    return { ...this.#properties, ...this.branchData(this.rootId) };
+    const { rootId } = this;
+    return { ...this.#properties, rootId, nodes: this.#copyBranches([rootId]) };
   }
 
-  /** A plain copy of a node and everything below it, without references that lead out of it. */
-  branchData(id: NodeId): BranchData {
+  /**
+   * A plain copy of the branches that contain all given nodes, as in `topmostOf`. References between
+   * any of the copied nodes are kept, and those that lead to other nodes are left out.
+   */
+  branchesData(ids: Iterable<NodeId>): BranchesData {
+    const rootIds = this.topmostOf(ids);
+    return { rootIds, nodes: this.#copyBranches(rootIds) };
+  }
+
+  #copyBranches(rootIds: readonly NodeId[]): Record<NodeId, IdeaNode> {
     const nodes: Record<NodeId, IdeaNode> = {};
-    const ids = new Set(branchIds(this, id));
+    const ids = new Set(rootIds.flatMap((id) => branchIds(this, id)));
     for (const next of ids) {
       const node = this.get(next) as IdeaNode;
       const isInside = node.references?.every(({ toId }) => ids.has(toId)) ?? true;
@@ -142,6 +151,6 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
         ? node
         : createNode({ ...node, references: mapReferences(node.references, inside) });
     }
-    return { rootId: id, nodes };
+    return nodes;
   }
 }

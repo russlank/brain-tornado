@@ -47,9 +47,12 @@ describe('queries', () => {
     expect(document.topmostOf([])).toEqual([]);
   });
 
-  test('extract a branch as data', () => {
-    const { rootId, nodes } = document.branchData('b');
-    expect([rootId, Object.keys(nodes)]).toEqual(['b', ['b', 'b1']]);
+  test('extract branches as data, without listing an idea twice', () => {
+    const { rootIds, nodes } = document.branchesData(['b', 'x', 'a2', 'b1']);
+    expect([rootIds, Object.keys(nodes)]).toEqual([
+      ['a2', 'b'],
+      ['a2', 'b', 'b1'],
+    ]);
   });
 
   test('have a title to show, even without one of their own', () => {

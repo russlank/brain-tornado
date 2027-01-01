@@ -57,7 +57,7 @@ function randomCommand(random: (below: number) => number, ids: NodeId[]): Single
     case 10:
       return { type: 'remove-reference', fromId: id(), toId: id() };
     default:
-      return { type: 'duplicate-branch', nodeId: id() };
+      return { type: 'duplicate-branches', nodeIds: random(2) === 0 ? [id()] : [id(), id()] };
   }
 }
 

@@ -197,6 +197,39 @@ test('dragging an idea ends the choice', async ({ page }) => {
   expect(await references(page)).toEqual([]);
 });
 
+test('goes along when both ideas are copied, cut or duplicated together', async ({ page }) => {
+  await openAt(page, 'a1');
+  await page.evaluate(() => {
+    const reference = { type: 'set-reference', fromId: 'a1', arrows: 'end' } as const;
+    window.session.execute({ ...reference, toId: 'b1', label: 'needs' });
+    window.session.execute({ ...reference, toId: 'c' });
+    window.editor.view.select('b1', 'a1');
+  });
+  /** References between the selected ideas, with their titles. */
+  const between = () =>
+    page.evaluate(() => {
+      const { document } = window.session;
+      const ids = window.editor.view.selectedIds;
+      const title = (id: string) => document.get(id)?.title;
+      return document
+        .references()
+        .filter(({ fromId, toId }) => ids.includes(fromId) && ids.includes(toId))
+        .map(({ fromId, toId, label }) => `${title(fromId)} ${label} ${title(toId)}`);
+    });
+  const count = () => page.evaluate(() => window.session.document.references().length);
+
+  await page.keyboard.press('Control+d');
+  expect(await selected(page)).toEqual(['a1', 'b1']);
+  expect([await between(), await count()]).toEqual([['a1 needs b1'], 3]);
+
+  await page.keyboard.press('Control+x');
+  expect(await count()).toBe(2);
+  await page.evaluate(() => window.editor.view.select('c'));
+  await page.keyboard.press('Control+v');
+  expect(await outline(page)).toBe('root(a(a1 a2 a3) b(b1) c(a1 b1))');
+  expect([await between(), await count()]).toEqual([['a1 needs b1'], 3]);
+});
+
 test.describe('label', () => {
   const field = (page: Page) => page.getByRole('textbox', { name: 'Label' });
   const label = (page: Page) => lines(page).first().locator('text');

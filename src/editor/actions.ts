@@ -176,10 +176,7 @@ export function createActions(context: ActionContext) {
       label: 'Duplicate',
       isAvailable: hasBranches,
       run: () => {
-        const commands = branches().map(
-          (nodeId) => ({ type: 'duplicate-branch', nodeId }) as const,
-        );
-        const result = execute({ type: 'batch', commands }, 'Duplicate');
+        const result = execute({ type: 'duplicate-branches', nodeIds: branches() }, 'Duplicate');
         if (result) view.select(...result.created);
       },
     },

@@ -161,6 +161,11 @@ test('find', async ({ page }) => {
   await page.keyboard.press('Enter');
   const clip = { x: 500, y: 0, width: 600, height: 310 };
   await page.screenshot({ path: `${IMAGES}/find.png`, clip });
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('needs');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.bt-reference.bt-selected')).toBeVisible();
+  await page.screenshot({ path: `${IMAGES}/find-label.png`, clip });
 });
 
 test('map', async ({ page }) => {

@@ -8,7 +8,7 @@ import {
   type DocumentSession,
   type NodeId,
 } from '../../src/core/index.ts';
-import { counterIds, sample } from './helpers.ts';
+import { counterIds, sample, snapshotOf } from './helpers.ts';
 
 /** Adds references written as `a1>b1` (one arrow), `a1-b1` (none) and `a1=b1` (two). */
 function withReferences(...references: string[]): DocumentData {
@@ -95,8 +95,25 @@ describe('commands', () => {
     [
       'a copy has the references inside it',
       ['a1=a2', 'a1>c', 'b>a3'],
-      { type: 'duplicate-branch', nodeId: 'a' },
+      { type: 'duplicate-branches', nodeIds: ['a'] },
       ['a1=a2', 'a1>c', 'b>a3', 'new2=new3'],
+    ],
+    [
+      'copies have the references between them, in both directions',
+      ['a1>b1', 'c-a2', 'a3>c'],
+      { type: 'duplicate-branches', nodeIds: ['c', 'a2', 'b', 'a1'] },
+      // The copies are c, a2, b, b1 and a1, in this order.
+      ['a1>b1', 'c-a2', 'a3>c', 'new1-new2', 'new5>new4'],
+    ],
+    [
+      'inserted branches have the references between them',
+      [],
+      {
+        type: 'insert-branches',
+        parentId: 'c',
+        branches: snapshotOf(withReferences('a1>b1', 'a1>c')).branchesData(['a1', 'b']),
+      },
+      ['new1>new3'],
     ],
     [
       'a reference of the same batch goes with its idea',
@@ -160,10 +177,15 @@ describe('documents', () => {
     expect(document.referenceBetween('b1', 'c')).toBeUndefined();
   });
 
-  test('a branch as data has no references that lead out of it', () => {
-    const { nodes } = open('a1>a2', 'a1>b1', 'a3>b').document.branchData('a');
-    expect(nodes.a1?.references).toEqual([{ toId: 'a2', arrows: 'end' }]);
-    expect(nodes.a3).not.toHaveProperty('references');
+  test('branches as data have the references among them, but none that lead out', () => {
+    const { document } = open('a1>a2', 'a1>b1', 'a3>c');
+    const referencesOf = (...ids: NodeId[]) => {
+      const { nodes } = document.branchesData(ids);
+      expect(nodes.a3).not.toHaveProperty('references');
+      return nodes.a1?.references?.map(({ toId }) => toId);
+    };
+    expect(referencesOf('a')).toEqual(['a2']);
+    expect(referencesOf('a', 'b')).toEqual(['a2', 'b1']);
   });
 
   test('no references and an empty list are the same', () => {
@@ -235,7 +257,7 @@ describe('labels', () => {
   test('are copied with their branch', () => {
     const session = open('a1>a2');
     label(session, 'a1', 'a2', 'x');
-    session.execute({ type: 'duplicate-branch', nodeId: 'a' });
+    session.execute({ type: 'duplicate-branches', nodeIds: ['a'] });
     expect(session.document.references().map((reference) => reference.label)).toEqual(['x', 'x']);
   });
 

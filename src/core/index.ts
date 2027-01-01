@@ -8,16 +8,16 @@ export {
   ARROWS,
   displayTitle,
   type Arrows,
-  type BranchData,
+  type BranchesData,
   type DocumentData,
   type IdeaNode,
   type NodeId,
   type NodeReference,
 } from './model/node.ts';
-export { sameReference, type Reference } from './model/references.ts';
+export { sameReference, type DocumentItem, type Reference } from './model/references.ts';
 export type { DocumentSnapshot } from './model/snapshot.ts';
 export { readDocument } from './model/read.ts';
-export { findNodes } from './model/search.ts';
+export { findText } from './model/search.ts';
 export { preorder, type Checked } from './model/tree.ts';
 export type { ErrorCode, Failure, Issue, IssueCode, OperationError } from './result.ts';
 export type { DocumentEvent, DocumentListener, EditEvent, LoadEvent } from './session/events.ts';

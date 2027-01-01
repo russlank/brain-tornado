@@ -1,12 +1,9 @@
-import type { NodeId } from '../core/index.ts';
+import type { DocumentItem } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
 
-/** What a text belongs to: an idea, or the reference between two ideas. */
-export type TextOwner =
-  { readonly nodeId: NodeId } | { readonly fromId: NodeId; readonly toId: NodeId };
-
 export interface TextEdit {
-  readonly owner: TextOwner;
+  /** The idea that has the title, or the reference that has the label. */
+  readonly owner: DocumentItem;
   /** Name of the field. */
   readonly name: string;
   readonly text: string;
@@ -54,7 +51,7 @@ export class TextEditor {
   }
 
   /** Undefined while nothing is edited. */
-  get owner(): TextOwner | undefined {
+  get owner(): DocumentItem | undefined {
     return this.#current?.edit.owner;
   }
 

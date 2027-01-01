@@ -31,15 +31,18 @@ export interface IdeaNode {
   readonly children: readonly NodeId[];
 }
 
-/** A branch as plain data. */
-export interface BranchData {
-  readonly rootId: NodeId;
+/** One or several branches as plain data, with the references between their ideas. */
+export interface BranchesData {
+  /** The top node of each branch. */
+  readonly rootIds: readonly NodeId[];
   readonly nodes: Readonly<Record<NodeId, IdeaNode>>;
 }
 
 /** A whole document as plain data, for loading, saving and conversion. */
-export interface DocumentData extends BranchData {
+export interface DocumentData {
   readonly documentId: string;
+  readonly rootId: NodeId;
+  readonly nodes: Readonly<Record<NodeId, IdeaNode>>;
   /** Saved appearance settings. The core keeps them but does not interpret them. */
   readonly presentation?: JsonObject;
 }

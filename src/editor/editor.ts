@@ -1,4 +1,10 @@
-import type { DocumentCommand, DocumentSession, NodeId, OperationError } from '../core/index.ts';
+import type {
+  DocumentCommand,
+  DocumentItem,
+  DocumentSession,
+  NodeId,
+  OperationError,
+} from '../core/index.ts';
 import { boundsOf, type Point, type Rect, type Size } from '../geometry/index.ts';
 import {
   attachBranchDrag,
@@ -34,7 +40,7 @@ import { DEFAULT_KEYS } from './default-keys.ts';
 import { FrameScheduler } from './frame-scheduler.ts';
 import { NewReference } from './new-reference.ts';
 import { NotesPreview } from './notes-preview.ts';
-import { TextEditor, type TextEdit, type TextOwner } from './text-editor.ts';
+import { TextEditor, type TextEdit } from './text-editor.ts';
 
 export interface EditorOptions extends DiagramOptions {
   /** Replaces the default keys. */
@@ -205,10 +211,14 @@ export class Editor {
     this.#diagram.svg.focus({ preventScroll: true });
   }
 
-  /** Selects an idea and brings it into view. Expands the branches around it if necessary. */
-  show(id: NodeId): void {
+  /**
+   * Selects an idea or a reference and brings it into view. Expands the branches around it if
+   * necessary.
+   */
+  show(item: DocumentItem): void {
     if (!this.#textEditor.commit()) return;
-    this.view.select(id);
+    if ('nodeId' in item) this.view.select(item.nodeId);
+    else this.view.selectReference(item.fromId, item.toId);
     this.#requestReveal();
   }
 
@@ -451,21 +461,25 @@ export class Editor {
     this.#textEditor.place({ x, y, ...size }, scale);
   }
 
-  #textBoxOf(owner: TextOwner): Rect | undefined {
+  #textBoxOf(owner: DocumentItem): Rect | undefined {
     if ('nodeId' in owner) return this.#boxOf(owner.nodeId);
     const reference = this.session.document.referenceBetween(owner.fromId, owner.toId);
     return reference && this.#diagram.labelBoxOf(reference);
   }
 
-  /** What to bring into view: the active node, or both ends of a reference if there is room. */
+  /**
+   * What to bring into view: the active node, or a whole reference. If that does not fit, its label,
+   * or without one the idea that it leads to.
+   */
   get #selectedBox(): Rect | undefined {
     const { activeId, camera, selectedReference } = this.view;
     if (!selectedReference) return this.#boxOf(activeId);
     const to = this.#boxOf(selectedReference.toId);
     const from = this.#boxOf(selectedReference.fromId);
     if (!from || !to) return undefined;
-    const both = boundsOf([from, to]);
-    return fitsView(camera, both, this.#size, REVEAL_MARGIN) ? both : to;
+    const label = selectedReference.label && this.#diagram.labelBoxOf(selectedReference);
+    const whole = boundsOf(label ? [from, to, label] : [from, to]);
+    return fitsView(camera, whole, this.#size, REVEAL_MARGIN) ? whole : label || to;
   }
 
   #boxOf(id: NodeId | undefined) {

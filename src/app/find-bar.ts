@@ -1,4 +1,4 @@
-import { findNodes, type NodeId } from '../core/index.ts';
+import { findText, type DocumentItem } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 
 export interface FindBarElements {
@@ -8,9 +8,9 @@ export interface FindBarElements {
 }
 
 /**
- * Finds ideas by title and notes in a bar above the diagram. Nothing moves while the text is being
- * typed; Enter and Shift+Enter go through the matches. Escape closes the bar and keeps the text, so
- * that the search can go on later.
+ * Finds titles, notes and labels of references in a bar above the diagram. Nothing moves while the
+ * text is being typed; Enter and Shift+Enter go through the matches. Escape closes the bar and keeps
+ * the text, so that the search can go on later.
  */
 export class FindBar {
   readonly #elements: FindBarElements;
@@ -50,12 +50,11 @@ export class FindBar {
     this.#editor.focus();
   }
 
-  /** Goes on from the active idea, and from the last match to the first one. */
+  /** Goes on from the selected idea or reference, and from the last match to the first one. */
   goTo(step: 1 | -1): void {
     if (this.#text === '') return this.open();
     const matches = this.#findMatches();
-    const { activeId } = this.#editor.view;
-    const current = activeId === undefined ? -1 : matches.indexOf(activeId);
+    const current = this.#positionIn(matches);
     const start = current < 0 && step < 0 ? 0 : current;
     const next = matches[(start + step + matches.length) % matches.length];
     if (next !== undefined) this.#editor.show(next);
@@ -70,8 +69,7 @@ export class FindBar {
     // A search takes time in a large document, so a closed bar does not follow the changes.
     if (bar.hidden) return;
     const matches = this.#findMatches();
-    const { activeId } = this.#editor.view;
-    const position = activeId === undefined ? 0 : matches.indexOf(activeId) + 1;
+    const position = this.#positionIn(matches) + 1;
     result.textContent =
       this.#text === ''
         ? ''
@@ -80,7 +78,17 @@ export class FindBar {
           : `${matches.length} found`;
   }
 
-  #findMatches(): readonly NodeId[] {
-    return findNodes(this.#editor.session.document, this.#elements.field.value);
+  #findMatches(): readonly DocumentItem[] {
+    return findText(this.#editor.session.document, this.#elements.field.value);
+  }
+
+  /** The index of the match that is selected, or -1. */
+  #positionIn(matches: readonly DocumentItem[]): number {
+    const { activeId, selectedReference } = this.#editor.view;
+    return matches.findIndex((match) =>
+      'nodeId' in match
+        ? match.nodeId === activeId
+        : match.fromId === selectedReference?.fromId && match.toId === selectedReference.toId,
+    );
   }
 }

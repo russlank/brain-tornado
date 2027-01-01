@@ -1,4 +1,4 @@
-import type { BranchData, DocumentSnapshot, NodeId } from '../core/index.ts';
+import type { BranchesData, DocumentSnapshot, NodeId } from '../core/index.ts';
 import type { ActionContext } from './actions.ts';
 
 /** Browsers pass on custom formats between their own pages; other programs see the plain text. */
@@ -17,7 +17,6 @@ export function attachClipboard(
   { session, view, execute }: ActionContext,
   signal: AbortSignal,
 ): void {
-  const selectedBranches = () => session.document.topmostOf(view.selectedIds);
   const listen = (type: 'copy' | 'cut' | 'paste', listener: (event: ClipboardEvent) => void) => {
     const onEvent = (event: ClipboardEvent) => {
       const { activeElement } = element.getRootNode() as Document | ShadowRoot;
@@ -26,13 +25,12 @@ export function attachClipboard(
     element.ownerDocument.addEventListener(type, onEvent, { signal });
   };
   const copy = (event: ClipboardEvent): boolean => {
-    const ids = selectedBranches();
-    if (!event.clipboardData || ids.length === 0) return false;
     const { document } = session;
-    const branches = ids.map((id) => document.branchData(id));
+    const branches = document.branchesData(view.selectedIds);
+    if (!event.clipboardData || branches.rootIds.length === 0) return false;
     lastCopy = {
       json: JSON.stringify(branches),
-      text: ids.map((id) => outlineOf(document, id)).join('\n'),
+      text: branches.rootIds.map((id) => outlineOf(document, id)).join('\n'),
     };
     event.clipboardData.setData(BRANCHES_TYPE, lastCopy.json);
     event.clipboardData.setData('text/plain', lastCopy.text);
@@ -42,7 +40,7 @@ export function attachClipboard(
 
   listen('copy', copy);
   listen('cut', (event) => {
-    const ids = selectedBranches();
+    const ids = session.document.topmostOf(view.selectedIds);
     // The root cannot be removed, so it cannot be cut either.
     if (ids[0] === session.document.rootId || !copy(event)) return;
     const commands = ids.map((nodeId) => ({ type: 'delete-branch', nodeId }) as const);
@@ -50,14 +48,10 @@ export function attachClipboard(
   });
   listen('paste', (event) => {
     const parentId = view.activeId;
-    const branches = readBranches(copiedJson(event.clipboardData));
+    const branches = parseBranches(copiedJson(event.clipboardData));
     if (parentId === undefined || !branches) return;
     event.preventDefault();
-    // The core checks the content of each branch and gives it new IDs.
-    const commands = branches.map(
-      (branch) => ({ type: 'insert-branch', parentId, branch }) as const,
-    );
-    const result = execute({ type: 'batch', commands }, 'Paste');
+    const result = execute({ type: 'insert-branches', parentId, branches }, 'Paste');
     if (result) view.select(...result.created);
   });
 }
@@ -68,11 +62,11 @@ function copiedJson(data: DataTransfer | null): string | undefined {
   return json || (lastCopy && data?.getData('text/plain') === lastCopy.text ? lastCopy.json : '');
 }
 
-function readBranches(json: string | undefined): BranchData[] | undefined {
+/** The content may be anything: the core checks it when it is inserted. */
+function parseBranches(json: string | undefined): BranchesData | undefined {
   if (!json) return undefined;
   try {
-    const value: unknown = JSON.parse(json);
-    return Array.isArray(value) && value.length > 0 ? (value as BranchData[]) : undefined;
+    return JSON.parse(json) as BranchesData;
   } catch {
     return undefined;
   }

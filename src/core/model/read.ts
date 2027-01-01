@@ -12,10 +12,10 @@ import {
   type NodeReference,
 } from './node.ts';
 import { DocumentSnapshot } from './snapshot.ts';
-import { checkTree, type Checked, type Tree } from './tree.ts';
+import { checkBranches, checkTree, type Branches, type Checked } from './tree.ts';
 
-const TREE_FIELDS = ['rootId', 'nodes'];
-const DOCUMENT_FIELDS = [...TREE_FIELDS, 'documentId', 'presentation'];
+const DOCUMENT_FIELDS = ['documentId', 'presentation', 'rootId', 'nodes'];
+const BRANCHES_FIELDS = ['rootIds', 'nodes'];
 const NODE_FIELDS = ['id', 'title', 'notes', 'metadata', 'references', 'children'];
 const REFERENCE_FIELDS = ['toId', 'arrows', 'label'];
 
@@ -38,7 +38,12 @@ export function readDocument(
       : copyJsonObject('presentation', input.presentation, limits);
   if (presentation?.problem) issues.push(presentation.problem);
 
-  const tree = readTree(input, issues, limits);
+  const rootProblem = idProblem(input.rootId, limits);
+  if (rootProblem) issues.push({ code: 'invalid-id', message: `Root: ${rootProblem}` });
+
+  const tree = readLinked(input.nodes, issues, limits, (nodes) =>
+    checkTree(input.rootId as NodeId, nodes),
+  );
   if (tree.issues) return tree;
   const properties = {
     documentId: input.documentId as string,
@@ -47,22 +52,36 @@ export function readDocument(
   return { value: new DocumentSnapshot(properties, tree.value) };
 }
 
-/** Checks and copies an untrusted branch that will be inserted into a document. */
-export function readBranch(input: unknown, limits: Limits): Checked<Tree> {
-  if (!isRecord(input)) return notAnObject('branch');
-  return readTree(input, unknownFields(input, TREE_FIELDS), limits);
+/** Checks and copies untrusted branches that will be inserted into a document. */
+export function readBranches(
+  input: unknown,
+  limits: Limits,
+): Checked<Branches & { readonly rootIds: ReadonlySet<NodeId> }> {
+  if (!isRecord(input)) return notAnObject('data of the branches');
+  const issues = unknownFields(input, BRANCHES_FIELDS);
+  const list: readonly unknown[] = Array.isArray(input.rootIds) ? input.rootIds : [];
+  const rootIds = new Set(list.filter((id) => typeof id === 'string'));
+  if (rootIds.size === 0 || rootIds.size < list.length) {
+    const message = '"rootIds" must be a list of different IDs, at least one.';
+    issues.push({ code: 'invalid-structure', message });
+  }
+  const { value, issues: found } = readLinked(input.nodes, issues, limits, (nodes) =>
+    checkBranches(rootIds, nodes),
+  );
+  return found ? { issues: found } : { value: { rootIds, ...value } };
 }
 
-/** Reads the tree fields. Fails also when the caller has already found issues. */
-function readTree(input: Record<string, unknown>, issues: Issue[], limits: Limits): Checked<Tree> {
-  const rootProblem = idProblem(input.rootId, limits);
-  if (rootProblem) issues.push({ code: 'invalid-id', message: `Root: ${rootProblem}` });
-
-  const nodes = readNodes(input.nodes, issues, limits);
-  // The tree is checked only when all nodes are readable; otherwise the results would mislead.
-  const tree: Checked<Tree> =
-    issues.length > 0 ? { issues } : checkTree(input.rootId as NodeId, nodes);
-  return tree.issues ? { issues: tree.issues.slice(0, MAX_ISSUES) } : tree;
+/** Reads nodes and checks how they are linked. Fails also when the caller has found issues. */
+function readLinked<T>(
+  input: unknown,
+  issues: Issue[],
+  limits: Limits,
+  check: (nodes: ReadonlyMap<NodeId, IdeaNode>) => Checked<T>,
+): Checked<T> {
+  const nodes = readNodes(input, issues, limits);
+  // Links are checked only when all nodes are readable; otherwise the results would mislead.
+  const checked: Checked<T> = issues.length > 0 ? { issues } : check(nodes);
+  return checked.issues ? { issues: checked.issues.slice(0, MAX_ISSUES) } : checked;
 }
 
 function readNodes(input: unknown, issues: Issue[], limits: Limits): Map<NodeId, IdeaNode> {

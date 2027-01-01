@@ -38,11 +38,10 @@ export function runCommand(
   }
 }
 
-function stage(draft: Draft, command: DocumentCommand, context: CommandContext): NodeId[] {
+function stage(draft: Draft, command: DocumentCommand, context: CommandContext): readonly NodeId[] {
   // `?.` because a command from outside the type system may be null.
   if (command?.type !== 'batch') {
-    const id = stageCommand(draft, command, context);
-    return id === undefined ? [] : [id];
+    return stageCommand(draft, command, context) ?? [];
   }
   if (!Array.isArray(command.commands)) {
     reject('invalid-command', 'A batch needs a list of commands.');

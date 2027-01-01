@@ -95,12 +95,30 @@ describe('structure', () => {
     ],
     [
       'duplicate next to the original',
-      { type: 'duplicate-branch', nodeId: 'b' },
+      { type: 'duplicate-branches', nodeIds: ['b'] },
       'root(a(a1 a2 a3) b(b1) new1(new2) c)',
     ],
     [
+      'duplicate several branches, each next to its original',
+      { type: 'duplicate-branches', nodeIds: ['b', 'a2', 'a1'] },
+      'root(a(a1 new4 a2 new3 a3) b(b1) new1(new2) c)',
+    ],
+    [
+      'insert several branches next to each other, in the given order',
+      {
+        type: 'insert-branches',
+        parentId: 'a',
+        index: 1,
+        branches: {
+          rootIds: ['y', 'x'],
+          nodes: { ...tree({ x: [] }).nodes, ...tree({ y: ['z'] }).nodes },
+        },
+      },
+      'root(a(a1 new1(new2) new3 a2 a3) b(b1) c)',
+    ],
+    [
       'insert a branch',
-      { type: 'insert-branch', parentId: 'b', index: 0, branch: branch() },
+      { type: 'insert-branches', parentId: 'b', index: 0, branches: branches() },
       'root(a(a1 a2 a3) b(new1(new2) b1) c)',
     ],
   ])('%s', (_name, command, expected) => {
@@ -114,9 +132,9 @@ describe('structure', () => {
 
   test('copies get new IDs and keep content', () => {
     const { document, created } = succeed({
-      type: 'insert-branch',
+      type: 'insert-branches',
       parentId: 'c',
-      branch: branch(),
+      branches: branches(),
     });
     expect(created).toEqual(['new1']);
     expect(document.get('new1')).toMatchObject({ title: 'a', notes: '', metadata: { x: [1] } });
@@ -124,16 +142,35 @@ describe('structure', () => {
   });
 });
 
-function branch() {
+function branches() {
   // Uses IDs that already exist in the document.
   return {
-    rootId: 'a',
+    rootIds: ['a'],
     nodes: {
       a: { id: 'a', title: 'a', notes: '', metadata: { x: [1] }, children: ['b'] },
       b: { id: 'b', title: 'b', children: [] },
     },
   };
 }
+
+test.each<[string, unknown]>([
+  ['no object', [branches()]],
+  ['no roots', { ...branches(), rootIds: [] }],
+  ['no list of roots', { ...branches(), rootIds: 'a' }],
+  ['a root twice', { ...branches(), rootIds: ['a', 'a'] }],
+  ['a root that is no ID', { ...branches(), rootIds: ['a', 1] }],
+  ['an unknown root', { ...branches(), rootIds: ['a', 'x'] }],
+  ['a root below another one', { ...branches(), rootIds: ['a', 'b'] }],
+  ['an idea that belongs to no root', { ...branches(), rootIds: ['b'] }],
+  ['an idea inside itself', { rootIds: ['a'], nodes: tree({ a: ['a'] }).nodes }],
+  ['an unknown field', { ...branches(), rootId: 'a' }],
+])('refuses to insert %s', (_, data) => {
+  const command = { type: 'insert-branches', parentId: 'a', branches: data };
+  expect(run(command as DocumentCommand).result).toMatchObject({
+    ok: false,
+    error: { code: 'invalid-document' },
+  });
+});
 
 describe('updates', () => {
   const update = (changes: object): DocumentCommand => ({
@@ -177,13 +214,13 @@ describe('rejections', () => {
     ['unknown-node', { type: 'move-branch', nodeId: 'x', parentId: 'a' }],
     ['unknown-node', { type: 'move-branch', nodeId: 'a', parentId: 'x' }],
     ['unknown-node', { type: 'reorder', nodeId: 'x', index: 0 }],
-    ['unknown-node', { type: 'duplicate-branch', nodeId: 'x' }],
-    ['unknown-node', { type: 'insert-branch', parentId: 'x', branch: branch() }],
+    ['unknown-node', { type: 'duplicate-branches', nodeIds: ['x'] }],
+    ['unknown-node', { type: 'insert-branches', parentId: 'x', branches: branches() }],
     ['root-operation', { type: 'insert-sibling', siblingId: 'root', position: 'after', node }],
     ['root-operation', { type: 'delete-branch', nodeId: 'root' }],
     ['root-operation', { type: 'move-branch', nodeId: 'root', parentId: 'a' }],
     ['root-operation', { type: 'reorder', nodeId: 'root', index: 0 }],
-    ['root-operation', { type: 'duplicate-branch', nodeId: 'root' }],
+    ['root-operation', { type: 'duplicate-branches', nodeIds: ['root'] }],
     ['move-into-own-branch', { type: 'move-branch', nodeId: 'a', parentId: 'a' }],
     ['move-into-own-branch', { type: 'move-branch', nodeId: 'a', parentId: 'a2' }],
     ['root-operation', { type: 'move-branches', nodeIds: ['a', 'root'], parentId: 'b' }],
@@ -207,7 +244,10 @@ describe('rejections', () => {
     ['invalid-content', { type: 'update-node', nodeId: 'a', changes: { title: null } }],
     ['invalid-content', { type: 'update-node', nodeId: 'a', changes: { metadata: [] } }],
     ['invalid-content', { type: 'update-node', nodeId: 'a', changes: { metadata: 0 } }],
-    ['invalid-document', { type: 'insert-branch', parentId: 'a', branch: tree({ a: ['a'] }) }],
+    ['unknown-node', { type: 'duplicate-branches', nodeIds: ['a', 'x'] }],
+    ['invalid-command', { type: 'duplicate-branches', nodeIds: ['a', 'a1'] }],
+    ['invalid-command', { type: 'duplicate-branches', nodeIds: ['a', 'a'] }],
+    ['invalid-command', { type: 'duplicate-branches' }],
     ['invalid-command', { type: 'update-node', nodeId: 'a', changes: { children: [] } }],
     ['invalid-command', { type: 'update-node', nodeId: 'a' }],
     ['invalid-command', { type: 'add-child', parentId: 'a' }],
@@ -230,7 +270,7 @@ describe('rejections', () => {
     const add: SingleCommand = { type: 'add-child', parentId: 'a', node: { title: '123' } };
     // The sample has 8 nodes, so any addition is one too many.
     expect(codeOf(add)).toBe('limit-exceeded');
-    expect(codeOf({ type: 'duplicate-branch', nodeId: 'b' })).toBe('limit-exceeded');
+    expect(codeOf({ type: 'duplicate-branches', nodeIds: ['b'] })).toBe('limit-exceeded');
     expect(codeOf({ type: 'batch', commands: [{ type: 'delete-branch', nodeId: 'c' }, add] })).toBe(
       'ok',
     );
@@ -257,7 +297,7 @@ describe('rejections', () => {
 test('a copied branch never gets the same new ID twice', () => {
   const ids = ['x', 'x', 'y'];
   const { result } = run(
-    { type: 'duplicate-branch', nodeId: 'b' },
+    { type: 'duplicate-branches', nodeIds: ['b'] },
     { createId: () => ids.shift() as string },
   );
   expect(result.ok && outline(result.document)).toBe('root(a(a1 a2 a3) b(b1) x(y) c)');

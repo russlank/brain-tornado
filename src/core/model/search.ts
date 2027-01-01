@@ -1,17 +1,23 @@
-import type { NodeId } from './node.ts';
+import type { DocumentItem } from './references.ts';
 import type { DocumentSnapshot } from './snapshot.ts';
 
 /**
- * The nodes whose title or notes contain the text, in reading order. Upper and lower case, accents
- * and the amount of white space make no difference. A blank text finds nothing.
+ * The ideas whose title or notes contain the text, and the references whose label does. They are in
+ * reading order, each reference after the idea where it starts. Upper and lower case, accents and
+ * the amount of white space make no difference. A blank text finds nothing.
  */
-export function findNodes(document: DocumentSnapshot, text: string): readonly NodeId[] {
+export function findText(document: DocumentSnapshot, text: string): readonly DocumentItem[] {
   const wanted = simplify(text).trim();
   if (wanted === '') return [];
   const contains = (value = '') => simplify(value).includes(wanted);
-  return document.readingOrder().filter((id) => {
-    const node = document.get(id);
-    return node && (contains(node.title) || contains(node.notes));
+  return document.readingOrder().flatMap((id) => {
+    const { title, notes, references = [] } = document.get(id) ?? {};
+    const isFound = contains(title) || contains(notes);
+    const found = references.filter(({ label }) => contains(label));
+    return [
+      ...(isFound ? [{ nodeId: id }] : []),
+      ...found.map(({ toId }) => ({ fromId: id, toId })),
+    ];
   });
 }
 

@@ -136,7 +136,7 @@ The icons offer the same actions; point at one to see its name and key.
 | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | ![A blue bar above an idea shows the new place.](docs/images/drop-before.png) | ![A frame shows the new parent of the branch.](docs/images/drop-child.png) | ![A text field lies over the idea.](docs/images/title-editor.png) |
 
-| Read notes by pointing at the mark                                           | Find in titles and notes                                                | Collapse a branch                                                     |
+| Read notes by pointing at the mark                                           | Find in titles, notes and labels                                        | Collapse a branch                                                     |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | ![A small window shows the notes of an idea.](docs/images/notes-preview.png) | ![The search field, and the idea that was found.](docs/images/find.png) | ![A circle tells that 6 ideas are hidden.](docs/images/collapsed.png) |
 

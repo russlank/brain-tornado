@@ -28,7 +28,7 @@ describe('undo and redo', () => {
     ['delete', { type: 'delete-branch', nodeId: 'a' }],
     ['move', { type: 'move-branch', nodeId: 'a', parentId: 'b', index: 0 }],
     ['reorder', { type: 'reorder', nodeId: 'a1', index: 2 }],
-    ['duplicate', { type: 'duplicate-branch', nodeId: 'a' }],
+    ['duplicate', { type: 'duplicate-branches', nodeIds: ['a'] }],
     [
       'batch',
       { type: 'batch', commands: [{ type: 'delete-branch', nodeId: 'b' }, add()] as never },

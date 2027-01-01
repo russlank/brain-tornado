@@ -99,3 +99,29 @@ test('a match never hides behind the bar', async ({ page }) => {
     })
     .toBe(true);
 });
+
+test('finds the labels of references, also collapsed or out of view', async ({ page }) => {
+  const path = page.locator('#path');
+  await node(page, 'Herbs').click();
+  await page.keyboard.press('F2');
+  await page.keyboard.type('What it needs');
+  await page.keyboard.press('Enter');
+  await node(page, 'People').locator('.bt-toggle').click();
+  for (let i = 0; i < 6; i += 1) await page.getByRole('button', { name: 'Zoom in' }).click();
+
+  await page.keyboard.press('Control+f');
+  await search(page).fill('NEEDS');
+  // The idea is still selected, so the search goes on from there.
+  await expect(result(page)).toHaveText('2 of 2');
+  await page.keyboard.press('Enter');
+  await expect(path).toHaveText('Watering plan for the summer → Water connection nearby: needs');
+  await expect(result(page)).toHaveText('1 of 2');
+  await expect(page.locator('.bt-reference.bt-selected text')).toBeInViewport({ ratio: 0.99 });
+
+  await page.keyboard.press('Enter');
+  await expectActive(page, 'What it needs');
+  await expect(result(page)).toHaveText('2 of 2');
+  await page.keyboard.press('Shift+Enter');
+  await expect(path).toContainText(': needs');
+  await expect(result(page)).toHaveText('1 of 2');
+});

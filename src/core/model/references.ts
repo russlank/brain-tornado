@@ -6,6 +6,10 @@ export interface Reference extends NodeReference {
   readonly fromId: NodeId;
 }
 
+/** What can be selected and found: an idea, or the reference between two ideas. */
+export type DocumentItem =
+  { readonly nodeId: NodeId } | { readonly fromId: NodeId; readonly toId: NodeId };
+
 export function sameReference(a: Reference | undefined, b: Reference | undefined): boolean {
   if (!a || !b) return a === b;
   return a.fromId === b.fromId && sameNodeReference(a, b);

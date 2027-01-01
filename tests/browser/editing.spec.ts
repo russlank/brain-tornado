@@ -569,12 +569,12 @@ test.describe('clipboard', () => {
     await openAt(page, 'c');
     const type = 'application/x-braintornado+json';
     expect(await paste(page, 'text/plain', 'text')).toBe(false);
-    for (const json of ['{', '[]', '{}', '[null]', '[1]', '[{"rootId":"x","nodes":{}}]']) {
+    for (const json of ['{', '[]', '{}', 'null', '1', '{"rootIds":["x"],"nodes":{}}']) {
       await paste(page, type, json);
       expect(await revision(page), json).toBe(0);
     }
-    const loop = { rootId: 'x', nodes: { x: { id: 'x', title: '', children: ['x'] } } };
-    await paste(page, type, JSON.stringify([loop]));
+    const loop = { rootIds: ['x'], nodes: { x: { id: 'x', title: '', children: ['x'] } } };
+    await paste(page, type, JSON.stringify(loop));
     expect([await outline(page), await revision(page)]).toEqual([START, 0]);
   });
 

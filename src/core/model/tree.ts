@@ -11,12 +11,16 @@ export interface ParentLookup {
   parentOf(id: NodeId): NodeId | undefined;
 }
 
-/** A checked tree. Parents and referrers are derived from the nodes. */
-export interface Tree {
-  readonly rootId: NodeId;
+/** Checked branches beside each other. Parents and referrers are derived from the nodes. */
+export interface Branches {
   readonly nodes: ReadonlyMap<NodeId, IdeaNode>;
   readonly parents: ReadonlyMap<NodeId, NodeId>;
   readonly referrers: Referrers;
+}
+
+/** Everything below one root. */
+export interface Tree extends Branches {
+  readonly rootId: NodeId;
 }
 
 /** A value read from input, or the reasons why it could not be read. */
@@ -51,22 +55,35 @@ export function isInBranch(source: ParentLookup, id: NodeId, branchId: NodeId): 
   return current !== undefined;
 }
 
-/**
- * Checks that the nodes form one ordered tree below the root, with references inside it. All steps
- * are iterative, so depth and cycles are harmless. The caller must not change `nodes` afterwards.
- */
+/** Checks that the nodes form one ordered tree below the root, in the same way as `checkBranches`. */
 export function checkTree(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>): Checked<Tree> {
-  if (!nodes.has(rootId)) {
-    return { issues: [issue('missing-node', 'The root node does not exist.', rootId)] };
-  }
-  const { parents, issues } = linkParents(rootId, nodes);
-  issues.push(...findUnreachable(rootId, nodes, parents));
-  const { referrers, issues: referenceIssues } = linkReferences(nodes);
-  for (const found of referenceIssues) issues.push(found);
-  return issues.length > 0 ? { issues } : { value: { rootId, nodes, parents, referrers } };
+  const { value, issues } = checkBranches(new Set([rootId]), nodes);
+  return issues ? { issues } : { value: { rootId, ...value } };
 }
 
-function linkParents(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>) {
+/**
+ * Checks that the nodes form one ordered tree below each root, with references only among them. All
+ * steps are iterative, so depth and cycles are harmless. The caller must not change `nodes`
+ * afterwards.
+ */
+export function checkBranches(
+  rootIds: ReadonlySet<NodeId>,
+  nodes: ReadonlyMap<NodeId, IdeaNode>,
+): Checked<Branches> {
+  const missing = [...rootIds].filter((id) => !nodes.has(id));
+  if (missing.length > 0) {
+    return {
+      issues: missing.map((id) => issue('missing-node', 'The root node does not exist.', id)),
+    };
+  }
+  const { parents, issues } = linkParents(rootIds, nodes);
+  issues.push(...findUnreachable(rootIds, nodes, parents));
+  const { referrers, issues: referenceIssues } = linkReferences(nodes);
+  for (const found of referenceIssues) issues.push(found);
+  return issues.length > 0 ? { issues } : { value: { nodes, parents, referrers } };
+}
+
+function linkParents(rootIds: ReadonlySet<NodeId>, nodes: ReadonlyMap<NodeId, IdeaNode>) {
   const parents = new Map<NodeId, NodeId>();
   const issues: Issue[] = [];
   for (const { id, children } of nodes.values()) {
@@ -74,7 +91,7 @@ function linkParents(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>) {
       const knownParent = parents.get(child);
       if (!nodes.has(child)) {
         issues.push(issue('missing-node', 'A child does not exist.', child));
-      } else if (child === rootId) {
+      } else if (rootIds.has(child)) {
         issues.push(issue('root-has-parent', 'The root is a child.', child));
       } else if (knownParent === undefined) {
         parents.set(child, id);
@@ -89,7 +106,7 @@ function linkParents(rootId: NodeId, nodes: ReadonlyMap<NodeId, IdeaNode>) {
 }
 
 function* findUnreachable(
-  rootId: NodeId,
+  rootIds: ReadonlySet<NodeId>,
   nodes: ReadonlyMap<NodeId, IdeaNode>,
   parents: ReadonlyMap<NodeId, NodeId>,
 ): Generator<Issue> {
@@ -103,13 +120,13 @@ function* findUnreachable(
     }
   };
 
-  reach(rootId);
+  rootIds.forEach(reach);
   for (const id of nodes.keys()) {
-    if (id === rootId || parents.has(id)) continue;
+    if (rootIds.has(id) || parents.has(id)) continue;
     yield issue('orphan-node', 'A node has no parent.', id);
     reach(id);
   }
-  // What neither the root nor an orphan leads to is in or below a cycle.
+  // What neither a root nor an orphan leads to is in or below a cycle.
   for (const id of nodes.keys()) {
     if (!reached.has(id)) yield issue('cycle', 'A node is in or below a cycle.', id);
   }

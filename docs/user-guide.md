@@ -126,7 +126,7 @@ Escape.
 
 **To copy,** press Ctrl+D for a duplicate right after the original. Or press Ctrl+C (Ctrl+X to cut), select
 another idea, and press Ctrl+V: the copy becomes a child of that idea. In other programs, such as a mail,
-the same copy arrives as an indented list.
+the same copy arrives as an indented list. All of this works with several selected ideas, too.
 
 ## Refer to another idea
 
@@ -164,7 +164,8 @@ text.
 - When an end is hidden in a collapsed branch, the line leads to that branch. If several references lead there, they
   share one line without a label. A click on it shows the hidden idea.
 - When an idea is deleted, its references go too. Undo brings them back.
-- A copied branch keeps the references inside it, but not those that lead out of it.
+- References are copied when both of their ideas are. To copy two connected ideas from different branches, select both
+  first. References to ideas that you did not copy are left out.
 - A file that contains references cannot be opened with version 0.4.0 or before.
 
 ## Hide what you do not need now
@@ -193,12 +194,17 @@ Ideas with notes have a round mark at the corner. **Point at it to read the note
 
 ## Find
 
-Press Ctrl+F and type a part of a title or of the notes. Capital letters and accents make no difference.
+Press Ctrl+F and type a part of a title, of the notes, or of the label of a reference. Capital letters and accents make no difference.
 
 ![The search field with the word plan. The idea Watering plan for the summer is selected.](images/find.png)
 
 Enter goes to the next match and Shift+Enter to the previous one, also into collapsed branches. Escape closes
-the field. Afterwards F3 and Shift+F3 go on with the same search. The labels of references are not searched.
+the field. Afterwards F3 and Shift+F3 go on with the same search.
+
+If the text is in a label, the dotted line is selected. The bar at the bottom names its two ideas, and the arrow keys go to
+them:
+
+![The search field with the word needs. The dotted line with this label is selected.](images/find-label.png)
 
 ## Get around in a large tree
 

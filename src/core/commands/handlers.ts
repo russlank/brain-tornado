@@ -3,7 +3,7 @@ import { idProblem } from '../model/content.ts';
 import type { IdGenerator } from '../model/ids.ts';
 import { isRecord } from '../model/json.ts';
 import { createReference, isArrows, type IdeaNode, type NodeId } from '../model/node.ts';
-import { readBranch } from '../model/read.ts';
+import { readBranches } from '../model/read.ts';
 import { mapReferences, referenceTo } from '../model/references.ts';
 import { branchIds, isInBranch, type NodeLookup } from '../model/tree.ts';
 import {
@@ -11,6 +11,7 @@ import {
   requireMetadata,
   requireNode,
   requirePlace,
+  requireSeparateBranches,
   requireSpace,
   requireText,
   type Place,
@@ -24,8 +25,12 @@ export interface CommandContext {
   readonly createId: IdGenerator;
 }
 
-/** Applies a command to the draft and returns the ID of the node it created, if any. */
-type Handler<C> = (draft: Draft, command: C, context: CommandContext) => NodeId | undefined;
+/** Applies a command to the draft and returns the top nodes that it created, if any. */
+type Handler<C> = (
+  draft: Draft,
+  command: C,
+  context: CommandContext,
+) => readonly NodeId[] | undefined;
 
 type Handlers = {
   readonly [T in SingleCommand['type']]: Handler<Extract<SingleCommand, { type: T }>>;
@@ -33,8 +38,9 @@ type Handlers = {
 
 /** To add a command, add its type to `SingleCommand` and its handler here. */
 const HANDLERS: Handlers = {
-  'add-child': (draft, { parentId, index, node }, context) =>
+  'add-child': (draft, { parentId, index, node }, context) => [
     addNode(draft, { parentId, index: requireIndex(draft, parentId, index) }, node, context),
+  ],
 
   'insert-sibling': (draft, { siblingId, position, node }, context) => {
     if (position !== 'before' && position !== 'after') {
@@ -42,7 +48,7 @@ const HANDLERS: Handlers = {
     }
     const { parentId, index } = requirePlace(draft, siblingId, 'The root has no siblings.');
     const place = { parentId, index: position === 'after' ? index + 1 : index };
-    return addNode(draft, place, node, context);
+    return [addNode(draft, place, node, context)];
   },
 
   'update-node': (draft, { nodeId, changes }, { limits }) => {
@@ -78,9 +84,6 @@ const HANDLERS: Handlers = {
   },
 
   'move-branches': (draft, { nodeIds, parentId, index }) => {
-    if (!Array.isArray(nodeIds as unknown)) {
-      reject('invalid-command', 'Moving branches needs a list of nodes.');
-    }
     moveBranches(draft, nodeIds, parentId, index);
     return undefined;
   },
@@ -128,19 +131,26 @@ const HANDLERS: Handlers = {
     return undefined;
   },
 
-  'insert-branch': (draft, { parentId, index, branch }, context) => {
-    const place = { parentId, index: requireIndex(draft, parentId, index) };
-    const { value: tree, issues } = readBranch(branch, context.limits);
+  'insert-branches': (draft, { parentId, index, branches }, context) => {
+    const position = requireIndex(draft, parentId, index);
+    const { value, issues } = readBranches(branches, context.limits);
     if (issues) {
-      const message = 'The branch to insert is not valid.';
+      const message = 'The branches to insert are not valid.';
       throw new Rejection({ code: 'invalid-document', message, issues });
     }
-    return copyBranch(draft, tree.nodes, tree.rootId, place, context);
+    const copies = copyBranches(draft, value.nodes, [...value.rootIds], context);
+    copies.forEach((id, offset) => draft.attach(id, parentId, position + offset));
+    return copies;
   },
 
-  'duplicate-branch': (draft, { nodeId }, context) => {
-    const { parentId, index } = requirePlace(draft, nodeId, 'The root cannot be duplicated.');
-    return copyBranch(draft, draft, nodeId, { parentId, index: index + 1 }, context);
+  'duplicate-branches': (draft, { nodeIds }, context) => {
+    requireSeparateBranches(draft, nodeIds, 'The root cannot be duplicated.');
+    const copies = copyBranches(draft, draft, nodeIds, context);
+    nodeIds.forEach((id, i) => {
+      const { parentId, index } = requirePlace(draft, id, 'The root has no siblings.');
+      draft.attach(copies[i] as NodeId, parentId, index + 1);
+    });
+    return copies;
   },
 };
 
@@ -148,7 +158,7 @@ export function stageCommand(
   draft: Draft,
   command: SingleCommand,
   context: CommandContext,
-): NodeId | undefined {
+): readonly NodeId[] | undefined {
   if (!isRecord(command as unknown) || !Object.hasOwn(HANDLERS, command.type)) {
     return reject('invalid-command', 'Unknown command.');
   }
@@ -188,18 +198,11 @@ function moveBranches(
   parentId: NodeId,
   index: number | undefined,
 ): void {
-  for (const id of ids) requirePlace(draft, id, 'The root cannot be moved.');
+  requireSeparateBranches(draft, ids, 'The root cannot be moved.');
   requireNode(draft, parentId);
-  const moved = new Set(ids);
-  if (moved.size < ids.length) reject('invalid-command', 'A branch is moved twice.');
-  for (const id of ids) {
-    if (isInBranch(draft, parentId, id)) {
-      reject('move-into-own-branch', 'A branch cannot be moved into itself.', id);
-    }
-    for (let above = draft.parentOf(id); above !== undefined; above = draft.parentOf(above)) {
-      if (moved.has(above))
-        reject('invalid-command', 'A moved branch contains another one.', above);
-    }
+  const around = ids.find((id) => isInBranch(draft, parentId, id));
+  if (around !== undefined) {
+    reject('move-into-own-branch', 'A branch cannot be moved into itself.', around);
   }
 
   // Detaching first makes `index` the final position, also within the same parent.
@@ -208,15 +211,19 @@ function moveBranches(
   ids.forEach((id, offset) => draft.attach(id, parentId, position + offset));
 }
 
-/** Copies a branch with new IDs. The source may be the draft itself. References to others stay out. */
-function copyBranch(
+/**
+ * Adds copies of branches with new IDs and returns their top nodes, which the caller attaches. The
+ * source may be the draft itself. References to ideas that are not copied stay out.
+ */
+function copyBranches(
   draft: Draft,
   source: NodeLookup,
-  sourceId: NodeId,
-  place: Place,
+  sourceIds: readonly NodeId[],
   context: CommandContext,
-): NodeId {
-  const nodes = branchIds(source, sourceId).map((id) => source.get(id) as IdeaNode);
+): readonly NodeId[] {
+  const nodes = sourceIds
+    .flatMap((sourceId) => branchIds(source, sourceId))
+    .map((id) => source.get(id) as IdeaNode);
   requireSpace(draft, nodes.length, context.limits);
 
   const newIds = new Map<NodeId, NodeId>();
@@ -235,8 +242,7 @@ function copyBranch(
       children: node.children.map(copyIdOf),
     });
   }
-  draft.attach(copyIdOf(sourceId), place.parentId, place.index);
-  return copyIdOf(sourceId);
+  return sourceIds.map(copyIdOf);
 }
 
 function unusedId(draft: Draft, id: NodeId, limits: Limits): NodeId {

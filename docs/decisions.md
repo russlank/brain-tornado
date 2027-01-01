@@ -14,6 +14,7 @@ before you change it. If you change a decision, update its entry. New words are 
 
 - [Immutable nodes in a table](#immutable-nodes-in-a-table)
 - [References belong to the idea where they start](#references-belong-to-the-idea-where-they-start)
+- [Branches are copied together](#branches-are-copied-together)
 - [Undo by recorded changes](#undo-by-recorded-changes)
 - [Events from listeners are queued](#events-from-listeners-are-queued)
 
@@ -87,6 +88,18 @@ each other could not be told apart.
 
 **Cost:** Deleting an idea also changes the ideas that refer to it. A second reference between the same two ideas,
 with another meaning, is not possible.
+
+### Branches are copied together
+
+**Choice:** What is copied in one step is one piece of data, with a list of its top ideas. The commands for copies take all
+branches at once.
+
+**Why:** Copied ideas get new IDs. Only when all of them are known can a reference be led from one copy to the other. The
+alternative was to copy one branch after the other and to add the references in further commands. Every caller would
+have to do that, and could forget it.
+
+**Cost:** References from a copy to ideas that were not copied are left out. Keeping them would surprise in another document,
+where those ideas do not exist, and in the same one it would double lines that nobody asked for.
 
 ### Undo by recorded changes
 

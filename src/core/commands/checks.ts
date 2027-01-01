@@ -24,6 +24,25 @@ export function requirePlace(draft: Draft, id: NodeId, rootMessage: string): Pla
   return { parentId, index: requireNode(draft, parentId).children.indexOf(id) };
 }
 
+/** For commands with several branches: none may be the root, be listed twice or contain another one. */
+export function requireSeparateBranches(
+  draft: Draft,
+  ids: readonly NodeId[],
+  rootMessage: string,
+): void {
+  if (!Array.isArray(ids as unknown)) reject('invalid-command', 'A list of nodes is needed.');
+  for (const id of ids) requirePlace(draft, id, rootMessage);
+  const listed = new Set(ids);
+  if (listed.size < ids.length) reject('invalid-command', 'A branch is listed twice.');
+  for (const id of ids) {
+    for (let above = draft.parentOf(id); above !== undefined; above = draft.parentOf(above)) {
+      if (listed.has(above)) {
+        reject('invalid-command', 'One of the branches contains another one.', above);
+      }
+    }
+  }
+}
+
 /** Resolves the position for a node that is added to a parent; by default the last one. */
 export function requireIndex(draft: Draft, parentId: NodeId, index: number | undefined): number {
   const count = requireNode(draft, parentId).children.length;
