@@ -8,7 +8,8 @@ export class Publisher<E> {
   readonly #deliveries: (() => void)[] = [];
   #delivering = false;
 
-  constructor(onListenerError: (error: unknown) => void) {
+  /** Without `onListenerError`, errors become unhandled promise rejections. */
+  constructor(onListenerError: (error: unknown) => void = rejectUnhandled) {
     this.#onListenerError = onListenerError;
   }
 
@@ -31,16 +32,28 @@ export class Publisher<E> {
 
   #deliver(): void {
     this.#delivering = true;
-    try {
-      for (let next = this.#deliveries.shift(); next; next = this.#deliveries.shift()) {
-        try {
-          next();
-        } catch (error) {
-          this.#onListenerError(error);
-        }
+    for (let next = this.#deliveries.shift(); next; next = this.#deliveries.shift()) {
+      try {
+        next();
+      } catch (error) {
+        this.#report(error);
       }
-    } finally {
-      this.#delivering = false;
+    }
+    this.#delivering = false;
+  }
+
+  /** Never throws, because the change is complete and the other listeners wait for it. */
+  #report(error: unknown): void {
+    try {
+      this.#onListenerError(error);
+    } catch (reportError) {
+      const message = 'A listener has failed, and so has the report of it.';
+      rejectUnhandled(new AggregateError([error, reportError], message));
     }
   }
+}
+
+/** Shows an error in the browser console, or stops a Node.js process, but not the caller. */
+function rejectUnhandled(error: unknown): void {
+  void Promise.reject(error as Error);
 }

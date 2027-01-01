@@ -83,8 +83,8 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
   }
 
   /** The ideas whose references lead to this one. */
-  referrersOf(id: NodeId): readonly NodeId[] {
-    return this.#tree.referrers.get(id) ?? [];
+  referrersOf(id: NodeId): NodeId[] {
+    return [...(this.#tree.referrers.get(id) ?? [])];
   }
 
   /** The references that start or end at a node, those that start there first. */

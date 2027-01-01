@@ -16,7 +16,8 @@ export interface SessionOptions {
   readonly createId?: IdGenerator;
   /**
    * Receives errors thrown by listeners. By default they become unhandled promise rejections, so
-   * that they show up in the browser console or stop a Node.js process.
+   * that they show up in the browser console or stop a Node.js process. So does an error that is
+   * thrown here.
    */
   readonly onListenerError?: (error: unknown) => void;
 }
@@ -38,10 +39,16 @@ export interface ExecuteOptions extends ChangeOptions {
   readonly expectedRevision?: number;
 }
 
+export interface WithdrawOptions extends ChangeOptions {
+  /** The `revision` of the edit to take back. Nothing happens when another change came after it. */
+  readonly expectedRevision?: number;
+}
+
 export interface ExecuteSuccess {
   readonly ok: true;
   /** False when the command had no effect. Then no revision, history entry or event was made. */
   readonly changed: boolean;
+  /** Right after this command. A listener may have changed the document again since. */
   readonly revision: number;
   /** The top node of each added node or branch, in command order. */
   readonly created: readonly NodeId[];
@@ -49,6 +56,7 @@ export interface ExecuteSuccess {
 
 export interface LoadSuccess {
   readonly ok: true;
+  /** Right after loading. A listener may have changed the document since. */
   readonly revision: number;
 }
 
@@ -99,9 +107,7 @@ export class DocumentSession {
     this.#limits = limits;
     this.#createId = options.createId ?? createRandomId;
     this.#history = new History(limits);
-    this.#publisher = new Publisher(
-      options.onListenerError ?? ((error) => void Promise.reject(error as Error)),
-    );
+    this.#publisher = new Publisher(options.onListenerError);
   }
 
   get document(): DocumentSnapshot {
@@ -145,26 +151,21 @@ export class DocumentSession {
     if (!result.ok) return result;
 
     const { document, changes, created } = result;
-    const changed = changes.length > 0;
-    if (changed) {
-      const entry: HistoryEntry = {
-        transactionId: ++this.#lastTransactionId,
-        label,
-        changes,
-        stateBefore: this.#state,
-        stateAfter: ++this.#lastState,
-      };
-      this.#history.add(entry);
-      const { transactionId } = entry;
-      this.#commit(document, entry.stateAfter, {
-        type: 'edit',
-        origin,
-        transactionId,
-        label,
-        changes,
-      });
+    if (changes.length === 0) {
+      return { ok: true, changed: false, revision: this.#revision, created };
     }
-    return { ok: true, changed, revision: this.#revision, created };
+    const entry: HistoryEntry = {
+      transactionId: ++this.#lastTransactionId,
+      label,
+      changes,
+      stateBefore: this.#state,
+      stateAfter: ++this.#lastState,
+    };
+    this.#history.add(entry);
+    const { transactionId, stateAfter } = entry;
+    const details = { type: 'edit', origin, transactionId, label, changes } as const;
+    const revision = this.#commit(document, stateAfter, details);
+    return { ok: true, changed: true, revision, created };
   }
 
   /** Reverts the last edit. Returns false when there is none. */
@@ -178,11 +179,12 @@ export class DocumentSession {
   /**
    * Takes the last edit back as if it had never been made: it cannot be redone, and what could be
    * redone before it can be redone again. Listeners receive an `undo` event. Only possible directly
-   * after the edit; returns false when anything else has changed the document since.
+   * after the edit; returns false when anything else has changed the document since. If that may have
+   * been another edit, tell with `expectedRevision` which one is meant.
    */
-  withdraw({ origin }: ChangeOptions = {}): boolean {
+  withdraw({ origin, expectedRevision = this.#revision }: WithdrawOptions = {}): boolean {
     const entry = this.#history.nextWithdrawal;
-    if (!entry) return false;
+    if (!entry || expectedRevision !== this.#revision) return false;
     this.#revert(entry, () => this.#history.markWithdrawn(), origin);
     return true;
   }
@@ -206,8 +208,7 @@ export class DocumentSession {
     this.#loadCount += 1;
     const state = ++this.#lastState;
     this.#savedState = unsaved ? undefined : state;
-    this.#commit(document, state, { type: 'load', origin });
-    return { ok: true, revision: this.#revision };
+    return { ok: true, revision: this.#commit(document, state, { type: 'load', origin }) };
   }
 
   /**
@@ -242,16 +243,17 @@ export class DocumentSession {
     this.#commit(document, stateBefore, { type: 'undo', origin, transactionId, label, changes });
   }
 
-  #commit(document: DocumentSnapshot, state: number, details: EventDetails): void {
+  /** Returns the revision that it has made. Listeners may already have made later ones. */
+  #commit(document: DocumentSnapshot, state: number, details: EventDetails): number {
     const previousDocument = this.#document;
     const previousRevision = this.#revision;
     this.#document = document;
     this.#state = state;
-    this.#revision += 1;
-    const revision = this.#revision;
+    const revision = ++this.#revision;
     this.#publisher.publish(
       Object.freeze({ ...details, document, previousDocument, revision, previousRevision }),
     );
+    return revision;
   }
 }
 

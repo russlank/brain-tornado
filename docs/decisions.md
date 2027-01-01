@@ -259,6 +259,10 @@ the empty idea for redo, and the steps that could be redone before would be lost
 We did not choose to keep the empty idea out of the document until it has a title. The layout, the drawing and
 the selection would then all have to know an idea that does not exist yet.
 
+The empty idea is withdrawn only if it is still the last change. A listener may have answered it with an edit of its
+own, and that edit must stay. The editor compares the revision for this, and deletes or renames the idea in an
+additional step if it has to.
+
 **Cost:** Listeners of the session see three events for one new idea, and other views of the same session see
 the empty idea while its title is typed.
 
@@ -350,9 +354,11 @@ Four rules protect the files and the work of the user:
 - After an error, the document has no file any more. The next save asks for one, so there is always a way to save.
 - Saving never writes into an opened Markdown file, because Markdown cannot keep everything.
 
-Two rules make opening safe. A file is read and checked before the application asks about unsaved changes,
+Three rules make opening safe. A file is read and checked before the application asks about unsaved changes,
 so a wrong file never leads to that question. And if the user chooses several files quickly one after the
-other, only the last one counts.
+other, only the last one counts, even if an earlier one takes longer to read.
+Finally, the user can go on editing while a file is written. If that happens after the answer "Save", the question comes
+again, because the new changes are not in the file.
 
 ### A file ending of its own
 

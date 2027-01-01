@@ -252,6 +252,118 @@ test('edits made while a file is written stay unsaved, and saves never overlap',
   await expect(body).toHaveAttribute('data-most-at-once', '1');
 });
 
+/** Writing ends only when the test says so, however fast the machine is. */
+async function holdWriting(page: Page): Promise<() => Promise<unknown>> {
+  await page.evaluate(() => {
+    const close = FileSystemWritableFileStream.prototype.close;
+    FileSystemWritableFileStream.prototype.close = async function () {
+      document.body.dataset['writing'] = '';
+      await new Promise((resolve) => addEventListener('finish-writing', resolve, { once: true }));
+      delete document.body.dataset['writing'];
+      await close.call(this);
+    };
+  });
+  return () => page.evaluate(() => dispatchEvent(new Event('finish-writing')));
+}
+const writing = (page: Page) => page.locator('body[data-writing]');
+const answerQuestion = (page: Page, text: string) =>
+  page.getByRole('dialog').getByText(text, { exact: true }).click();
+
+test('asks again when the user goes on editing while the file is written', async ({ page }) => {
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toContainText('Saved in');
+  await addIdea(page, 'First');
+  const finishWriting = await holdWriting(page);
+  await button(page, 'New').click();
+  await answerQuestion(page, 'Save');
+  await expect(writing(page)).toBeAttached();
+  await addIdea(page, 'Second');
+  // Still being typed when the file is ready.
+  await button(page, 'Add child').click();
+  await page.keyboard.type('Third');
+  await finishWriting();
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await answerQuestion(page, 'Save');
+  await expect(writing(page)).toBeAttached();
+  await finishWriting();
+  await expect(page.getByRole('treeitem')).toHaveCount(1);
+  const saved = await contentOf(page, 'plan.braintornado');
+  expect(saved).toContain('"Second"');
+  expect(saved).toContain('"Third"');
+});
+
+test('a save that waits does not go on with another document', async ({ page }) => {
+  await page.keyboard.press('Control+s');
+  await expect(status(page)).toContainText('Saved in');
+  const finishWriting = await holdWriting(page);
+  await addIdea(page, 'First');
+  await page.keyboard.press('Control+s');
+  await expect(writing(page)).toBeAttached();
+  await addIdea(page, 'Second');
+  await page.keyboard.press('Control+s');
+  await button(page, 'New').click();
+  await answerQuestion(page, 'Discard changes');
+  await expect(page.getByRole('treeitem')).toHaveCount(1);
+  await finishWriting();
+  await expect(status(page)).toHaveText('Saved in plan.braintornado.');
+  // The new document has no file, and nobody has asked to save it.
+  expect(await asked(page)).toHaveLength(1);
+});
+
+test.describe('files opened on the device', () => {
+  /** Starts the application again, ready to get files whose content comes when the test says so. */
+  async function startLaunchable(page: Page) {
+    await page.addInitScript(() => {
+      const setConsumer = (consumer: unknown) => Object.assign(window, { consumer });
+      Object.defineProperty(window, 'launchQueue', { value: { setConsumer } });
+    });
+    await page.goto('/');
+    await expect(page.getByRole('treeitem')).toHaveCount(1);
+  }
+  const launch = (page: Page, title: string) =>
+    page.evaluate((name) => {
+      const nodes = { r: { id: 'r', title: name, children: [] } };
+      const data = { schemaVersion: 1, documentId: name, rootId: 'r', nodes };
+      const fileName = `${name}.braintornado`;
+      const getFile = async () => {
+        await new Promise((resolve) => addEventListener(`read-${name}`, resolve, { once: true }));
+        return new File([JSON.stringify(data)], fileName);
+      };
+      const { consumer } = window as unknown as { consumer: (launched: object) => void };
+      consumer({ files: [{ kind: 'file', name: fileName, getFile }] });
+    }, title);
+  const finishReading = (page: Page, title: string) =>
+    page.evaluate((name) => {
+      dispatchEvent(new Event(`read-${name}`));
+      // Gives an outdated file the time to do harm.
+      return new Promise((resolve) => setTimeout(resolve, 50));
+    }, title);
+
+  test('the last one wins, whichever can be read first', async ({ page }) => {
+    await startLaunchable(page);
+    await launch(page, 'Early');
+    await launch(page, 'Late');
+    await finishReading(page, 'Late');
+    await expect(node(page, 'Late')).toBeVisible();
+    await finishReading(page, 'Early');
+    await expect(node(page, 'Late')).toBeVisible();
+  });
+
+  test('the last one wins also while a question is open', async ({ page }) => {
+    await startLaunchable(page);
+    await addIdea(page, 'Mine');
+    for (const title of ['Early', 'Late']) {
+      await launch(page, title);
+      await finishReading(page, title);
+      await expect(page.getByRole('dialog')).toBeVisible();
+    }
+    await answerQuestion(page, 'Discard changes');
+    await expect(node(page, 'Late')).toBeVisible();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  });
+});
+
 test('downloads when the browser forbids to choose a file', async ({ page }) => {
   await answer(page, 'SecurityError');
   const [file] = await Promise.all([

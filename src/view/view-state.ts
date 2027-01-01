@@ -18,18 +18,18 @@ export type ViewChange = 'camera' | 'selection' | 'collapse';
  * reference can be selected.
  */
 export class ViewState {
-  readonly #publisher = new Publisher<ViewChange>((error) => void Promise.reject(error as Error));
+  readonly #publisher = new Publisher<ViewChange>();
   readonly #unsubscribe: () => void;
   readonly #collapsed = new Set<NodeId>();
   #document: DocumentSnapshot;
   /** In the order of selection; the active node is the last one. */
   #selected: readonly NodeId[];
   #reference: Reference | undefined;
-  #camera: Camera = { x: 0, y: 0, scale: 1 };
+  #camera: Camera = Object.freeze({ x: 0, y: 0, scale: 1 });
 
   constructor(session: Pick<DocumentSession, 'document' | 'subscribe'>) {
     this.#document = session.document;
-    this.#selected = [this.#document.rootId];
+    this.#selected = Object.freeze([this.#document.rootId]);
     this.#unsubscribe = session.subscribe((event) => this.#follow(event));
   }
 
@@ -42,8 +42,13 @@ export class ViewState {
     return this.#camera;
   }
 
-  setCamera(camera: Camera): void {
-    this.#camera = camera;
+  /** Throws a `RangeError` when nothing could be shown with this camera. */
+  setCamera({ x, y, scale }: Camera): void {
+    if (![x, y, scale].every(Number.isFinite) || scale <= 0) {
+      throw new RangeError('A camera needs finite numbers and a scale above 0.');
+    }
+    // A copy, because the caller could change its own object unnoticed.
+    this.#camera = Object.freeze({ x, y, scale });
     this.#publisher.publish('camera');
   }
 
@@ -168,8 +173,9 @@ export class ViewState {
     const { length } = this.#selected;
     const isSame = ids.length === length && ids.every((id, i) => id === this.#selected[i]);
     if (isSame && sameReference(reference, this.#reference)) return;
-    this.#reference = reference;
-    this.#selected = ids;
+    // Frozen, because callers get them and must not change them unnoticed.
+    this.#reference = reference && Object.freeze(reference);
+    this.#selected = Object.freeze([...ids]);
     this.#publisher.publish('selection');
   }
 

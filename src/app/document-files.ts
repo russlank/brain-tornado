@@ -124,22 +124,29 @@ export class DocumentFiles {
 
   /** Opens a file that the user has chosen in a dialog or on the device. */
   async openHandle(handle: FileSystemFileHandle): Promise<void> {
+    // Before the file is read, because that may take longer than reading one chosen later.
+    const request = ++this.#lastRequest;
     let file: File;
     try {
       file = await handle.getFile();
     } catch {
-      this.#showMessage(`${handle.name} was not opened. It cannot be read.`);
+      if (request === this.#lastRequest) {
+        this.#showMessage(`${handle.name} was not opened. It cannot be read.`);
+      }
       return;
     }
-    await this.open(file, handle);
+    if (request === this.#lastRequest) await this.#open(file, request, handle);
   }
 
   /**
    * The current document stays when the file cannot be opened or a later request overtakes it. With a
    * handle, saving will write into the same file.
    */
-  async open(file: File, handle?: FileSystemFileHandle): Promise<void> {
-    const request = ++this.#lastRequest;
+  open(file: File, handle?: FileSystemFileHandle): Promise<void> {
+    return this.#open(file, ++this.#lastRequest, handle);
+  }
+
+  async #open(file: File, request: number, handle?: FileSystemFileHandle): Promise<void> {
     const [, title = file.name, extension = ''] = /^(.*)\.([^.]+)$/.exec(file.name) ?? [];
     const codec = CODECS.get(extension.toLowerCase());
     if (!codec) {
@@ -201,7 +208,12 @@ export class DocumentFiles {
   }
 
   #saveAfterLast(fileOf: () => LinkedFile | undefined): Promise<boolean> {
-    return this.#afterLastSave(() => this.#save(fileOf()));
+    const target = this.#target;
+    return this.#afterLastSave(async () => {
+      // While it waited, another document was opened, which nobody has asked to save.
+      if (target !== this.#target) return false;
+      return this.#save(fileOf());
+    });
   }
 
   /** One at a time, so that the latest content is written last. */
@@ -290,19 +302,27 @@ export class DocumentFiles {
     return result.ok;
   }
 
+  /** Asks what to do with unsaved work. Returns false when the current document has to stay. */
+  async #canReplaceDocument(request: number): Promise<boolean> {
+    if (!this.#commitText()) return false;
+    while (this.#session.hasUnsavedChanges) {
+      const answer = await this.#unsavedDialog.ask();
+      if (answer === 'cancel' || request !== this.#lastRequest) return false;
+      if (answer === 'discard') return true;
+      if (!(await this.save())) return false;
+      // The user may have gone on editing while the file was written. Then the question comes again.
+      if (request !== this.#lastRequest || !this.#commitText()) return false;
+    }
+    return true;
+  }
+
   async #replaceDocument(
     data: DocumentData,
     request: number,
     message = '',
     file?: LinkedFile,
   ): Promise<void> {
-    if (!this.#commitText()) return;
-    if (this.#session.hasUnsavedChanges) {
-      const answer = await this.#unsavedDialog.ask();
-      if (answer === 'cancel' || request !== this.#lastRequest) return;
-      if (answer === 'save' && !(await this.save())) return;
-      if (request !== this.#lastRequest) return;
-    }
+    if (!(await this.#canReplaceDocument(request))) return;
     const result = this.#session.load(data);
     if (result.ok && file) this.#target.file = file;
     this.#showMessage(result.ok ? message : result.error.message);

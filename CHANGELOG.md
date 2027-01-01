@@ -3,6 +3,24 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+- Editing could go on after the answer "Save" to the question about unsaved changes, while the file was still written.
+  These last changes were lost when the other document opened. Now the question comes again.
+- Of several files that the device opens with the application, the last one is shown, even if an earlier one takes
+  longer to read.
+- A second Ctrl+S no longer asks for a file for another document that was opened in the meantime.
+
+### For developers
+
+- Giving up a new idea could take back an edit that a listener had made in answer to it. Now that edit stays.
+  `session.withdraw({ expectedRevision })` does the same for your code.
+- `execute` and `load` return the revision of their own change, even if a listener has made later ones.
+- An error thrown by `onListenerError` no longer keeps other listeners from being called.
+- `view.setCamera` copies the camera, and throws a `RangeError` for values with which nothing could be shown. The camera
+  and the selection that `view` returns are frozen.
+- `Publisher`, `preorder` and `sameReference` are no longer exported. They were helpers and not documented.
+
 ## [0.5.0] - 2026-12-31
 
 - An idea can refer to any other idea, whatever branch it is in. A dotted line shows it, with an arrow at one end, at

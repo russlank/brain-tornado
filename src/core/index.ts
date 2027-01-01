@@ -33,6 +33,7 @@ export {
   type PendingSave,
   type SessionOptions,
   type SessionResult,
+  type WithdrawOptions,
 } from './session/session.ts';
 
 /** Version of the native JSON document schema. */

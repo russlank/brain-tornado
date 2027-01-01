@@ -30,6 +30,12 @@ function open(...references: string[]): DocumentSession {
   return opened.session;
 }
 
+test('a caller cannot change what a document knows about its references', () => {
+  const { document } = open('a1>b1');
+  (document.referrersOf('b1') as string[]).push('a2');
+  expect(document.referencesOf('b1')).toHaveLength(1);
+});
+
 test('are listed in the reading order of the ideas where they start', () => {
   expect(open().document.hasReferences).toBe(false);
   const { document } = open('b1>a', 'a2-b', 'a1=b1', 'a1>a2');

@@ -1,4 +1,11 @@
-import type { DocumentData, IdeaNode, NodeId } from '../../src/core/index.ts';
+import {
+  createSession,
+  type DocumentData,
+  type DocumentSession,
+  type IdeaNode,
+  type NodeId,
+  type SessionOptions,
+} from '../../src/core/index.ts';
 import { DEFAULT_LIMITS, type Limits } from '../../src/core/limits.ts';
 import { readDocument } from '../../src/core/model/read.ts';
 import type { DocumentSnapshot } from '../../src/core/model/snapshot.ts';
@@ -33,4 +40,14 @@ export const sample = (): DocumentData =>
 export function counterIds(prefix = 'new'): () => string {
   let count = 0;
   return () => `${prefix}${++count}`;
+}
+
+/** New ideas get the IDs `new1`, `new2` and so on. */
+export function openSession(
+  data: DocumentData = sample(),
+  options: SessionOptions = {},
+): DocumentSession {
+  const result = createSession(data, { createId: counterIds(), ...options });
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return result.session;
 }

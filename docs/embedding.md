@@ -100,6 +100,8 @@ async function save() {
   and the user can undo the change.
 - **Following changes.** `session.subscribe` reports changes of the document and `editor.view.subscribe`
   those of selection, camera and collapsed branches. Both return a function that ends the subscription.
+- **Moving the view.** `editor.view.setCamera({ x, y, scale })` copies the values. It throws a `RangeError` if they are
+  not finite or the scale is not above 0. What `view` returns is frozen, so use its methods to change something.
 - **Saving.** Call `editor.commitText()` first, so that a title being typed is included. Then write
   `session.prepareSave().document` and confirm, as described under
   [unsaved changes](core.md#unsaved-changes).

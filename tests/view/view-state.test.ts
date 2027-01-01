@@ -30,6 +30,30 @@ test('view changes touch neither document nor history', () => {
   expect(changes).toEqual(['selection', 'collapse', 'camera']);
 });
 
+test('nobody can change the view without an announcement', () => {
+  const camera = { x: 1, y: 2, scale: 3 };
+  view.setCamera(camera);
+  camera.scale = 0;
+  expect(view.camera).toEqual({ x: 1, y: 2, scale: 3 });
+  const attempts = [
+    () => Object.assign(view.camera, { scale: 0 }),
+    () => (view.selectedIds as string[]).push('a'),
+  ];
+  for (const attempt of attempts) expect(attempt).toThrow(TypeError);
+});
+
+test.each([
+  { x: NaN, y: 0, scale: 1 },
+  { x: 0, y: Infinity, scale: 1 },
+  { x: 0, y: 0, scale: 0 },
+  { x: 0, y: 0, scale: -1 },
+  { x: 0, y: 0, scale: Infinity },
+])('refuses a camera that shows nothing: %o', (camera) => {
+  const before = view.camera;
+  expect(() => view.setCamera(camera)).toThrow(RangeError);
+  expect(view.camera).toBe(before);
+});
+
 test('changes without effect are not announced', () => {
   view.select('root');
   view.select('unknown');

@@ -58,13 +58,14 @@ export function newIdeaEdit(context: ActionContext, command: AddCommand): TextEd
   let { revision } = added;
   view.select(nodeId);
 
-  // Another view may edit the document while the title is typed. Then the added idea is no longer
-  // the last undo step and must be changed in an additional one.
-  const isLastEdit = () => session.revision === revision;
+  // Another view may edit the document while the title is typed, or a listener as soon as the idea
+  // is added. Then it is no longer the last undo step and must be changed in an additional one.
+  const withdraw = () => session.withdraw({ expectedRevision: revision });
   const rename = renameEdit(context, nodeId);
   const discard = () => {
-    if (isLastEdit()) session.withdraw();
-    else if (session.document.get(nodeId)) execute({ type: 'delete-branch', nodeId }, 'Delete');
+    if (!withdraw() && session.document.get(nodeId)) {
+      execute({ type: 'delete-branch', nodeId }, 'Delete');
+    }
     view.select(...selectedBefore);
   };
   return {
@@ -76,12 +77,11 @@ export function newIdeaEdit(context: ActionContext, command: AddCommand): TextEd
         discard();
         return true;
       }
-      if (!isLastEdit()) return rename.commit(title);
-      session.withdraw();
+      if (!withdraw()) return rename.commit(title);
       const sameNode = { ...command.node, id: nodeId };
       const result = execute({ ...command, node: { ...sameNode, title } }, label, () => {
-        session.execute({ ...command, node: sameNode }, { label });
-        revision = session.revision;
+        const restored = session.execute({ ...command, node: sameNode }, { label });
+        if (restored.ok) revision = restored.revision;
       });
       view.select(nodeId);
       return result !== undefined;

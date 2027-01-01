@@ -134,6 +134,15 @@ to redo, and what could be redone before the edit can be redone again. In the ta
 to the row above it. The editor uses this when a new idea is given up. It is only possible directly after the
 edit, and listeners receive an `undo` event.
 
+Other code may change the document right after your edit, for example a listener. To be sure that `withdraw` takes back
+your edit and no other, pass the revision that the edit returned. If anything has changed since, nothing happens and
+the result is `false`:
+
+```ts
+const added = session.execute(command);
+if (added.ok) session.withdraw({ expectedRevision: added.revision });
+```
+
 Loading a document starts a new history. With `load(data, { unsaved: true })` it counts as unsaved,
 for example after a crash. Saving is not an edit.
 
@@ -154,9 +163,11 @@ session.subscribe((event) => {
 ```
 
 - The change is complete before any listener runs. A listener that throws cannot revert it or keep
-  others from being called; its error goes to the `onListenerError` option.
+  others from being called; its error goes to the `onListenerError` option. If that function throws, too, both errors
+  become one unhandled promise rejection, which shows up in the console.
 - A listener may run commands. They apply at once, and their events follow after all listeners have
-  received the current event. `event.document` can therefore be older than `session.document`.
+  received the current event. `event.document` can therefore be older than `session.document`. The
+  `revision` in the result of a command is the one that this command made, even if a listener has made later ones.
 
 ## Unsaved changes
 

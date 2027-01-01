@@ -10,6 +10,7 @@
   "include": [
     "../tests/app",
     "../tests/browser",
+    "../tests/core/helpers.ts",
     "../tests/editor",
     "../tests/images",
     "../tests/interaction",

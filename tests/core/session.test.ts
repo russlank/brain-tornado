@@ -7,13 +7,7 @@ import {
   type DocumentEvent,
   type SessionOptions,
 } from '../../src/core/index.ts';
-import { counterIds, outline, sample, tree } from './helpers.ts';
-
-function open(data: DocumentData = sample(), options: SessionOptions = {}) {
-  const result = createSession(data, { createId: counterIds(), ...options });
-  if (!result.ok) throw new Error(result.error.message);
-  return result.session;
-}
+import { openSession as open, outline, sample, tree } from './helpers.ts';
 
 const add = (parentId = 'c'): DocumentCommand => ({
   type: 'add-child',
@@ -155,6 +149,14 @@ describe('withdrawing', () => {
     session.load(sample());
     expect([session.withdraw(), session.revision]).toEqual([false, 7]);
   });
+
+  test('can be limited to one edit', () => {
+    const session = open();
+    session.execute(rename('A'));
+    expect(session.withdraw({ expectedRevision: 0 })).toBe(false);
+    expect(session.document.get('a')?.title).toBe('A');
+    expect(session.withdraw({ expectedRevision: 1 })).toBe(true);
+  });
 });
 
 describe('rejected commands', () => {
@@ -249,6 +251,37 @@ describe('events', () => {
     expect(session.document.get('a')?.title).toBe('A');
     expect(second).toHaveBeenCalledOnce();
     expect(onListenerError).toHaveBeenCalledExactlyOnceWith(error);
+  });
+
+  test('a failing report of a failing listener affects nobody either', async () => {
+    const [failure, reportFailure] = [new Error('listener'), new Error('report')];
+    const unhandled = new Promise((resolve) => process.once('unhandledRejection', resolve));
+    const session = open(sample(), {
+      onListenerError: () => {
+        throw reportFailure;
+      },
+    });
+    const second = vi.fn();
+    const end = session.subscribe(() => {
+      end();
+      throw failure;
+    });
+    session.subscribe(second);
+    expect(session.execute(rename('A'))).toMatchObject({ ok: true, changed: true });
+    session.execute(rename('B'));
+    expect(second.mock.calls.map(([event]) => (event as DocumentEvent).revision)).toEqual([1, 2]);
+    // It is still seen, with both reasons.
+    expect(await unhandled).toMatchObject({ errors: [failure, reportFailure] });
+  });
+
+  test('a result has the revision of its own change, not of one that a listener made', () => {
+    const session = open();
+    session.subscribe((event) => {
+      if (event.revision % 2 === 1) session.execute(rename(`B${event.revision}`));
+    });
+    expect(session.execute(rename('A'))).toMatchObject({ revision: 1 });
+    expect(session.load(sample())).toMatchObject({ revision: 3 });
+    expect(session.revision).toBe(4);
   });
 
   test('an edit made by a listener is applied at once and announced afterwards', () => {

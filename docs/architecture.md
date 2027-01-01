@@ -153,7 +153,7 @@ state needs only two things from a session, the document and its events, and say
 ```ts
 constructor(session: Pick<DocumentSession, 'document' | 'subscribe'>) {
   this.#document = session.document;
-  this.#selected = [this.#document.rootId];
+  this.#selected = Object.freeze([this.#document.rootId]);
   this.#unsubscribe = session.subscribe((event) => this.#follow(event));
 }
 ```

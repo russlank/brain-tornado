@@ -9,7 +9,10 @@ export class QuestionDialog<Answer extends string> {
     this.#answers = answers;
   }
 
-  /** The dialog is modal, so the user cannot cause a second question while one is open. */
+  /**
+   * The dialog is modal, so the user cannot cause a second question while one is open. The device
+   * can, by opening a file with the application. Then the answer counts for both.
+   */
   ask(): Promise<Answer | 'cancel'> {
     const dialog = this.#dialog;
     // A browser may keep the previous answer when the dialog is closed with Escape.
