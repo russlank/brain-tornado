@@ -54,7 +54,7 @@ once. `npm test` still passes, because the unit tests do not rely on this distan
 ## Find your way in the code
 
 ```text
-src/index.ts      public API of the package
+src/index.ts      public API of the package; src/headless.ts is the part without the editor
 src/<part>/       the parts, each with an index.ts as its only entrance
 src/app/          the application, a host like any other; index.html is its page
 src/service-worker/  keeps the files of the application on the device
@@ -361,18 +361,18 @@ files are in `dist/test-results/`.
 
 ## Documentation and pictures
 
-| Page                                                      | Question that it answers                          |
-| --------------------------------------------------------- | ------------------------------------------------- |
-| `README.md`                                               | What is this, and how do I start?                 |
-| `docs/user-guide.md`                                      | How do I work with the application?               |
-| `docs/deployment.md`                                      | How do I run it, for myself or for others?        |
-| `docs/how-it-works.md`                                    | What happens between a key press and the picture? |
-| `docs/architecture.md`                                    | Which parts are there, and which rules?           |
-| `docs/decisions.md`                                       | Why this way?                                     |
-| `docs/development.md`                                     | How do I change it?                               |
-| `docs/core.md`, `editor.md`, `formats.md`, `embedding.md` | How do I use it from my code?                     |
-| `docs/performance.md`                                     | How fast is it?                                   |
-| `deploy/dockerhub/README.md`                              | What is this image? Shown on Docker Hub           |
+| Page                                                                   | Question that it answers                          |
+| ---------------------------------------------------------------------- | ------------------------------------------------- |
+| `README.md`                                                            | What is this, and how do I start?                 |
+| `docs/user-guide.md`                                                   | How do I work with the application?               |
+| `docs/deployment.md`                                                   | How do I run it, for myself or for others?        |
+| `docs/how-it-works.md`                                                 | What happens between a key press and the picture? |
+| `docs/architecture.md`                                                 | Which parts are there, and which rules?           |
+| `docs/decisions.md`                                                    | Why this way?                                     |
+| `docs/development.md`                                                  | How do I change it?                               |
+| `docs/core.md`, `editor.md`, `formats.md`, `embedding.md`, `server.md` | How do I use it from my code?                     |
+| `docs/performance.md`                                                  | How fast is it?                                   |
+| `deploy/dockerhub/README.md`                                           | What is this image? Shown on Docker Hub           |
 
 **Quoted code cannot become outdated.** A comment before an excerpt names the file it comes from:
 

@@ -1,7 +1,8 @@
 # Embedding
 
 Other applications can use the editor, or only the document engine, as a package. The complete public
-API is what [src/index.ts](../src/index.ts) exports; everything else can change without notice.
+API is what [src/index.ts](../src/index.ts) exports, with the part for programs without a browser in
+[src/headless.ts](../src/headless.ts); everything else can change without notice.
 
 ## Installing
 
@@ -105,6 +106,7 @@ async function save() {
 - **Saving.** Call `editor.commitText()` first, so that a title being typed is included. Then write
   `session.prepareSave().document` and confirm, as described under
   [unsaved changes](core.md#unsaved-changes).
+- **On a server.** [Documents on a server](server.md) has more about storage, conflicts and several sessions.
 - **Another document.** `session.load(data)` replaces the document in the same editor.
 - **Several editors.** Editors with their own sessions are independent. Editors that share a session show
   the same document, each with its own selection and zoom.
@@ -115,11 +117,11 @@ async function save() {
 
 ## Without a browser
 
-The document engine and the codecs also work in Node.js. Importing the package there is safe; only
-creating an `Editor` needs a page.
+The document engine and the codecs also work in Node.js. Import them from `brain-tornado/headless`, which leaves out the
+editor. TypeScript then needs no types of a browser.
 
 ```ts
-import { jsonCodec, markdownCodec } from 'brain-tornado';
+import { jsonCodec, markdownCodec } from 'brain-tornado/headless';
 
 const decoded = markdownCodec.decode(await readFile('plan.md', 'utf8'));
 if (decoded.ok) {

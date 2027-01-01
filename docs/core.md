@@ -82,6 +82,7 @@ fields are rejected rather than silently dropped. A failure lists up to 100 issu
 | `set-reference`      | Connects two ideas, or changes the reference between them            |
 | `remove-reference`   | Removes the reference between two ideas, whichever way it goes       |
 | `batch`              | Runs several commands as one edit                                    |
+| `apply-changes`      | Repeats changes from another session of the same document            |
 
 **Positions.** An `index` is the position that the idea has among its siblings _after_ the command.
 Moving the first of three siblings to the end is therefore index 2. Without an index, the idea goes
@@ -115,6 +116,15 @@ session.execute(
   { label: 'Add risks' },
 ); // two new ideas, one undo step, one event
 ```
+
+**Changes from another session.** The `changes` of an [event](#events) are plain data. `apply-changes` repeats them in
+another session, for example on a server, with the same IDs. Each idea must still be as it was before the change; otherwise
+the error is `revision-conflict`, and nothing has changed. It cannot be part of a batch.
+[Documents on a server](server.md) shows how to use it.
+
+**Revisions.** `session.revision` counts every change. With `{ expectedRevision }`, a method does nothing when the document
+has changed since: `execute` and `load` return the error `revision-conflict`, and `undo`, `redo` and `withdraw` return
+`false`. The count starts at 0, or at the `revision` that you give to `createSession`.
 
 **Results.** Invalid commands return `{ ok: false, error }` with a stable `error.code`; they do not
 throw. A command that changes nothing, such as moving an idea to where it already is, succeeds with
@@ -188,6 +198,9 @@ const save = session.prepareSave();
 await writeFile(save.document.toData());
 save.confirm(); // edits made during the write still count as unsaved
 ```
+
+`save.revision` is the revision of that content. Write one after the other; if two writes overlap, nobody knows which of
+them ends last.
 
 ## Limits
 

@@ -229,6 +229,7 @@ are described there.
 | run it, or install it for others     | [Running and deploying](docs/deployment.md)                                     |
 | put the editor into your application | [Embedding](docs/embedding.md), then [Visual editor](docs/editor.md)            |
 | work with documents in code          | [Document engine](docs/core.md) and [File formats](docs/formats.md)             |
+| keep documents on your own server    | [Documents on a server](docs/server.md)                                         |
 | understand how it works              | [How it works](docs/how-it-works.md), then [Architecture](docs/architecture.md) |
 | know why it is built this way        | [Design decisions](docs/decisions.md) and [Performance](docs/performance.md)    |
 | change it                            | [Developer guide](docs/development.md)                                          |

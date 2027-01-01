@@ -4,12 +4,13 @@ import {
   createSession,
   type Arrows,
   type DocumentData,
+  type EditEvent,
   type NodeId,
   type SingleCommand,
 } from '../../src/core/index.ts';
 import { DEFAULT_LIMITS } from '../../src/core/limits.ts';
 import { readDocument } from '../../src/core/model/read.ts';
-import { counterIds } from './helpers.ts';
+import { counterIds, openSession } from './helpers.ts';
 
 /** Small seeded generator (mulberry32), so that a failing sequence can be repeated. */
 function seededRandom(seed: number): (below: number) => number {
@@ -70,6 +71,12 @@ test.each(Array.from({ length: 30 }, (_, i) => i + 1))('random edits, seed %i', 
   });
   if (!opened.ok) throw new Error(opened.error.message);
   const { session } = opened;
+  // Another session follows through the events alone, which reach it as JSON.
+  const follower = openSession(session.document.toData());
+  session.subscribe((event) => {
+    const { changes } = JSON.parse(JSON.stringify(event)) as EditEvent;
+    expect(follower.execute({ type: 'apply-changes', changes })).toMatchObject({ changed: true });
+  });
 
   // The expected content at each history position.
   const states: DocumentData[] = [session.document.toData()];
@@ -93,6 +100,7 @@ test.each(Array.from({ length: 30 }, (_, i) => i + 1))('random edits, seed %i', 
     }
     const data = session.document.toData();
     expect(data).toStrictEqual(states[position]);
+    expect(follower.document.toData()).toStrictEqual(data);
     expect(Object.keys(data.nodes)).toHaveLength(session.document.size);
     expect(readDocument(data, DEFAULT_LIMITS).issues).toBeUndefined();
   }

@@ -47,4 +47,35 @@ assert.ok(reopened.ok);
 assert.deepEqual(reopened.document.childrenOf(rootId).map(({ title }) => title), ['One', 'Two', 'Three']);
 JS
 node "$project/headless.mjs"
+
+# A server or tool has no types of a browser.
+cat >"$project/server.ts" <<'TS'
+import { createDocument, createSession, jsonCodec, type NodeChange } from 'brain-tornado/headless';
+
+const opened = createSession(createDocument('Plan'), { revision: 7 });
+if (!opened.ok) throw new Error(opened.error.message);
+const { session } = opened;
+const received = JSON.parse('[]') as readonly NodeChange[];
+const result = session.execute({ type: 'apply-changes', changes: received });
+if (!result.ok || result.revision !== 7) throw new Error('Nothing should have changed.');
+if (!jsonCodec.encode(session.document).ok) throw new Error('Not encoded.');
+TS
+cat >"$project/tsconfig.server.json" <<'JSON'
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "rootDir": ".",
+    "outDir": "server",
+    "types": []
+  },
+  "files": ["server.ts"]
+}
+JSON
+npx tsc -p "$project/tsconfig.server.json"
+mv "$project/server/server.js" "$project/server.mjs"
+node "$project/server.mjs"
 echo 'The packed library works in a separate project.'

@@ -3,6 +3,22 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## [Unreleased]
+
+Nothing changes for users of the application.
+
+### For developers
+
+The document engine is prepared for documents on a server. The new page [Documents on a server](docs/server.md) explains how.
+Code for 0.6.1 works without changes.
+
+- `brain-tornado/headless` has the engine and the file formats without the editor. TypeScript then needs no types of a
+  browser.
+- The command `apply-changes` repeats the changes of an event in another session, and refuses them when one of the ideas
+  has changed in the meantime.
+- `undo`, `redo` and `load` also accept `expectedRevision`.
+- `createSession(data, { revision })` goes on counting after a restart, and `prepareSave()` tells its `revision`.
+
 ## [0.6.1] - 2027-01-01
 
 - Ctrl+F also finds the labels of references, and selects the dotted line. See [Find](docs/user-guide.md#find).

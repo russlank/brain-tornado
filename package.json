@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/library/index.d.ts",
       "default": "./dist/library/index.js"
+    },
+    "./headless": {
+      "types": "./dist/library/headless.d.ts",
+      "default": "./dist/library/headless.js"
     }
   },
   "files": [

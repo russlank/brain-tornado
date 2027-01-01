@@ -20,7 +20,7 @@ const NODE_FIELDS = ['id', 'title', 'notes', 'metadata', 'references', 'children
 const REFERENCE_FIELDS = ['toId', 'arrows', 'label'];
 
 /** Enough to understand what is wrong without flooding the caller. */
-const MAX_ISSUES = 100;
+export const MAX_ISSUES = 100;
 
 /** Checks untrusted document data and copies it into a snapshot. */
 export function readDocument(
@@ -103,7 +103,8 @@ function readNodes(input: unknown, issues: Issue[], limits: Limits): Map<NodeId,
   return nodes;
 }
 
-function readNode(
+/** Checks and copies one untrusted node. Adds to `issues` and returns undefined when it is wrong. */
+export function readNode(
   key: string,
   input: unknown,
   issues: Issue[],

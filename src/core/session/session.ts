@@ -15,6 +15,11 @@ export interface SessionOptions {
   readonly limits?: Partial<Limits>;
   readonly createId?: IdGenerator;
   /**
+   * The revision of the data, 0 by default. A program that stores the revision with the document
+   * can go on counting after a restart, so that an outdated `expectedRevision` stays outdated.
+   */
+  readonly revision?: number;
+  /**
    * Receives errors thrown by listeners. By default they become unhandled promise rejections, so
    * that they show up in the browser console or stop a Node.js process. So does an error that is
    * thrown here.
@@ -25,6 +30,8 @@ export interface SessionOptions {
 export interface ChangeOptions {
   /** Names the source of the change, so that a listener can recognize its own changes. */
   readonly origin?: string;
+  /** Changes nothing when the document has changed since this revision. */
+  readonly expectedRevision?: number;
 }
 
 export interface LoadOptions extends ChangeOptions {
@@ -35,14 +42,10 @@ export interface LoadOptions extends ChangeOptions {
 export interface ExecuteOptions extends ChangeOptions {
   /** Describes the edit, for example for an undo menu. */
   readonly label?: string;
-  /** Rejects the command when the document has changed since this revision. */
-  readonly expectedRevision?: number;
 }
 
-export interface WithdrawOptions extends ChangeOptions {
-  /** The `revision` of the edit to take back. Nothing happens when another change came after it. */
-  readonly expectedRevision?: number;
-}
+/** Here, `expectedRevision` is that of the edit to take back. */
+export type WithdrawOptions = ChangeOptions;
 
 export interface ExecuteSuccess {
   readonly ok: true;
@@ -63,6 +66,8 @@ export interface LoadSuccess {
 export interface PendingSave {
   /** The content to write. */
   readonly document: DocumentSnapshot;
+  /** The revision of this content. */
+  readonly revision: number;
   /** Call after the content was written. Later edits stay unsaved. */
   confirm(): void;
 }
@@ -74,7 +79,10 @@ type EventDetails =
   | Pick<EditEvent, 'type' | 'origin' | 'transactionId' | 'label' | 'changes'>
   | Pick<LoadEvent, 'type' | 'origin'>;
 
-/** Checks the data and opens a session with it. */
+/**
+ * Checks the data and opens a session with it. Throws a `RangeError` when `revision` is not a whole
+ * number from 0.
+ */
 export function createSession(data: DocumentData, options: SessionOptions = {}): SessionResult {
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
   const { value: document, issues } = readDocument(data, limits);
@@ -91,7 +99,7 @@ export class DocumentSession {
   readonly #publisher: Publisher<DocumentEvent>;
 
   #document: DocumentSnapshot;
-  #revision = 0;
+  #revision: number;
   #lastTransactionId = 0;
 
   // Each content that an edit or load produces gets a number; undo and redo return to old numbers.
@@ -103,7 +111,12 @@ export class DocumentSession {
 
   /** Use `createSession`. */
   constructor(document: DocumentSnapshot, limits: Limits, options: SessionOptions) {
+    const { revision = 0 } = options;
+    if (!Number.isSafeInteger(revision) || revision < 0) {
+      throw new RangeError('The revision must be a whole number from 0.');
+    }
     this.#document = document;
+    this.#revision = revision;
     this.#limits = limits;
     this.#createId = options.createId ?? createRandomId;
     this.#history = new History(limits);
@@ -142,10 +155,7 @@ export class DocumentSession {
 
   execute(command: DocumentCommand, options: ExecuteOptions = {}): ExecuteSuccess | Failure {
     const { expectedRevision, label, origin } = options;
-    if (expectedRevision !== undefined && expectedRevision !== this.#revision) {
-      const message = 'The document has changed in the meantime.';
-      return { ok: false, error: { code: 'revision-conflict', message } };
-    }
+    if (!this.#isAt(expectedRevision)) return revisionConflict();
     const context = { limits: this.#limits, createId: this.#createId };
     const result = runCommand(this.#document, command, context);
     if (!result.ok) return result;
@@ -168,10 +178,10 @@ export class DocumentSession {
     return { ok: true, changed: true, revision, created };
   }
 
-  /** Reverts the last edit. Returns false when there is none. */
-  undo({ origin }: ChangeOptions = {}): boolean {
+  /** Reverts the last edit. Returns false when there is none, or at another revision than expected. */
+  undo({ origin, expectedRevision }: ChangeOptions = {}): boolean {
     const entry = this.#history.nextUndo;
-    if (!entry) return false;
+    if (!entry || !this.#isAt(expectedRevision)) return false;
     this.#revert(entry, () => this.#history.markUndone(), origin);
     return true;
   }
@@ -182,17 +192,20 @@ export class DocumentSession {
    * after the edit; returns false when anything else has changed the document since. If that may have
    * been another edit, tell with `expectedRevision` which one is meant.
    */
-  withdraw({ origin, expectedRevision = this.#revision }: WithdrawOptions = {}): boolean {
+  withdraw({ origin, expectedRevision }: WithdrawOptions = {}): boolean {
     const entry = this.#history.nextWithdrawal;
-    if (!entry || expectedRevision !== this.#revision) return false;
+    if (!entry || !this.#isAt(expectedRevision)) return false;
     this.#revert(entry, () => this.#history.markWithdrawn(), origin);
     return true;
   }
 
-  /** Repeats the last undone edit exactly, with the same IDs. Returns false when there is none. */
-  redo({ origin }: ChangeOptions = {}): boolean {
+  /**
+   * Repeats the last undone edit exactly, with the same IDs. Returns false when there is none, or at
+   * another revision than expected.
+   */
+  redo({ origin, expectedRevision }: ChangeOptions = {}): boolean {
     const entry = this.#history.nextRedo;
-    if (!entry) return false;
+    if (!entry || !this.#isAt(expectedRevision)) return false;
     const { transactionId, label, changes, stateAfter } = entry;
     const document = applyChanges(this.#document, changes);
     this.#history.markRedone();
@@ -201,7 +214,9 @@ export class DocumentSession {
   }
 
   /** Replaces the document and starts a new history. Invalid data changes nothing. */
-  load(data: DocumentData, { origin, unsaved = false }: LoadOptions = {}): LoadSuccess | Failure {
+  load(data: DocumentData, options: LoadOptions = {}): LoadSuccess | Failure {
+    const { origin, unsaved = false, expectedRevision } = options;
+    if (!this.#isAt(expectedRevision)) return revisionConflict();
     const { value: document, issues } = readDocument(data, this.#limits);
     if (issues) return invalidDocument(issues);
     this.#history.clear();
@@ -220,6 +235,7 @@ export class DocumentSession {
     const loadCount = this.#loadCount;
     return {
       document: this.#document,
+      revision: this.#revision,
       confirm: () => {
         if (this.#loadCount === loadCount) this.#savedState = state;
       },
@@ -233,6 +249,10 @@ export class DocumentSession {
    */
   subscribe(listener: DocumentListener): () => void {
     return this.#publisher.subscribe(listener);
+  }
+
+  #isAt(expectedRevision: number | undefined): boolean {
+    return expectedRevision === undefined || expectedRevision === this.#revision;
   }
 
   #revert(entry: HistoryEntry, updateHistory: () => void, origin: string | undefined): void {
@@ -255,6 +275,11 @@ export class DocumentSession {
     );
     return revision;
   }
+}
+
+function revisionConflict(): Failure {
+  const message = 'The document has changed in the meantime.';
+  return { ok: false, error: { code: 'revision-conflict', message } };
 }
 
 function invalidDocument(issues: readonly Issue[]): Failure {

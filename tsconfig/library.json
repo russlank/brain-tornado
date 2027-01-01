@@ -11,5 +11,5 @@
     "rootDir": "../src",
     "outDir": "../dist/library"
   },
-  "files": ["../src/index.ts"]
+  "files": ["../src/index.ts", "../src/headless.ts"]
 }

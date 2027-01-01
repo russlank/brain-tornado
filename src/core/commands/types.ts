@@ -1,3 +1,4 @@
+import type { NodeChange } from './changes.ts';
 import type { JsonObject } from '../model/json.ts';
 import type { Arrows, BranchesData, NodeId } from '../model/node.ts';
 
@@ -87,4 +88,10 @@ export type SingleCommand =
 export type DocumentCommand =
   | SingleCommand
   /** Runs all commands as one edit, or none of them. Each sees the effects of those before it. */
-  | { readonly type: 'batch'; readonly commands: readonly SingleCommand[] };
+  | { readonly type: 'batch'; readonly commands: readonly SingleCommand[] }
+  /**
+   * Repeats changes that an event has reported in another session of the same document. Each idea
+   * must still be as it is in `before`; otherwise nothing is changed and the error is
+   * `revision-conflict`. The changes may have been sent as JSON.
+   */
+  | { readonly type: 'apply-changes'; readonly changes: readonly NodeChange[] };

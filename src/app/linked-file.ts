@@ -1,3 +1,5 @@
+import type { DocumentPlace } from './document-place.ts';
+
 /** The part of the File System Access API that TypeScript does not know, because not all browsers have it. */
 interface FilePickers {
   showSaveFilePicker?(options: {
@@ -42,7 +44,7 @@ async function outcomeOf(choice: Promise<FileSystemFileHandle | undefined> | und
 }
 
 /** A file on the device that belongs to the open document, so that saving can write into it. */
-export class LinkedFile {
+export class LinkedFile implements DocumentPlace {
   readonly #handle: FileSystemFileHandle;
   /** What the file should contain; undefined when its content does not matter. */
   #text: string | undefined;
@@ -57,15 +59,11 @@ export class LinkedFile {
     return this.#handle.name;
   }
 
-  /** Whether writing was allowed before. Otherwise the browser may ask for permission. */
-  get hasWritten(): boolean {
+  /** After the first time. Before that, the browser may ask for permission. */
+  get canWriteUnasked(): boolean {
     return this.#hasWritten;
   }
 
-  /**
-   * Replaces the content completely or not at all. Throws an error with a message for the user, also
-   * when the content is not what was last read or written here: it may be newer work.
-   */
   async write(text: string): Promise<void> {
     try {
       await this.#expectUnchanged();

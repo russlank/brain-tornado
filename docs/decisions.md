@@ -17,6 +17,8 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Branches are copied together](#branches-are-copied-together)
 - [Undo by recorded changes](#undo-by-recorded-changes)
 - [Events from listeners are queued](#events-from-listeners-are-queued)
+- [Sessions never wait](#sessions-never-wait)
+- [Changes travel between sessions, not commands](#changes-travel-between-sessions-not-commands)
 
 **Drawing**
 
@@ -123,6 +125,33 @@ its open text field is closed and the text is saved at that moment. Sending the 
 would let some listeners see the second change before the first.
 
 **Cost:** The document in an event can be older than the current document of the session.
+
+### Sessions never wait
+
+**Choice:** All methods of a session work at once, also on a server. Only saving and sending take time, and both happen
+outside of the session.
+
+**Why:** Typing must not depend on a connection. And when no other code can run between checking a command and applying it,
+no locks are needed. Methods that return promises would be simpler to replace by calls to a server, but then the
+editor would have to draw, undo and give up ideas while it waits for answers.
+
+We also did not write a common interface for local and remote sessions. There is only one kind of session; a connection to
+a server listens to it and runs commands in it, like any other code.
+
+**Cost:** A page shows an edit before the server has accepted it, so it must be able to take it back.
+
+### Changes travel between sessions, not commands
+
+**Choice:** What an event reports can be repeated in another session with `apply-changes`. Each changed idea must still
+be as it was before.
+
+**Why:** Running the same command again would give new ideas other IDs, and undo is no command at all. Changes have neither
+problem, and there is one mechanism for both directions. Comparing the ideas finds real conflicts only: edits of
+different ideas fit together, although the revision is no longer the same. Merging the changes of one idea would need rules for
+each field, and that is worth it only when people really type together.
+
+**Cost:** Two people who add ideas below the same parent at the same moment get a conflict, because the list of children
+belongs to the parent. An idea with long notes is sent completely, before and after.
 
 ## Drawing
 
@@ -456,7 +485,7 @@ source file.
 what is not used.
 
 **Cost:** Other applications need a bundler or an import map. There is one entrance for everything,
-`src/index.ts`, and so markdown-it is always installed along.
+`src/index.ts` and `src/headless.ts`, and so markdown-it is always installed along.
 
 ### The application uses no UI framework
 

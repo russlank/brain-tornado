@@ -12,6 +12,7 @@ import {
   type DocumentCodec,
   type EncodeResult,
 } from '../formats/index.ts';
+import type { DocumentPlace } from './document-place.ts';
 import { chooseFile, downloadText, fileNameOf, readText, type FileFormat } from './file-access.ts';
 import {
   canLinkFiles,
@@ -72,7 +73,7 @@ export class DocumentFiles {
   readonly #showMessage: (message: string) => void;
   readonly #onSaveEnd: () => void;
   /** A new object for each document, because a save may end after another one was opened. */
-  #target: { file?: LinkedFile } = {};
+  #target: { place?: DocumentPlace } = {};
   #lastSave: Promise<unknown> = Promise.resolve();
   /** Number of the last request for another document. Only that one may replace the document. */
   #lastRequest = 0;
@@ -101,7 +102,7 @@ export class DocumentFiles {
 
   /** Where saving goes, for the user. */
   get description(): string {
-    return this.#target.file?.name ?? (canLinkFiles() ? 'None yet' : 'Each save is a download');
+    return this.#target.place?.name ?? (canLinkFiles() ? 'None yet' : 'Each save is a download');
   }
 
   createNew(): Promise<void> {
@@ -182,7 +183,7 @@ export class DocumentFiles {
    * whether the user has kept it.
    */
   save(): Promise<boolean> {
-    return this.#saveAfterLast(() => this.#target.file);
+    return this.#saveAfterLast(() => this.#target.place);
   }
 
   /** Asks for another file, which then belongs to the document. */
@@ -192,27 +193,27 @@ export class DocumentFiles {
 
   /** Whether the document has a file into which the user has saved before. */
   get canSaveUnasked(): boolean {
-    return this.#target.file?.hasWritten ?? false;
+    return this.#target.place?.canWriteUnasked ?? false;
   }
 
   /** Saves in the background, only if that needs no question. A title being typed is left alone. */
   saveUnasked(): Promise<void> {
     return this.#afterLastSave(async () => {
       const target = this.#target;
-      if (!target.file?.hasWritten || !this.#commitNotes()) return;
+      if (!target.place?.canWriteUnasked || !this.#commitNotes()) return;
       if (!this.#session.hasUnsavedChanges) return;
       const pending = this.#session.prepareSave();
       const encoded = jsonCodec.encode(pending.document);
-      if (encoded.ok) await this.#write(encoded.text, target.file, target, pending);
+      if (encoded.ok) await this.#write(encoded.text, target.place, target, pending);
     });
   }
 
-  #saveAfterLast(fileOf: () => LinkedFile | undefined): Promise<boolean> {
+  #saveAfterLast(placeOf: () => DocumentPlace | undefined): Promise<boolean> {
     const target = this.#target;
     return this.#afterLastSave(async () => {
       // While it waited, another document was opened, which nobody has asked to save.
       if (target !== this.#target) return false;
-      return this.#save(fileOf());
+      return this.#save(placeOf());
     });
   }
 
@@ -223,50 +224,50 @@ export class DocumentFiles {
     return save;
   }
 
-  async #save(knownFile: LinkedFile | undefined): Promise<boolean> {
+  async #save(knownPlace: DocumentPlace | undefined): Promise<boolean> {
     if (!this.#commitText()) return false;
     const target = this.#target;
     const pending = this.#session.prepareSave();
     const encoded = jsonCodec.encode(pending.document);
-    let file = knownFile;
-    if (encoded.ok && !file) {
+    let place = knownPlace;
+    if (encoded.ok && !place) {
       const choice = await chooseFileToSave(
         fileNameOf(this.#title) + DOCUMENT_FILE.extension,
         SAVED_FILES,
       );
       if (choice === 'canceled') return false;
-      if (choice !== 'unavailable') file = new LinkedFile(choice);
+      if (choice !== 'unavailable') place = new LinkedFile(choice);
     }
-    if (!encoded.ok || !file) {
+    if (!encoded.ok || !place) {
       if (!this.#download(encoded, DOCUMENT_FILE)) return false;
       pending.confirm();
       this.#onSaveEnd();
       return true;
     }
-    if (!(await this.#write(encoded.text, file, target, pending))) return false;
-    this.#showMessage(`Saved in ${file.name}.`);
+    if (!(await this.#write(encoded.text, place, target, pending))) return false;
+    this.#showMessage(`Saved in ${place.name}.`);
     return true;
   }
 
-  /** Writes and makes this the file of the document. Tells the user when that fails. */
+  /** Writes and makes this the place of the document. Tells the user when that fails. */
   async #write(
     text: string,
-    file: LinkedFile,
-    target: { file?: LinkedFile },
+    place: DocumentPlace,
+    target: { place?: DocumentPlace },
     pending: PendingSave,
   ): Promise<boolean> {
     try {
-      await file.write(text);
+      await place.write(text);
     } catch (error) {
       // The next attempt asks for a file, so that there is always a way to save.
-      if (target.file === file) delete target.file;
+      if (target.place === place) delete target.place;
       const reason = error instanceof Error ? error.message : '';
-      const advice = target.file ? '' : ' Save again to choose a file.';
-      this.#showMessage(`${file.name} was not saved. ${reason}${advice}`);
+      const advice = target.place ? '' : ' Save again to choose a file.';
+      this.#showMessage(`${place.name} was not saved. ${reason}${advice}`);
       this.#onSaveEnd();
       return false;
     }
-    target.file = file;
+    target.place = place;
     pending.confirm();
     this.#onSaveEnd();
     return true;
@@ -320,11 +321,11 @@ export class DocumentFiles {
     data: DocumentData,
     request: number,
     message = '',
-    file?: LinkedFile,
+    place?: DocumentPlace,
   ): Promise<void> {
     if (!(await this.#canReplaceDocument(request))) return;
     const result = this.#session.load(data);
-    if (result.ok && file) this.#target.file = file;
+    if (result.ok && place) this.#target.place = place;
     this.#showMessage(result.ok ? message : result.error.message);
     this.#editor.focus();
   }

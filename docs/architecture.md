@@ -96,16 +96,11 @@ export function runCommand(
   command: DocumentCommand,
   context: CommandContext,
 ): CommandSuccess | Failure {
-  const draft = new Draft(document);
   try {
-    const created = stage(draft, command, context).filter((id) => draft.get(id));
-    const changes = draft.changes();
-    return {
-      ok: true,
-      document: changes.length > 0 ? applyChanges(document, changes) : document,
-      changes,
-      created,
-    };
+    // `?.` because a command from outside the type system may be null.
+    return command?.type === 'apply-changes'
+      ? { ok: true, ...receiveChanges(document, command.changes, context.limits) }
+      : { ok: true, ...edit(document, command, context) };
   } catch (error) {
     if (error instanceof Rejection) return { ok: false, error: error.reason };
     throw error;
@@ -294,6 +289,7 @@ flowchart TD
     subgraph C["commands/ : one edit"]
         RC[run-command] --> HA[handlers] --> CH[checks]
         HA --> DR[Draft]
+        RC --> RE[received-changes]
     end
     subgraph M["model/ : the document and its rules"]
         SN[DocumentSnapshot]
@@ -414,7 +410,9 @@ flowchart TD
     Main --> Drop["file-drop<br/>a file from outside"]
     Main --> Updates["updates<br/>newer versions"]
     Updates --> Worker["src/service-worker<br/>files kept on the device"]
-    Files --> Linked["linked-file<br/>write into a file"]
+    Files --> Place["document-place<br/>where saving writes to"]
+    Linked["linked-file<br/>write into a file"] -.->|is a| Place
+    Files --> Linked
     Files --> Access["file-access<br/>choose, read, download"]
     Files --> Codecs[codecs of src/formats]
     Files --> Question[question-dialog]
@@ -428,6 +426,9 @@ What the application adds to the actions of the editor, such as saving and findi
 commands in `main.ts`. Each has a name, its keys and a function. Keys, tooltips, buttons and the help are
 all made from this table. The help lists the actions of the editor beside it, which it gets from
 `editor.shortcuts`.
+
+Saving knows only a `DocumentPlace`: something with a name that can be written to. Today this is always a file on the
+device. A place on a server would be a second class with the same three members, and the rules of saving stay as they are.
 
 ### Installed, and without a connection
 
@@ -472,13 +473,13 @@ turns content into HTML.
 
 ## How the rules are enforced
 
-| Rule                                                                              | Checked by                      |
-| --------------------------------------------------------------------------------- | ------------------------------- |
-| The core has no browser, packages or other parts                                  | `tsconfig/core.json` and ESLint |
-| Layout, view state and formats work without a browser                             | `tsconfig/headless.json`        |
-| A part imports only what its row in the rules allows, and only through `index.ts` | `eslint.config.js`              |
-| The package works outside this repository                                         | `scripts/test-library.sh`       |
-| The code quoted in these pages is the real code                                   | `tests/docs/docs.test.ts`       |
+| Rule                                                                               | Checked by                      |
+| ---------------------------------------------------------------------------------- | ------------------------------- |
+| The core has no browser, packages or other parts                                   | `tsconfig/core.json` and ESLint |
+| Layout, view state and formats work without a browser                              | `tsconfig/headless.json`        |
+| A part imports only what its row in the rules allows, and only through `index.ts`  | `eslint.config.js`              |
+| The package works outside this repository, and its headless part without a browser | `scripts/test-library.sh`       |
+| The code quoted in these pages is the real code                                    | `tests/docs/docs.test.ts`       |
 
 The import rules are a short list that is worth reading:
 

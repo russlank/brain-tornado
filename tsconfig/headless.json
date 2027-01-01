@@ -6,6 +6,12 @@
     "outDir": "../node_modules/.tmp/types/headless",
     "tsBuildInfoFile": "../node_modules/.tmp/headless.tsbuildinfo"
   },
-  "include": ["../src/formats", "../src/geometry", "../src/layout", "../src/view"],
+  "include": [
+    "../src/headless.ts",
+    "../src/formats",
+    "../src/geometry",
+    "../src/layout",
+    "../src/view"
+  ],
   "references": [{ "path": "./core.json" }]
 }
