@@ -3,7 +3,9 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.6.0] - 2027-01-01
+
+This version closes gaps in which work could be lost. Updating is recommended.
 
 - Editing could go on after the answer "Save" to the question about unsaved changes, while the file was still written.
   These last changes were lost when the other document opened. Now the question comes again.

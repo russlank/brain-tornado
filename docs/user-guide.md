@@ -329,6 +329,9 @@ If you open or start another document while there are unsaved changes, the appli
 
 ![Save the changes to the current document? Save, Discard changes, Cancel.](images/unsaved.png)
 
+You can go on editing while the file is written. If you do, the application asks again, so that these last changes are not
+lost either.
+
 While there are unsaved changes, the browser also keeps a copy of your work on your device. After a crash, or
 when the page was closed by mistake, open the application again at the same address:
 
