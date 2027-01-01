@@ -3,6 +3,11 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+- An extension for VS Code shows `.braintornado` files as diagrams. Saving, undo and recovery are those of VS Code. See
+  [BrainTornado in VS Code](docs/vscode.md).
+
 ## [0.7.1] - 2027-01-02
 
 - BrainTornado works on phones and tablets. Small screens get large buttons above and below the diagram, and a menu with

@@ -1,0 +1,11 @@
+{
+  // The part of the extension for VS Code that runs beside VS Code: no page, and nothing of Node.js, so
+  // that it could also run in the web edition.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "types": ["vscode"],
+    "outDir": "../node_modules/.tmp/types/vscode",
+    "tsBuildInfoFile": "../node_modules/.tmp/vscode.tsbuildinfo"
+  },
+  "include": ["../vscode/messages.ts", "../vscode/host"]
+}

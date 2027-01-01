@@ -12,6 +12,7 @@ Read [How it works](how-it-works.md) first if you want to see the parts in actio
 - [Inside the renderer](#inside-the-renderer)
 - [Inside the editor](#inside-the-editor)
 - [Inside the application](#inside-the-application)
+- [Inside the extension for VS Code](#inside-the-extension-for-vs-code)
 - [Errors and untrusted input](#errors-and-untrusted-input)
 - [How the rules are enforced](#how-the-rules-are-enforced)
 
@@ -60,7 +61,9 @@ the core and the application use `src/geometry`.
 | SVG renderer | `src/renderer-svg/` | Measures and draws; tells what is under the pointer      | Commands, keys               |
 | Interaction  | `src/interaction/`  | Recognizes gestures and keys                             | What they mean               |
 | Editor       | `src/editor/`       | Connects the parts; actions; API for hosts               | Files, page around it        |
-| Application  | `src/app/`          | Bars, notes, search, help, files, recovery, updates      | Everything inside the editor |
+| Shared UI    | `src/ui/`           | Icons, buttons, notes panel and colors for hosts         | Files, page around it        |
+| Application  | `src/app/`          | Bars, search, help, files, recovery, updates             | Everything inside the editor |
+| Extension    | `vscode/`           | The editor in a tab of VS Code                           | Everything inside the editor |
 
 The last column is the useful one when you wonder where new code belongs.
 
@@ -480,6 +483,36 @@ The service worker answers only for the files that it has in its list. Everythin
 which one file is missing is not used, so the old and the new version never mix. The development server has no
 service worker; use `npm run build` and `npm run preview` to try this.
 
+## Inside the extension for VS Code
+
+The extension in `vscode/` is a second host. It uses the same editor, file format and buttons, but leaves everything about
+files to VS Code. It has two halves that can only send messages to each other:
+
+```mermaid
+flowchart LR
+    File[("plan.braintornado")] <--> Text
+    subgraph VSCode["VS Code"]
+        Text["text document<br/>saving, undo, recovery"] <--> Provider["vscode/host<br/>diagram-provider"]
+    end
+    subgraph Page["Page in the tab"]
+        Link["vscode/webview<br/>text-link"] <--> Session["session<br/>and editor"]
+    end
+    Provider <-->|"messages.ts<br/>whole texts"| Link
+```
+
+**The text counts.** VS Code has the text of the file in memory, and everything else follows from it:
+
+1. An edit in the diagram changes the session. `text-link` writes the document as text and sends it.
+2. `document-text` replaces the lines that differ. For VS Code this is an edit like any other: it is one undo step, and the
+   tab shows that something is not saved.
+3. When the text changes for another reason, the provider sends it to the diagram. This can be undo, a text editor beside
+   it, Git, or another program. `text-link` carries out only what differs, as the command `apply-changes`, so the selection
+   and the place stay.
+
+An idea that was just added and has no title yet is not sent. So giving it up leaves no trace in the history of VS Code.
+
+The page may load only its own files. Its content security policy forbids everything else, also connections.
+
 ## Errors and untrusted input
 
 | Kind                          | Example                              | Treatment                                             |
@@ -515,5 +548,6 @@ part('view', ['core', 'geometry']),
 part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
 part('interaction', ['core', 'geometry']),
 part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
-part('app', ['core', 'editor', 'formats']),
+part('ui', ['core', 'editor']),
+part('app', ['core', 'editor', 'formats', 'ui']),
 ```

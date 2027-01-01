@@ -19,6 +19,15 @@ steps:
     commands:
       - npm run test:browser
 
+  # The extension in a real VS Code, which the script downloads.
+  vscode:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    depends_on: [browser]
+    environment:
+      BROWSER_TESTS: local
+    commands:
+      - npm run test:vscode
+
   # The examples in deploy/.
   compose:
     image: docker:29.10.1-cli

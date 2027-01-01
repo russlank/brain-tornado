@@ -19,6 +19,8 @@
   "references": [
     { "path": "./core.json" },
     { "path": "./headless.json" },
-    { "path": "./examples.json" }
+    { "path": "./examples.json" },
+    { "path": "./vscode.json" },
+    { "path": "./vscode-webview.json" }
   ]
 }

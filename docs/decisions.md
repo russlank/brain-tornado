@@ -62,6 +62,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [The application uses no UI framework](#the-application-uses-no-ui-framework)
 - [Common tools with exact versions](#common-tools-with-exact-versions)
 - [Relative addresses in the build](#relative-addresses-in-the-build)
+- [In VS Code, the text counts](#in-vs-code-the-text-counts)
 - [Few files at the top](#few-files-at-the-top)
 - [A container image that only delivers files](#a-container-image-that-only-delivers-files)
 
@@ -531,7 +532,7 @@ what is not used.
 ### The application uses no UI framework
 
 **Choice:** The bars, panels, menus and dialogs are plain HTML and TypeScript. The icons are drawn for this
-program, as short paths in `src/app/icons.ts`.
+program, as short paths in `src/ui/icons.ts`.
 
 **Why:** The editor manages the diagram itself. A framework would only take care of some buttons and panels,
 and would be a large dependency for that. An icon package would be another one for some thirty small
@@ -558,6 +559,22 @@ the same result.
 **Why:** The same build works at the top of a domain and in a subfolder.
 
 **Cost:** None known.
+
+### In VS Code, the text counts
+
+**Choice:** The extension treats a file as text that belongs to VS Code. The diagram shows that text and sends back a new one
+after each edit. Undo in the diagram is the undo of VS Code.
+
+**Why:** Saving, automatic saving, recovery, comparing, Git and a text editor beside the diagram then work without any code
+here, in the way that users of VS Code know. VS Code also offers extensions to keep a document of their own. Then each of
+these would have to be built again, and two undo histories would have to agree.
+
+The extension is packed by `scripts/build-vscode.ts`. The official tool would bring some 200 packages into the project,
+for a ZIP archive with two small descriptions.
+
+**Cost:** Each edit writes the whole document as text. The history of VS Code knows texts and not commands, so after undo the
+selection stays where it is instead of going back. The Marketplace may ask for something that the official tool knows and this
+script does not.
 
 ### Few files at the top
 

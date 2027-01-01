@@ -1,8 +1,16 @@
 import { createSession, displayTitle, type DocumentSnapshot } from '../core/index.ts';
 import { Editor } from '../editor/index.ts';
+import {
+  addIcons,
+  attachArrowKeys,
+  connectActionButtons,
+  goToArea,
+  NotesPanel,
+  setIcon,
+  type Area,
+} from '../ui/index.ts';
+// After the style of the parts above, because it changes some of it for small screens.
 import './app.css';
-import { connectActionButtons } from './action-buttons.ts';
-import { attachArrowKeys, goToArea, type Area } from './arrow-keys.ts';
 import { connectCommands, describeCommand, keysOf, type Command } from './commands.ts';
 import { AutoSave } from './auto-save.ts';
 import { DetailsPanel } from './details-panel.ts';
@@ -10,9 +18,7 @@ import { createEmptyDocument, DocumentFiles } from './document-files.ts';
 import { attachFileDrop } from './file-drop.ts';
 import { FindBar } from './find-bar.ts';
 import { fillHelp } from './help-dialog.ts';
-import { addIcons, setIcon } from './icons.ts';
 import { showIdentity } from './identity.ts';
-import { NotesPanel } from './notes-panel.ts';
 import { readPreferences, storePreferences, THEMES, type Preferences } from './preferences.ts';
 import { QuestionDialog } from './question-dialog.ts';
 import { RecoveryStore } from './recovery-store.ts';

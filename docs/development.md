@@ -49,6 +49,8 @@ once. `npm test` still passes, because the unit tests do not rely on this distan
 | `npm run build`         | The application in `dist/app/`                                      |
 | `npm run build:library` | The package in `dist/library/`                                      |
 | `npm run release:build` | The files of a [release](#releases) in `dist/release/`              |
+| `npm run build:vscode`  | The [extension for VS Code](vscode.md) as a file in `dist/`         |
+| `npm run test:vscode`   | Build the extension and test it in a real VS Code                   |
 | `npm run measure`       | [Performance](performance.md) measurements                          |
 | `npm run docs:images`   | Take the pictures of the documentation again                        |
 
@@ -58,6 +60,7 @@ once. `npm test` still passes, because the unit tests do not rely on this distan
 src/index.ts      public API of the package; src/headless.ts is the part without the editor
 src/<part>/       the parts, each with an index.ts as its only entrance
 src/app/          the application, a host like any other; index.html is its page
+src/ui/           icons, buttons and notes for the application and the extension
 src/service-worker/  keeps the files of the application on the device
 tests/<part>/     unit tests (*.test.ts), run by Vitest in Node.js
 tests/browser/    browser tests (*.spec.ts), run by Playwright
@@ -65,7 +68,9 @@ tests/browser/    browser tests (*.spec.ts), run by Playwright
 tests/docs/       checks the links and the quoted code of the documentation
 tests/images/     takes the pictures of the documentation
 tests/measure/    performance measurements
+tests/vscode/     tests the extension in a real VS Code
 tests/server/     tests the interface of the server example
+vscode/           the extension: host/ runs beside VS Code, webview/ is the page in the tab
 examples/         programs that use only the public API, and sample documents; see its README.md
 scripts/          helpers of the npm commands and the pipelines
 deploy/           container image, Docker Compose and Kubernetes examples
@@ -86,30 +91,32 @@ To see the same engine on a server, go on with the [server example](../examples/
 
 ## Where to change what
 
-| You want to change                   | Start in                                | Tests in                                        |
-| ------------------------------------ | --------------------------------------- | ----------------------------------------------- |
-| What a key does                      | `src/editor/default-keys.ts`            | `tests/browser/editing.spec.ts`                 |
-| What the user can do                 | `src/editor/actions.ts`                 | `tests/browser/editing.spec.ts`                 |
-| How the document can change          | `src/core/commands/`                    | `tests/core/commands.test.ts`                   |
-| The rules for a valid document       | `src/core/model/`                       | `tests/core/document.test.ts`                   |
-| Undo, events, unsaved changes        | `src/core/session/`                     | `tests/core/session.test.ts`                    |
-| Taking in changes of other sessions  | `src/core/commands/received-changes.ts` | `tests/core/several-sessions.test.ts`           |
-| What the package makes public        | `src/headless.ts`, `src/index.ts`       | `scripts/test-library.sh`                       |
-| Positions and distances              | `src/layout/tree-layout.ts`             | `tests/layout/tree-layout.test.ts`              |
-| Line breaks in titles                | `src/layout/wrap-text.ts`               | `tests/layout/wrap-text.test.ts`                |
-| Where a dragged branch lands         | `src/layout/drop-place.ts`              | `tests/layout/drop-place.test.ts`               |
-| When a movement counts as a drag     | `src/interaction/`                      | `tests/browser/editing.spec.ts`                 |
-| Gestures with fingers                | `src/interaction/touch-input.ts`        | `tests/browser/touch.spec.ts`                   |
-| The layout for phones                | `src/app/small-screen.ts`, `app.css`    | `tests/browser/app-small-screen.spec.ts`        |
-| Colors, fonts, sizes in the diagram  | `src/renderer-svg/style.ts`             | `tests/browser/app-accessibility.spec.ts`       |
-| The elements of an idea              | `src/renderer-svg/node-element.ts`      | `tests/browser/editor.spec.ts`                  |
-| The exported picture                 | `src/renderer-svg/export-svg.ts`        | `tests/browser/export.spec.ts`                  |
-| Selection, collapsing, zoom          | `src/view/`                             | `tests/view/`                                   |
-| A file format                        | `src/formats/`                          | `tests/formats/`                                |
-| The small map                        | `src/renderer-svg/overview-map.ts`      | `tests/browser/overview.spec.ts`                |
-| Keys of the application              | the commands in `src/app/main.ts`       | `tests/browser/app-interface.spec.ts`           |
-| Bars, notes, search, files, recovery | `src/app/`, `index.html`                | `tests/browser/app*.spec.ts`                    |
-| The server example                   | `examples/server/`                      | `tests/server/`, `tests/browser/server.spec.ts` |
+| You want to change                  | Start in                                | Tests in                                        |
+| ----------------------------------- | --------------------------------------- | ----------------------------------------------- |
+| What a key does                     | `src/editor/default-keys.ts`            | `tests/browser/editing.spec.ts`                 |
+| What the user can do                | `src/editor/actions.ts`                 | `tests/browser/editing.spec.ts`                 |
+| How the document can change         | `src/core/commands/`                    | `tests/core/commands.test.ts`                   |
+| The rules for a valid document      | `src/core/model/`                       | `tests/core/document.test.ts`                   |
+| Undo, events, unsaved changes       | `src/core/session/`                     | `tests/core/session.test.ts`                    |
+| Taking in changes of other sessions | `src/core/commands/received-changes.ts` | `tests/core/several-sessions.test.ts`           |
+| What the package makes public       | `src/headless.ts`, `src/index.ts`       | `scripts/test-library.sh`                       |
+| Positions and distances             | `src/layout/tree-layout.ts`             | `tests/layout/tree-layout.test.ts`              |
+| Line breaks in titles               | `src/layout/wrap-text.ts`               | `tests/layout/wrap-text.test.ts`                |
+| Where a dragged branch lands        | `src/layout/drop-place.ts`              | `tests/layout/drop-place.test.ts`               |
+| When a movement counts as a drag    | `src/interaction/`                      | `tests/browser/editing.spec.ts`                 |
+| Gestures with fingers               | `src/interaction/touch-input.ts`        | `tests/browser/touch.spec.ts`                   |
+| The layout for phones               | `src/app/small-screen.ts`, `app.css`    | `tests/browser/app-small-screen.spec.ts`        |
+| Colors, fonts, sizes in the diagram | `src/renderer-svg/style.ts`             | `tests/browser/app-accessibility.spec.ts`       |
+| The elements of an idea             | `src/renderer-svg/node-element.ts`      | `tests/browser/editor.spec.ts`                  |
+| The exported picture                | `src/renderer-svg/export-svg.ts`        | `tests/browser/export.spec.ts`                  |
+| Selection, collapsing, zoom         | `src/view/`                             | `tests/view/`                                   |
+| A file format                       | `src/formats/`                          | `tests/formats/`                                |
+| The small map                       | `src/renderer-svg/overview-map.ts`      | `tests/browser/overview.spec.ts`                |
+| Keys of the application             | the commands in `src/app/main.ts`       | `tests/browser/app-interface.spec.ts`           |
+| Bars, search, files, recovery       | `src/app/`, `index.html`                | `tests/browser/app*.spec.ts`                    |
+| Icons, buttons, notes panel         | `src/ui/`                               | `tests/browser/app*.spec.ts`                    |
+| The extension for VS Code           | `vscode/`                               | `tests/vscode/`                                 |
+| The server example                  | `examples/server/`                      | `tests/server/`, `tests/browser/server.spec.ts` |
 
 ## The way of a change
 
@@ -175,7 +182,7 @@ The help lists every action in a group. `npm run typecheck` asks you for it in `
 
 The name of the action is now part of the type `ActionName`, so a spelling mistake in the key table does
 not compile. The button needs no code: it is connected through `data-action`, disabled through
-`isAvailable`, and its tooltip shows the key. The icons are in `src/app/icons.ts`. Test it in `tests/browser/editing.spec.ts`:
+`isAvailable`, and its tooltip shows the key. The icons are in `src/ui/icons.ts`. Test it in `tests/browser/editing.spec.ts`:
 
 ```ts
 test('sorts children in one undo step', async ({ page }) => {
@@ -355,6 +362,16 @@ npm run preview -- --host    # prints an address for other devices
 Anyone in that network can then open the page, so stop it afterwards. The address has no HTTPS, so installing and recovery do
 not work there.
 
+**VS Code.** `npm run test:vscode` builds the extension, installs it into a real VS Code and works with it as a user does. It runs in
+the same container image as the browser tests. The first run also downloads VS Code. Unit tests in the same folder check what
+needs no VS Code. To try the oldest version that the extension supports:
+
+```sh
+VSCODE_VERSION=1.100.0 npm run test:vscode
+```
+
+To try your changes yourself, run `npm run build:vscode` and [install the file](vscode.md#install).
+
 **Accessibility.** `app-accessibility.spec.ts` checks the page with
 [axe-core](https://github.com/dequelabs/axe-core) in its main states, in light and dark colors, and
 measures the contrast of the diagram itself, which axe does not judge. Add new dialogs and menus there.
@@ -395,6 +412,8 @@ files are in `dist/test-results/`.
 | `docs/core.md`, `editor.md`, `formats.md`, `embedding.md`, `server.md` | How do I use it from my code?                     |
 | `docs/performance.md`                                                  | How fast is it?                                   |
 | `examples/README.md`, `examples/server/README.md`                      | What do the examples show, and how do I try them? |
+| `docs/vscode.md`                                                       | How do I work in VS Code?                         |
+| `vscode/README.md`                                                     | What is this extension? Shown in VS Code          |
 | `deploy/dockerhub/README.md`                                           | What is this image? Shown on Docker Hub           |
 
 **Quoted code cannot become outdated.** A comment before an excerpt names the file it comes from:
@@ -413,7 +432,8 @@ links between the pages and to files.
 `tests/images/images.spec.ts`. After a visible change, run
 `npm run docs:images` and look at the results before you commit them. Without a visible change, the files stay
 the same: they are made without the commit that the help otherwise shows. The picture for [previews of links](deployment.md#previews-of-links),
-`src/app/link-preview.jpg`, is made in the same way. The names beside the buttons are read from the real buttons, and the layout picture is drawn from the
+`src/app/link-preview.jpg`, is made in the same way. The pictures of VS Code need
+`DOCS_IMAGES=1 npm run test:vscode -- images`. They also change when VS Code does. The names beside the buttons are read from the real buttons, and the layout picture is drawn from the
 real layout engine.
 
 ## Continuous integration
@@ -429,13 +449,14 @@ Woodpecker runs all checks. GitHub Actions can run the same ones, but is switche
 flowchart LR
     Push[Push, pull request, tag] --> Code["code<br/>npm run check:code<br/>Node.js 24"]
     Code --> Browser["browser<br/>npm run test:browser<br/>all three engines"]
+    Browser --> VSCode["vscode<br/>npm run test:vscode"]
     Push --> Deploy["compose, kubernetes<br/>examples in deploy/"]
 ```
 
 These are the commands that you run locally, so the files stay short. If you add a check, add it to the npm
 command and not to these files. The checks publish nothing.
 
-Only Woodpecker checks the examples in `deploy/`. To check them yourself, run `scripts/check-compose.sh`, and
+Only Woodpecker checks the extension in VS Code and the examples in `deploy/`. To check them yourself, run `scripts/check-compose.sh`, and
 `scripts/check-kubernetes.sh` if you have `kubeconform`.
 
 ## Container images
@@ -495,11 +516,12 @@ To make a release:
    **This publishes the container image on Docker Hub** when the checks have passed.
 7. Open the draft on GitHub, try the files, and publish it.
 
-| File                                 | Content                               |
-| ------------------------------------ | ------------------------------------- |
-| `brain-tornado-app-<version>.tar.gz` | The application for a static web host |
-| `brain-tornado-<version>.tgz`        | The library for `npm install`         |
-| `SHA256SUMS`                         | Checksums of both                     |
+| File                                  | Content                               |
+| ------------------------------------- | ------------------------------------- |
+| `brain-tornado-app-<version>.tar.gz`  | The application for a static web host |
+| `brain-tornado-<version>.tgz`         | The library for `npm install`         |
+| `brain-tornado-vscode-<version>.vsix` | The extension for VS Code             |
+| `SHA256SUMS`                          | Checksums of all                      |
 
 `npm run release:build` makes the same files in `dist/release/` on your computer. The pipeline needs the
 Woodpecker secret `brain_tornado_release_token`, a fine-grained GitHub token for only this repository with the

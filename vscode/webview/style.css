@@ -1,0 +1,40 @@
+/* VS Code names its kind of theme in the class of the body, and gives its colors as variables. */
+:root {
+  --text: var(--vscode-foreground);
+  --muted: var(--vscode-descriptionForeground);
+  --canvas: var(--vscode-editor-background);
+  --surface: var(--vscode-sideBar-background);
+  --field: var(--vscode-input-background);
+  --line: var(--vscode-panel-border, var(--vscode-contrastBorder));
+  --hover: var(--vscode-toolbar-hoverBackground);
+  --accent: var(--vscode-focusBorder);
+
+  color-scheme: light;
+}
+
+:root:has(.vscode-dark, .vscode-high-contrast:not(.vscode-high-contrast-light)) {
+  color-scheme: dark;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  padding: 0;
+  margin: 0;
+  background: var(--canvas);
+}
+
+header {
+  padding: 0.2rem 0.4rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+/* Lies over everything, because the diagram does not show what is in the file. */
+#problem {
+  position: fixed;
+  inset: 0;
+  padding: 2rem;
+  background: var(--canvas);
+}

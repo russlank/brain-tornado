@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The words between percent signs are filled in by vscode/host/diagram-provider.ts. -->
+    <meta http-equiv="Content-Security-Policy" content="%POLICY%" />
+    <title>BrainTornado</title>
+    <link rel="stylesheet" href="%FILES%/main.css" />
+    <script type="module" src="%FILES%/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <div id="toolbar" role="toolbar" aria-label="Tools">
+        <div role="group" aria-label="Edit">
+          <button
+            type="button"
+            data-action="add-child"
+            data-icon="add-child"
+            aria-label="Add child"
+          ></button>
+          <button
+            type="button"
+            data-action="add-sibling"
+            data-icon="add-sibling"
+            aria-label="Add sibling"
+          ></button>
+          <button
+            type="button"
+            data-action="rename"
+            data-icon="rename"
+            aria-label="Rename"
+          ></button>
+          <button
+            type="button"
+            data-action="duplicate"
+            data-icon="duplicate"
+            aria-label="Duplicate"
+          ></button>
+          <button
+            type="button"
+            data-action="delete"
+            data-icon="delete"
+            aria-label="Delete"
+          ></button>
+        </div>
+        <div role="group" aria-label="References">
+          <button
+            type="button"
+            data-action="refer"
+            data-icon="refer"
+            aria-label="Add reference"
+          ></button>
+          <button
+            type="button"
+            data-action="change-arrows"
+            data-icon="arrows"
+            aria-label="Change arrows"
+          ></button>
+        </div>
+        <div role="group" aria-label="Move">
+          <button
+            type="button"
+            data-action="move-up"
+            data-icon="move-up"
+            aria-label="Move up"
+          ></button>
+          <button
+            type="button"
+            data-action="move-down"
+            data-icon="move-down"
+            aria-label="Move down"
+          ></button>
+          <button
+            type="button"
+            data-action="move-out"
+            data-icon="move-out"
+            aria-label="Move out"
+          ></button>
+          <button
+            type="button"
+            data-action="move-in"
+            data-icon="move-in"
+            aria-label="Move in"
+          ></button>
+          <button
+            type="button"
+            data-action="toggle-collapsed"
+            data-icon="collapse"
+            aria-label="Collapse"
+          ></button>
+        </div>
+        <div class="end" role="group" aria-label="View">
+          <button
+            type="button"
+            data-action="zoom-out"
+            data-icon="zoom-out"
+            aria-label="Zoom out"
+          ></button>
+          <button
+            type="button"
+            data-action="zoom-in"
+            data-icon="zoom-in"
+            aria-label="Zoom in"
+          ></button>
+          <button type="button" data-action="fit-to-view" data-icon="fit" aria-label="Fit"></button>
+          <button type="button" id="toggle-notes" data-icon="notes" aria-label="Notes"></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="stage"><div id="workspace"></div></div>
+      <aside id="notes-panel" aria-label="Notes" hidden>
+        <div class="panel-title">
+          <h2>Notes</h2>
+          <button
+            type="button"
+            id="notes-close"
+            data-icon="close"
+            aria-label="Close notes"
+          ></button>
+        </div>
+        <textarea id="notes" aria-label="Notes"></textarea>
+      </aside>
+    </main>
+    <section id="problem" role="alert" hidden>
+      <h1>This file cannot be shown as a diagram</h1>
+      <p id="reason"></p>
+      <button type="button" id="open-as-text">Open as text</button>
+    </section>
+  </body>
+</html>

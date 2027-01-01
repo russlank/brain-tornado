@@ -1,0 +1,85 @@
+# BrainTornado in VS Code
+
+With this extension, a `.braintornado` file opens in VS Code as a diagram. Your plans can then live beside the code that they
+are about, in the same folder and under the same version control.
+
+![A diagram in a tab of VS Code, with its toolbar and the notes.](images/vscode-light.png)
+
+- [Install](#install)
+- [Start a diagram](#start-a-diagram)
+- [Work with it](#work-with-it)
+- [See the text behind it](#see-the-text-behind-it)
+- [What is different from the application](#what-is-different-from-the-application)
+- [When something is not as expected](#when-something-is-not-as-expected)
+
+## Install
+
+You need VS Code 1.100 or later. The extension is one file, `brain-tornado-vscode-<version>.vsix`. To make it from the source,
+run `npm ci` and `npm run build:vscode`; the file is then in `dist/`.
+
+1. In VS Code, open the Extensions view with Ctrl+Shift+X.
+2. Open the menu with the three dots at its top and choose **Install from VSIX…**
+3. Choose the file.
+
+Or in a terminal:
+
+```sh
+code --install-extension brain-tornado-vscode-<version>.vsix
+```
+
+To update, install the newer file in the same way.
+
+## Start a diagram
+
+Make a new file with a name that ends in `.braintornado`, for example `plan.braintornado`, and open it. An empty file shows one
+idea with the name of the file. The file itself stays empty until you change something.
+
+A file from the [application](user-guide.md) opens too, and the application opens files from VS Code. It is the same format.
+
+## Work with it
+
+The diagram has the same keys as the application:
+
+| To                 | Do this                                                              |
+| ------------------ | -------------------------------------------------------------------- |
+| Add ideas          | Tab adds a child and Enter a sibling; type the title and press Enter |
+| Rename             | F2 or a double-click                                                 |
+| Move a branch      | Drag it, or press Alt with an arrow key                              |
+| Write notes        | Shift+F2                                                             |
+| Refer to an idea   | R, then click the other idea                                         |
+| Collapse or expand | Space                                                                |
+| Undo and redo      | The keys of VS Code: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z              |
+| Save               | Ctrl+S, which also saves a title or notes that you are just typing   |
+
+The [user guide](user-guide.md#add-and-change-ideas) explains them with pictures.
+
+Everything about files works as you know it from VS Code: the dot for unsaved changes, automatic saving, and your unsaved work
+after a restart. When the file changes outside, for example because you switch to another branch in Git, the diagram follows.
+The colors follow the theme of VS Code.
+
+![The same diagram in dark colors.](images/vscode-dark.png)
+
+## See the text behind it
+
+The file is JSON inside. To see it, right-click the tab, choose **Reopen Editor With…** and then **Text Editor**. You can also have
+both side by side; each follows the other.
+
+## What is different from the application
+
+These are not in the extension yet:
+
+- finding, with Ctrl+F
+- saving as Markdown or as a picture
+- the help with all keys
+- the buttons and gestures for phones
+
+For these, open the same file in the application.
+
+## When something is not as expected
+
+| What you see                            | What to do                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| The file opens as text                  | Right-click the tab, **Reopen Editor With…**, **BrainTornado**                       |
+| A message that the file cannot be shown | The file is damaged. **Open as text** shows what is in it. Nothing in it was changed |
+| A key does something else               | Click into the diagram first. Keys work only there                                   |
+| Undo goes back letter by letter         | You are typing a title or notes. Press Enter or leave the field first                |

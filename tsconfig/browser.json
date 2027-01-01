@@ -12,6 +12,7 @@
     "../src/renderer-svg",
     "../src/interaction",
     "../src/editor",
+    "../src/ui",
     "../src/app"
   ],
   "references": [{ "path": "./core.json" }, { "path": "./headless.json" }]

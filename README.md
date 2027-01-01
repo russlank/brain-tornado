@@ -164,6 +164,13 @@ removed when the document is saved or given up. It is stored unencrypted, so sav
 before you leave a shared computer. If you change the colors or switch off the map, the browser remembers
 that too, and also how often to save.
 
+### In VS Code
+
+There is an extension that opens `.braintornado` files as diagrams in VS Code, beside your code and under the same version
+control. [BrainTornado in VS Code](docs/vscode.md) shows how to install and use it.
+
+![A diagram in a tab of VS Code, with its toolbar and the notes.](docs/images/vscode-light.png)
+
 ### Install
 
 Chrome, Edge and Safari can install the application from its page, with an icon and a window of its own. It then also
@@ -238,6 +245,7 @@ are described there.
 | ------------------------------------ | ------------------------------------------------------------------------------- |
 | use the application                  | [User guide](docs/user-guide.md)                                                |
 | run it, or install it for others     | [Running and deploying](docs/deployment.md)                                     |
+| work with diagrams in VS Code        | [BrainTornado in VS Code](docs/vscode.md)                                       |
 | put the editor into your application | [Embedding](docs/embedding.md), then [Visual editor](docs/editor.md)            |
 | work with documents in code          | [Document engine](docs/core.md) and [File formats](docs/formats.md)             |
 | keep documents on your own server    | [Documents on a server](docs/server.md)                                         |

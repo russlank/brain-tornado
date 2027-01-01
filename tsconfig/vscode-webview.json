@@ -1,0 +1,16 @@
+{
+  // The page of the extension for VS Code, which shows the diagram.
+  "extends": "./base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "outDir": "../node_modules/.tmp/types/vscode-webview",
+    "tsBuildInfoFile": "../node_modules/.tmp/vscode-webview.tsbuildinfo"
+  },
+  "include": ["../vscode/webview"],
+  "references": [
+    { "path": "./core.json" },
+    { "path": "./browser.json" },
+    { "path": "./vscode.json" }
+  ]
+}

@@ -199,6 +199,11 @@ export class Editor {
     this.#requestLayout();
   }
 
+  /** Whether a title or label is being edited. A new idea is in the document before it has a title. */
+  get isEditingText(): boolean {
+    return this.#textEditor.owner !== undefined;
+  }
+
   /**
    * Finishes a title or label that is being edited, for example before saving. Returns false when
    * the text was refused; it then stays open.

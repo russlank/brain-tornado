@@ -6,6 +6,7 @@ const PAGES = [
   'README.md',
   'examples/README.md',
   'examples/server/README.md',
+  'vscode/README.md',
   ...readdirSync('docs').filter(isPage).map(inDocs),
 ];
 

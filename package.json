@@ -18,7 +18,10 @@
   "files": [
     "dist/library"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css",
+    "./src/ui/index.ts"
+  ],
   "engines": {
     "node": "^24.0.0 || >=26.0.0"
   },
@@ -26,6 +29,7 @@
     "dev": "vite",
     "dev:server": "node examples/server/start.ts",
     "build": "vite build",
+    "build:vscode": "node scripts/build-vscode.ts",
     "build:library": "rm -rf dist/library && tsc -p tsconfig/library.json",
     "prepack": "npm run build:library",
     "preview": "vite preview",
@@ -38,6 +42,7 @@
     "test:library": "scripts/test-library.sh",
     "test:browser": "scripts/browser-tests.sh browser",
     "test:image": "scripts/test-image.sh",
+    "test:vscode": "scripts/test-vscode.sh",
     "measure": "scripts/browser-tests.sh measure",
     "docs:images": "scripts/browser-tests.sh images",
     "release:build": "scripts/build-release.sh",
@@ -50,6 +55,7 @@
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
+    "@types/vscode": "1.100.0",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",

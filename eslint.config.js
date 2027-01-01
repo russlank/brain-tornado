@@ -16,7 +16,7 @@ function coreLayer(files, forbiddenLayers) {
 /** A folder of `src` may import only its own files and the index of the parts listed here. */
 function part(name, allowed, packages = []) {
   const own =
-    '\\./|\\.\\./(?!\\.\\./)(?!(?:core|formats|geometry|layout|view|renderer-svg|interaction|editor|app)/)';
+    '\\./|\\.\\./(?!\\.\\./)(?!(?:core|formats|geometry|layout|view|renderer-svg|interaction|editor|ui|app)/)';
   const others = allowed.length > 0 ? `|(?:\\.\\./)+(?:${allowed.join('|')})/index\\.ts$` : '';
   const external = packages.length > 0 ? `|(?:${packages.join('|')})$` : '';
   const message = `src/${name} may import only its own files and the index of: ${allowed.join(', ') || 'nothing'}.`;
@@ -45,6 +45,24 @@ export default tseslint.config(
   part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
   part('interaction', ['core', 'geometry']),
   part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
-  part('app', ['core', 'editor', 'formats']),
+  part('ui', ['core', 'editor']),
+  part('app', ['core', 'editor', 'formats', 'ui']),
   part('service-worker', []),
+  {
+    // The extension is a host like the application, and uses the parts through their index too.
+    files: ['vscode/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '/src/(?!(?:core|editor|formats|ui)/index\\.ts$)',
+              message: 'vscode may import only the index of: core, editor, formats, ui.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );
