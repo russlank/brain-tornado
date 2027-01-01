@@ -112,8 +112,10 @@ export class NodeElement {
     if (!this.#toggle) {
       const group = createSvg('g', { class: 'bt-toggle', 'aria-hidden': 'true' });
       const label = createSvg('text', { y: 3.5 });
+      group.append(createTarget(NODE_STYLE.toggleRadius));
       group.append(createSvg('circle', { r: NODE_STYLE.toggleRadius }), label);
-      this.group.append(group);
+      // Below the box, so that its target never takes taps from a short title.
+      this.#box.before(group);
       this.#toggle = { group, label };
     }
     setAttributes(this.#toggle.group, {
@@ -127,6 +129,12 @@ export class NodeElement {
 function createNotesMark(): SVGGElement {
   const mark = createSvg('g', { class: 'bt-notes', 'aria-hidden': 'true' });
   const lines = createSvg('path', { d: 'M-3.5 -3h7M-3.5 0h7M-3.5 3h4' });
+  mark.append(createTarget(NODE_STYLE.notesRadius));
   mark.append(createSvg('circle', { r: NODE_STYLE.notesRadius }), lines);
   return mark;
+}
+
+/** Receives taps. Nobody sees it, and on touch screens it is larger than what it belongs to. */
+function createTarget(radius: number): SVGCircleElement {
+  return createSvg('circle', { class: 'bt-target', r: radius });
 }

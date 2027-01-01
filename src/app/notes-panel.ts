@@ -10,8 +10,8 @@ import type { Editor } from '../editor/index.ts';
 export interface NotesElements {
   readonly panel: HTMLElement;
   readonly field: HTMLTextAreaElement;
-  /** The button that opens and closes the panel. */
-  readonly toggle: HTMLButtonElement;
+  /** The buttons that open and close the panel. */
+  readonly toggles: Iterable<HTMLElement>;
 }
 
 /**
@@ -61,7 +61,9 @@ export class NotesPanel {
   /** Shows the notes of the active idea, ready to type. */
   open(): void {
     this.#setOpen(true);
-    this.#field.focus();
+    // On a touch screen, a keyboard would cover the notes that are to be read.
+    const isForReading = matchMedia('(pointer: coarse)').matches && this.#field.value !== '';
+    if (!isForReading) this.#field.focus();
   }
 
   /** Stays open when the text was refused. */
@@ -78,7 +80,9 @@ export class NotesPanel {
 
   #setOpen(open: boolean): void {
     this.#elements.panel.hidden = !open;
-    this.#elements.toggle.setAttribute('aria-pressed', String(open));
+    for (const toggle of this.#elements.toggles) {
+      toggle.setAttribute('aria-pressed', String(open));
+    }
   }
 
   /** Applies the text that is being typed. Returns false when it was refused; it then stays. */

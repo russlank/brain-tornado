@@ -50,10 +50,10 @@ const middleOfLine = (page: Page) =>
 test('connects two ideas with the keyboard, as one undo step', async ({ page }) => {
   await openAt(page, 'a1');
   await page.keyboard.press('r');
-  await expect(hint(page)).toContainText('Escape cancels');
+  await expect(hint(page)).toContainText('press Enter');
   // At the idea where it starts, nothing can be chosen.
   await page.keyboard.press('Enter');
-  await expect(hint(page)).toContainText('Escape cancels');
+  await expect(hint(page)).toContainText('press Enter');
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowRight');
   await drawn(page);

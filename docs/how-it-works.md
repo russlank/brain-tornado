@@ -118,6 +118,7 @@ the group of _Mint_, as Chromium has it:
   <rect class="bt-box" rx="10" width="55" height="36"></rect>
   <text class="bt-text"><tspan x="27.5" y="22.9">Mint</tspan></text>
   <g class="bt-notes" aria-hidden="true" transform="translate(47 0)">
+    <circle class="bt-target" r="8"></circle>
     <circle r="8"></circle>
     <path d="M-3.5 -3h7M-3.5 0h7M-3.5 3h4"></path>
   </g>
@@ -133,6 +134,7 @@ Every value in it has a source:
 | `width="55"`                               | The measured width of the title plus padding                                        |
 | `<tspan>`, one for each line               | The title, broken into lines                                                        |
 | `<g class="bt-notes">`, `aria-description` | There are notes; the description also names ideas that are connected by a reference |
+| `class="bt-target"`                        | Nothing in the document. It is invisible, and larger on touch screens, for fingers  |
 | `class="bt-branch-0"`                      | The first branch below the root, which gives _Herbs_ and _Mint_ one color           |
 | `aria-level`, `-posinset` and `-setsize`   | The place in the hierarchy                                                          |
 | `aria-selected`                            | The view, not the document                                                          |
@@ -365,6 +367,9 @@ sequenceDiagram
 | Upper edge: before                                                              | Middle: as a child                                                     | Not allowed                                                                                 |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | ![A blue bar above the idea Money, joined to the root.](images/drop-before.png) | ![A frame around Money and a bar to its right.](images/drop-child.png) | ![A red frame around Beans, which is inside the dragged branch.](images/drop-forbidden.png) |
+
+With a finger, `touch-input.ts` takes the place of the branch drag: it waits until the idea is held, because a finger that
+moves at once moves the view. From `start(idea)` on, everything is the same.
 
 The preview and the later command come from the same object, so the branch always lands where the
 preview showed it:

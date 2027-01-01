@@ -30,7 +30,7 @@ export interface ActionContext {
   fitToView(): void;
   /** Connects two ideas and selects their reference. */
   connect(fromId: NodeId, toId: NodeId): void;
-  readonly newReference: Pick<NewReference, 'isStarted' | 'start' | 'choose'>;
+  readonly newReference: Pick<NewReference, 'isStarted' | 'start' | 'choose' | 'cancel'>;
   /** Missing when the host does not show notes. */
   readonly showNotes?: ((id: NodeId) => void) | undefined;
 }

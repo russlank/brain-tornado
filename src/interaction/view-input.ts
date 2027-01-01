@@ -1,13 +1,12 @@
 import type { NodeId, Reference } from '../core/index.ts';
 import type { Point } from '../geometry/index.ts';
 
+export type ViewHit =
+  | { readonly part: 'node' | 'toggle' | 'notes'; readonly nodeId: NodeId }
+  | { readonly part: 'reference'; readonly reference: Reference };
+
 export interface ViewInputTarget {
-  hitTest(
-    target: EventTarget | null,
-  ):
-    | { readonly part: 'node' | 'toggle' | 'notes'; readonly nodeId: NodeId }
-    | { readonly part: 'reference'; readonly reference: Reference }
-    | undefined;
+  hitTest(target: EventTarget | null): ViewHit | undefined;
 }
 
 /** What the user can do to a view. Points and distances are CSS pixels within the element. */
@@ -39,6 +38,8 @@ const MAX_WHEEL_ZOOM = 50;
  * - double-click a node: rename it; a reference: edit its label
  * - click the toggle of a node: collapse or expand it
  * - click the notes mark of a node: open its notes
+ *
+ * Fingers have `attachTouchInput`.
  */
 export function attachViewInput(
   element: SVGSVGElement,
@@ -52,13 +53,9 @@ export function attachViewInput(
     'click',
     (event) => {
       const hit = target.hitTest(event.target);
-      if (!hit) return;
-      if (hit.part === 'reference') actions.selectReference(hit.reference);
-      else if (hit.part === 'toggle') actions.toggle(hit.nodeId);
-      else if (hit.part === 'notes') actions.openNotes(hit.nodeId);
-      else if (event.ctrlKey || event.metaKey || event.shiftKey) {
-        actions.toggleSelected(hit.nodeId);
-      } else actions.select(hit.nodeId);
+      const isAdding = event.ctrlKey || event.metaKey || event.shiftKey;
+      if (hit?.part === 'node' && isAdding) actions.toggleSelected(hit.nodeId);
+      else if (hit) click(hit, actions);
     },
     { signal },
   );
@@ -66,11 +63,23 @@ export function attachViewInput(
     'dblclick',
     (event) => {
       const hit = target.hitTest(event.target);
-      if (hit?.part === 'node') actions.rename(hit.nodeId);
-      else if (hit?.part === 'reference') actions.editLabel(hit.reference);
+      if (hit) doubleClick(hit, actions);
     },
     { signal },
   );
+}
+
+/** What a click or tap does. */
+export function click(hit: ViewHit, actions: ViewActions): void {
+  if (hit.part === 'reference') actions.selectReference(hit.reference);
+  else if (hit.part === 'toggle') actions.toggle(hit.nodeId);
+  else if (hit.part === 'notes') actions.openNotes(hit.nodeId);
+  else actions.select(hit.nodeId);
+}
+
+export function doubleClick(hit: ViewHit, actions: ViewActions): void {
+  if (hit.part === 'node') actions.rename(hit.nodeId);
+  else if (hit.part === 'reference') actions.editLabel(hit.reference);
 }
 
 function attachWheel(element: SVGSVGElement, actions: ViewActions, signal: AbortSignal): void {
@@ -103,7 +112,7 @@ function attachPanning(
 
   const start = (event: PointerEvent) => {
     const onBackground = event.button === 0 && !target.hitTest(event.target);
-    if (last || !(onBackground || event.button === 1)) return;
+    if (event.pointerType === 'touch' || last || !(onBackground || event.button === 1)) return;
     // Keeps the middle button from starting the browser's own scrolling.
     if (event.button === 1) event.preventDefault();
     last = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };

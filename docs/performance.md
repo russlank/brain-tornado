@@ -44,4 +44,4 @@ pointer event to the updated preview.
   29 ms there. With solid lines instead of dots, WebKit would need 29 instead of 170 ms in a trial. The dots stay,
   because they tell references from the tree, and few people will draw hundreds of them.
 - More than 1,000 visible ideas were not measured in this way.
-- Real devices, touch screens and Safari on a Mac were not measured.
+- Real phones and tablets and Safari on a Mac were not measured.

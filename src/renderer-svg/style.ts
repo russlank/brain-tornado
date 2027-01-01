@@ -111,6 +111,10 @@ ${colorVariables}
   height: 100%;
   cursor: grab;
   touch-action: none;
+  /* These have no standard names; the first two are for Safari. */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
   /* Keeps text widths the same at every zoom level, so that they match the measured ones. */
   text-rendering: geometricPrecision;
@@ -222,6 +226,13 @@ ${Array.from(
 .bt-drop-forbidden { fill: none; stroke: var(--bt-error); stroke-width: 2.5; stroke-dasharray: 5 4; }
 .bt-toggle { cursor: pointer; }
 .bt-toggle circle { fill: var(--bt-surface); stroke: var(--bt-color); stroke-width: 1.5; }
+.bt-diagram .bt-node .bt-target { fill: transparent; stroke: none; }
 .bt-toggle text { fill: var(--bt-text); font-size: 10px; text-anchor: middle; }
 .bt-toggle:hover circle { stroke-width: 2.5; }
+/* A finger needs more room than a mouse. */
+@media (pointer: coarse) {
+  .bt-toggle .bt-target { r: ${NODE_STYLE.toggleRadius + 8}px; }
+  .bt-notes .bt-target { r: ${NODE_STYLE.notesRadius + 5}px; }
+  .bt-reference .bt-reference-target { stroke-width: 26; }
+}
 `;

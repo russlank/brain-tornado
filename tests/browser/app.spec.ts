@@ -134,7 +134,7 @@ test('every edit button works, and undo brings everything back', async ({ page }
 test('buttons show when they are unavailable, and then do nothing', async ({ page }) => {
   const unavailable = () =>
     page
-      .locator('[data-action][aria-disabled="true"]')
+      .locator('[data-action][aria-disabled="true"]:visible')
       .evaluateAll((all) => all.map((item) => item.getAttribute('aria-label')));
   expect(await unavailable()).toEqual([
     'Undo',
@@ -230,7 +230,7 @@ for (const action of ['Rename', 'Add child']) {
 
 test('fits a small screen', async ({ page }) => {
   await page.setViewportSize({ width: 380, height: 700 });
-  await button(page, 'Show notes').click();
+  await button(page, 'Notes').click();
   await button(page, 'Fit').click();
   await expect(notes(page)).toBeInViewport({ ratio: 1 });
   await expect(node(page, 'Community garden')).toBeInViewport({ ratio: 1 });

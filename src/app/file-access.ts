@@ -21,7 +21,8 @@ export function downloadText(text: string, name: string, format: FileFormat): vo
 export function chooseFile(accept: string, onChosen: (file: File) => void): void {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = accept;
+  // Phones do not know the ending of our files and would not let the user choose them.
+  if (!matchMedia('(pointer: coarse)').matches) input.accept = accept;
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     if (file) onChosen(file);

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" href="/src/app/icon.svg" />
     <link rel="apple-touch-icon" href="/src/app/icons/icon-apple-180.png" />
     <!-- The bar of an installed application. -->
@@ -36,6 +36,20 @@
       <h1>
         <img src="/src/app/icon.svg" alt="" width="22" height="22" /><span>BrainTornado</span>
       </h1>
+      <!-- On small screens; the toolbar is a menu there. See src/app/small-screen.ts. -->
+      <div id="top-bar" class="small-screen" role="toolbar" aria-label="Main">
+        <button type="button" data-action="undo" data-icon="undo" aria-label="Undo"></button>
+        <button type="button" data-action="redo" data-icon="redo" aria-label="Redo"></button>
+        <button type="button" data-action="fit-to-view" data-icon="fit" aria-label="Fit"></button>
+        <button type="button" data-command="find" data-icon="find" aria-label="Find"></button>
+        <button
+          type="button"
+          id="open-menu"
+          popovertarget="toolbar"
+          data-icon="menu"
+          aria-label="Menu"
+        ></button>
+      </div>
       <div id="toolbar" role="toolbar" aria-label="Tools">
         <div role="group" aria-label="Document">
           <button type="button" data-command="new" data-icon="new" aria-label="New"></button>
@@ -113,7 +127,7 @@
             aria-label="Change arrows"
           ></button>
         </div>
-        <div role="group" aria-label="Move">
+        <div role="group" aria-label="Move" data-stays-open>
           <button
             type="button"
             data-action="move-up"
@@ -224,39 +238,70 @@
       </aside>
     </main>
     <footer>
-      <span id="document-state">Unsaved changes</span>
-      <span id="path"></span>
-      <span id="facts"></span>
-      <div id="view-bar" role="toolbar" aria-label="View">
+      <div id="status-bar">
+        <span id="document-state">Unsaved changes</span>
+        <span id="path"></span>
+        <span id="facts"></span>
+        <div id="view-bar" role="toolbar" aria-label="View" data-stays-open>
+          <button
+            type="button"
+            data-action="zoom-out"
+            data-icon="zoom-out"
+            aria-label="Zoom out"
+          ></button>
+          <span id="zoom"></span>
+          <button
+            type="button"
+            data-action="zoom-in"
+            data-icon="zoom-in"
+            aria-label="Zoom in"
+          ></button>
+          <button type="button" data-action="fit-to-view" data-icon="fit" aria-label="Fit"></button>
+          <button
+            type="button"
+            id="toggle-map"
+            data-command="map"
+            data-icon="map"
+            aria-label="Map"
+            aria-pressed="true"
+          ></button>
+          <button
+            type="button"
+            id="show-details"
+            data-icon="details"
+            popovertarget="details"
+            aria-label="Document details"
+          ></button>
+        </div>
+      </div>
+      <div id="edit-bar" class="small-screen" role="toolbar" aria-label="Edit ideas">
         <button
           type="button"
-          data-action="zoom-out"
-          data-icon="zoom-out"
-          aria-label="Zoom out"
-        ></button>
-        <span id="zoom"></span>
-        <button
-          type="button"
-          data-action="zoom-in"
-          data-icon="zoom-in"
-          aria-label="Zoom in"
-        ></button>
-        <button type="button" data-action="fit-to-view" data-icon="fit" aria-label="Fit"></button>
-        <button
-          type="button"
-          id="toggle-map"
-          data-command="map"
-          data-icon="map"
-          aria-label="Map"
-          aria-pressed="true"
+          data-action="add-child"
+          data-icon="add-child"
+          aria-label="Add child"
         ></button>
         <button
           type="button"
-          id="show-details"
-          data-icon="details"
-          popovertarget="details"
-          aria-label="Document details"
+          data-action="add-sibling"
+          data-icon="add-sibling"
+          aria-label="Add sibling"
         ></button>
+        <button type="button" data-action="rename" data-icon="rename" aria-label="Rename"></button>
+        <button type="button" data-command="notes" data-icon="notes" aria-label="Notes"></button>
+        <button
+          type="button"
+          data-action="refer"
+          data-icon="refer"
+          aria-label="Add reference"
+        ></button>
+        <button
+          type="button"
+          data-action="toggle-collapsed"
+          data-icon="collapse"
+          aria-label="Collapse"
+        ></button>
+        <button type="button" data-action="delete" data-icon="delete" aria-label="Delete"></button>
       </div>
     </footer>
     <section id="details" popover aria-labelledby="details-title" tabindex="-1">
@@ -292,7 +337,7 @@
     <dialog id="help" aria-labelledby="help-title">
       <form method="dialog">
         <div class="panel-title">
-          <h2 id="help-title">Keyboard and mouse</h2>
+          <h2 id="help-title">Keys and gestures</h2>
           <button type="button" id="sample">Open the sample</button>
           <button value="close" data-icon="close" aria-label="Close help" autofocus></button>
         </div>

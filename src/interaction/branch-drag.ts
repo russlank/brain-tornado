@@ -15,7 +15,7 @@ export interface DragHandler {
 const DRAG_THRESHOLD = 5;
 
 /**
- * Recognizes dragging a node with the main button. Escape, a lost pointer and aborting the signal
+ * Recognizes dragging a node with the main button; `attachTouchInput` does it for fingers. Escape, a lost pointer and aborting the signal
  * cancel the drag. Returns a function that cancels the current drag, if there is one.
  */
 export function attachBranchDrag(
@@ -46,7 +46,7 @@ export function attachBranchDrag(
   const cancel = () => end(() => handler.cancel());
 
   const onDown = (event: PointerEvent) => {
-    if (isDragging) return;
+    if (isDragging || event.pointerType === 'touch') return;
     const hit = target.hitTest(event.target);
     if (event.button !== 0 || hit?.part !== 'node') return;
     press = {

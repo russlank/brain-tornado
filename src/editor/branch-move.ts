@@ -1,6 +1,6 @@
 import type { DocumentSnapshot, NodeId, SingleCommand } from '../core/index.ts';
 import type { Point } from '../geometry/index.ts';
-import type { DragHandler } from '../interaction/index.ts';
+import type { HoldHandler } from '../interaction/index.ts';
 import { findDropPlace, type DropPlace } from '../layout/index.ts';
 import type { DragPreview, SvgDiagram } from '../renderer-svg/index.ts';
 import { toWorld, type ViewState } from '../view/index.ts';
@@ -8,7 +8,7 @@ import { toWorld, type ViewState } from '../view/index.ts';
 type MoveCommand = Extract<SingleCommand, { type: 'move-branches' }>;
 
 /** Turns a drag gesture into a preview and, when it ends at a valid place, into one command. */
-export class BranchMove implements DragHandler {
+export class BranchMove implements HoldHandler {
   readonly #view: ViewState;
   readonly #diagram: SvgDiagram;
   readonly #onStart: () => void;
@@ -28,11 +28,22 @@ export class BranchMove implements DragHandler {
     this.#execute = execute;
   }
 
+  /** Shows what would move, without selecting it yet. */
+  hold(nodeId: NodeId): void {
+    this.#diagram.showDrag({
+      draggedIds: this.#branchesWith(nodeId),
+      place: undefined,
+      parentId: undefined,
+    });
+    // Not on all devices.
+    navigator.vibrate?.(15);
+  }
+
   /** Dragging a selected node takes the whole selection along. */
   start(nodeId: NodeId): void {
     this.#onStart();
+    this.#draggedIds = this.#branchesWith(nodeId);
     if (!this.#view.selectedIds.includes(nodeId)) this.#view.select(nodeId);
-    this.#draggedIds = this.#view.document.topmostOf(this.#view.selectedIds);
   }
 
   move(point: Point): void {
@@ -58,6 +69,11 @@ export class BranchMove implements DragHandler {
     this.#draggedIds = [];
     this.#command = undefined;
     this.#diagram.showDrag();
+  }
+
+  #branchesWith(nodeId: NodeId): readonly NodeId[] {
+    const { document, selectedIds } = this.#view;
+    return document.topmostOf(selectedIds.includes(nodeId) ? selectedIds : [nodeId]);
   }
 }
 

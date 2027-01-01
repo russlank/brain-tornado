@@ -10,9 +10,11 @@ import {
   attachBranchDrag,
   attachKeyboard,
   attachMapInput,
+  attachTouchInput,
   attachViewInput,
   describeBinding,
   type KeyBinding,
+  type ViewActions,
 } from '../interaction/index.ts';
 import {
   exportSvg,
@@ -60,7 +62,8 @@ export interface Shortcut {
   readonly keys: readonly string[];
 }
 
-const FIT_PADDING = 40;
+/** Around the whole diagram; less where there is little room, as on a phone. */
+const fitPadding = ({ width, height }: Size) => (Math.min(width, height) < 360 ? 16 : 40);
 /** Leaves room for what a host may show above the edge of the diagram, such as a search field. */
 const REVEAL_MARGIN = 64;
 
@@ -263,37 +266,33 @@ export class Editor {
   #attachInput(context: ActionContext): () => void {
     const { signal } = this.#disposal;
     const { svg } = this.#diagram;
-    attachViewInput(
-      svg,
-      this.#diagram,
-      {
-        panBy: (delta) => this.view.setCamera(panBy(this.view.camera, delta)),
-        zoomAt: (point, factor) => this.#zoomAt(point, factor),
-        select: (id) => {
-          if (this.#newReference.isStarted) this.#newReference.choose(id);
-          else this.view.select(id);
-        },
-        toggleSelected: (id) => this.view.toggleSelected(id),
-        selectReference: ({ fromId, toId }) => {
-          this.#newReference.cancel();
-          this.view.selectReference(fromId, toId);
-        },
-        editLabel: ({ fromId, toId }) => {
-          this.view.selectReference(fromId, toId);
-          this.run('rename');
-        },
-        rename: (id) => {
-          this.view.select(id);
-          this.run('rename');
-        },
-        toggle: (id) => this.view.setCollapsed(id, !this.view.isCollapsed(id)),
-        openNotes: (id) => {
-          this.view.select(id);
-          this.run('show-notes');
-        },
+    const viewActions: ViewActions = {
+      panBy: (delta) => this.view.setCamera(panBy(this.view.camera, delta)),
+      zoomAt: (point, factor) => this.#zoomAt(point, factor),
+      select: (id) => {
+        if (this.#newReference.isStarted) this.#newReference.choose(id);
+        else this.view.select(id);
       },
-      signal,
-    );
+      toggleSelected: (id) => this.view.toggleSelected(id),
+      selectReference: ({ fromId, toId }) => {
+        this.#newReference.cancel();
+        this.view.selectReference(fromId, toId);
+      },
+      editLabel: ({ fromId, toId }) => {
+        this.view.selectReference(fromId, toId);
+        this.run('rename');
+      },
+      rename: (id) => {
+        this.view.select(id);
+        this.run('rename');
+      },
+      toggle: (id) => this.view.setCollapsed(id, !this.view.isCollapsed(id)),
+      openNotes: (id) => {
+        this.view.select(id);
+        this.run('show-notes');
+      },
+    };
+    attachViewInput(svg, this.#diagram, viewActions, signal);
     attachKeyboard(svg, this.#keys, (name) => this.run(name), signal);
     attachClipboard(svg, context, signal);
     const branchMove = new BranchMove(
@@ -302,7 +301,12 @@ export class Editor {
       () => this.#newReference.cancel(),
       (command) => this.#execute(command, 'Move'),
     );
-    return attachBranchDrag(svg, this.#diagram, branchMove, signal);
+    const cancelDrag = attachBranchDrag(svg, this.#diagram, branchMove, signal);
+    const cancelTouch = attachTouchInput(svg, this.#diagram, viewActions, branchMove, signal);
+    return () => {
+      cancelDrag();
+      cancelTouch();
+    };
   }
 
   #attachNotesPreview(): NotesPreview {
@@ -415,6 +419,8 @@ export class Editor {
       };
       if (delta.x !== 0 || delta.y !== 0) this.view.setCamera(panBy(this.view.camera, delta));
     }
+    // A keyboard on the screen takes room from the diagram just when a title is edited.
+    if (this.#textEditor.owner) this.#revealIsPending = true;
     this.#frame.request();
   }
 
@@ -439,7 +445,7 @@ export class Editor {
     // A hidden editor has no size; it is fitted when it appears.
     if (this.#size.width === 0 || this.#size.height === 0) return;
     if (this.#fitIsPending) {
-      this.view.setCamera(fitCamera(this.#diagram.bounds, this.#size, FIT_PADDING));
+      this.view.setCamera(fitCamera(this.#diagram.bounds, this.#size, fitPadding(this.#size)));
     } else if (this.#revealIsPending) {
       const box = this.#selectedBox;
       if (box) this.view.setCamera(revealRect(this.view.camera, box, this.#size, REVEAL_MARGIN));

@@ -3,6 +3,18 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+- BrainTornado works on phones and tablets. Small screens get large buttons above and below the diagram, and a menu with
+  the names of all others. One finger moves the view, two zoom, holding an idea lets you drag or select it, and two taps
+  rename it. See [On a phone or tablet](docs/user-guide.md#on-a-phone-or-tablet).
+- While a new reference waits for its other idea, the same button or key cancels it.
+
+### For developers
+
+- The editor understands fingers without any setting. A finger on an idea no longer drags it at once. See
+  [Controls](docs/editor.md#controls).
+
 ## [0.7.0] - 2027-01-01
 
 Nothing changes for users of the application. This version is for developers.

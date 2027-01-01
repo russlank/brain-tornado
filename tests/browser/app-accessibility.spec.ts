@@ -167,6 +167,9 @@ test('works at a width of 320 pixels', async ({ page }) => {
   for (const control of await page.locator('header button:visible, footer button:visible').all()) {
     await expect(control).toBeInViewport({ ratio: 1 });
   }
+  await button(page, 'Menu').click();
+  await expectNoViolations(page, 'menu');
+  await page.keyboard.press('Escape');
   await page.keyboard.press('F1');
   const help = page.locator('#help');
   expect(await help.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);

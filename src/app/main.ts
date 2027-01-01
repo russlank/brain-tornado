@@ -17,6 +17,8 @@ import { readPreferences, storePreferences, THEMES, type Preferences } from './p
 import { QuestionDialog } from './question-dialog.ts';
 import { RecoveryStore } from './recovery-store.ts';
 import { Recovery } from './recovery.ts';
+import { followScreenKeyboard } from './screen-keyboard.ts';
+import { SmallScreen } from './small-screen.ts';
 import { StatusBar } from './status-bar.ts';
 import { Updates } from './updates.ts';
 
@@ -30,6 +32,14 @@ type LaunchingWindow = Window & {
 let preferences = readPreferences();
 // First, so that the page appears in the right colors.
 applyTheme();
+const toolbar = element('#toolbar', HTMLElement);
+const viewBar = element('#view-bar', HTMLElement);
+const smallScreen = new SmallScreen({
+  toolbar,
+  viewBar,
+  statusBar: element('#status-bar', HTMLElement),
+});
+followScreenKeyboard();
 
 const opened = createSession(createEmptyDocument());
 if (!opened.ok) throw new Error(opened.error.message);
@@ -52,7 +62,7 @@ const notesPanel = new NotesPanel(
   {
     panel: element('#notes-panel', HTMLElement),
     field: element('#notes', HTMLTextAreaElement),
-    toggle: element('#toggle-notes', HTMLButtonElement),
+    toggles: document.querySelectorAll<HTMLElement>('[data-command="notes"]'),
   },
   editor,
   showError,
@@ -149,16 +159,18 @@ onClick('#sample', () => {
   void files.createSample();
 });
 
-const toolbar = element('#toolbar', HTMLElement);
-const viewBar = element('#view-bar', HTMLElement);
+const topBar = element('#top-bar', HTMLElement);
+const editBar = element('#edit-bar', HTMLElement);
 const exportMenu = element('#export-menu', HTMLElement);
-for (const bar of [toolbar, viewBar, exportMenu]) attachArrowKeys(bar);
+for (const bar of [topBar, toolbar, viewBar, editBar, exportMenu]) attachArrowKeys(bar);
 const AREAS: readonly Area[] = [
   { element: element('#workspace', HTMLElement), focus: () => editor.focus() },
   { element: element('#find-bar', HTMLElement), focus: () => findBar.open() },
   { element: element('#notes-panel', HTMLElement), focus: () => notesPanel.open() },
-  { element: viewBar, focus: () => focusStopOf(viewBar) },
-  { element: toolbar, focus: () => focusStopOf(toolbar) },
+  ...[viewBar, editBar, topBar, toolbar].map((bar) => ({
+    element: bar,
+    focus: () => focusStopOf(bar),
+  })),
 ];
 
 /** Everything that the application adds to the actions of the editor, with its keys. */
@@ -342,6 +354,7 @@ function focusStopOf(bar: HTMLElement): void {
 function onExportClick(selector: string, action: () => void): void {
   onClick(selector, () => {
     exportMenu.hidePopover();
+    smallScreen.closeMenu();
     action();
   });
 }

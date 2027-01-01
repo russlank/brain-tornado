@@ -63,7 +63,7 @@ test('refused notes keep the panel open', async ({ page }) => {
 
 test('the help lists the keys and starts with the standard key', async ({ page }) => {
   await page.keyboard.press('F1');
-  const help = page.getByRole('dialog', { name: 'Keyboard and mouse' });
+  const help = page.getByRole('dialog', { name: 'Keys and gestures' });
   await expect(help).toBeVisible();
   await expect(help.getByText('Move out one level')).toBeVisible();
   await help.getByRole('heading', { name: 'Mouse', exact: true }).scrollIntoViewIfNeeded();

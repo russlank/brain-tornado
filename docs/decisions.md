@@ -37,6 +37,8 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Focus on the diagram, not on its nodes](#focus-on-the-diagram-not-on-its-nodes)
 - [Keys work only in the focused diagram](#keys-work-only-in-the-focused-diagram)
 - [Every control has a key](#every-control-has-a-key)
+- [Hold to drag with a finger](#hold-to-drag-with-a-finger)
+- [One set of buttons for all screens](#one-set-of-buttons-for-all-screens)
 - [A text field above the diagram for titles](#a-text-field-above-the-diagram-for-titles)
 - [Adding an idea and naming it is one step](#adding-an-idea-and-naming-it-is-one-step)
 - [Typed text wins](#typed-text-wins)
@@ -290,6 +292,31 @@ get past it. A help text written by hand would soon be wrong.
 
 **Cost:** The application takes some keys from the browser, for example Ctrl+F. The search of the browser
 would not find ideas in collapsed branches.
+
+### Hold to drag with a finger
+
+**Choice:** One finger always moves the view. An idea is dragged only after it was held for a moment. Holding and
+releasing adds it to the selection. This is a recognizer of its own, `touch-input.ts`, beside the ones for the mouse. All
+of them start the same actions.
+
+**Why:** On a phone, ideas fill most of the screen. If a finger on an idea dragged it at once, every attempt to look around
+would change the document. Holding is also how lists on phones work. Fingers need rules that a mouse does not, such as
+waiting and a second finger, and mixing both would make each harder to follow.
+
+**Cost:** Nothing on the screen says that holding works, so the help and the user guide must. We count double taps
+ourselves, because not all browsers report them. We also look up what lies under the finger ourselves: Chromium reports a tap on
+the end of a title as a tap on the small circle beside it, which would collapse the branch.
+
+### One set of buttons for all screens
+
+**Choice:** On a small screen, the same toolbar opens as a menu with names. Only two short bars with the most frequent
+actions are added. The size of the window decides, not the kind of device.
+
+**Why:** A separate page for phones would lack every new button until somebody thinks of it. In this way, a new button in the
+toolbar is in the menu at once. A narrow window on a computer gets the same layout.
+
+**Cost:** Less frequent actions, such as saving, need two taps. Some actions have two buttons in the page, of which one is
+hidden.
 
 ### A text field above the diagram for titles
 

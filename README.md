@@ -32,7 +32,8 @@ from the first loose thought to sharing the result.
 - **Connected.** Dotted lines join ideas that belong together across branches, with or without arrows and a label.
 - **Safe.** Every step can be undone, files are checked before they replace your work, and unsaved work
   can be recovered after a crash.
-- **At hand.** Install it like a program. It then starts from the desktop, also without a connection.
+- **At hand.** It also has a layout and gestures for phones and tablets. Install it like a program, and it starts without a
+  connection.
 - **Open.** Documents are readable JSON. Exchange them as Markdown, and export pictures as SVG.
 - **Yours.** Nothing leaves your device.
 - **Embeddable.** The editor needs no framework, and the document engine also works without a browser.
@@ -84,8 +85,8 @@ package and this documentation. The reasons for each important choice, and what 
 in [Design decisions](docs/decisions.md).
 
 **The state.** All of this works today; the [changelog](CHANGELOG.md) lists what each version brought. The API may
-still change before version 1.0.0, and BrainTornado is a working name. It is made for one person at a time on a desktop computer: there is no
-shared editing, and touch screens are not tested. See [Limitations](#limitations).
+still change before version 1.0.0, and BrainTornado is a working name. It is made for one person at a time: there is no
+shared editing. See [Limitations](#limitations).
 
 ## Start
 
@@ -213,7 +214,9 @@ action, command and file format.
 ## Limitations
 
 - Browsers: the current desktop versions of Chromium, Firefox and WebKit are tested, on Linux. Safari
-  on a Mac, phones, tablets and touch screens are not.
+  on a Mac is not.
+- Phones and tablets: the layout and the gestures are tested in the same browsers with simulated fingers, but not on real
+  devices or with their keyboards.
 - Screen readers have not been tried. Automatic accessibility checks pass.
 - Every idea has one parent. There can be one reference between two ideas. There are no images, and
   the application has no shared editing.

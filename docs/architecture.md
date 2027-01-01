@@ -121,11 +121,12 @@ export function runCommand(
 ### Each module has one reason to change
 
 Files are small and named after their job. Dragging a branch is a good example. It could be one big
-function, but it is four pieces, and each can change without the others:
+function, but it is five pieces, and each can change without the others:
 
 | Question                           | Answered by                        | Tested            |
 | ---------------------------------- | ---------------------------------- | ----------------- |
 | Is this a drag, a click, a cancel? | `src/interaction/branch-drag.ts`   | In browsers       |
+| The same question for fingers      | `src/interaction/touch-input.ts`   | In browsers       |
 | Which place is at this point?      | `src/layout/drop-place.ts`         | Without a browser |
 | What would the drop do?            | `src/editor/branch-move.ts`        | In browsers       |
 | How does the preview look?         | `src/renderer-svg/drop-preview.ts` | In browsers       |
@@ -378,17 +379,17 @@ svg.bt-diagram            role="tree", the only element that takes the focus
 
 `Editor` connects the parts and schedules drawing. What the user can do is spread over small files:
 
-| File                              | Job                                                        |
-| --------------------------------- | ---------------------------------------------------------- |
-| `actions.ts`                      | A table of named actions: label, whether available, effect |
-| `reference-actions.ts`            | The part of this table for references                      |
-| `default-keys.ts`                 | Which key starts which action                              |
-| `text-editor.ts`, `text-edits.ts` | The text field, and what its text does to the document     |
-| `branch-move.ts`                  | Turns a drag into a preview and one command                |
-| `new-reference.ts`                | Chooses the other idea of a new reference                  |
-| `clipboard.ts`                    | Copy, cut and paste                                        |
-| `notes-preview.ts`                | Shows notes while the pointer rests on their mark          |
-| `frame-scheduler.ts`              | Combines all requests before the next frame into one       |
+| File                              | Job                                                              |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `actions.ts`                      | A table of named actions: label, whether available, effect       |
+| `reference-actions.ts`            | The part of this table for references                            |
+| `default-keys.ts`                 | Which key starts which action                                    |
+| `text-editor.ts`, `text-edits.ts` | The text field, and what its text does to the document           |
+| `branch-move.ts`                  | Turns a drag with mouse or finger into a preview and one command |
+| `new-reference.ts`                | Chooses the other idea of a new reference                        |
+| `clipboard.ts`                    | Copy, cut and paste                                              |
+| `notes-preview.ts`                | Shows notes while the pointer rests on their mark                |
+| `frame-scheduler.ts`              | Combines all requests before the next frame into one             |
 
 Keys, toolbar buttons and hosts all go through `editor.run(name)`, so they cannot behave differently:
 
@@ -413,6 +414,7 @@ flowchart TD
     Main --> Notes[notes-panel]
     Main --> Commands["commands<br/>keys and buttons"]
     Main --> Find[find-bar]
+    Main --> Small["small-screen, screen-keyboard<br/>phones"]
     Main --> Status["status-bar, details-panel"]
     Main --> Help[help-dialog]
     Main --> Preferences["preferences<br/>colors, map, auto-save"]
@@ -433,6 +435,11 @@ flowchart TD
     Files --> Question[question-dialog]
     Recovery --> Store["recovery-store<br/>one entry for each page"]
 ```
+
+**Small screens** have no page of their own. `small-screen.ts` turns the toolbar into a menu and moves the buttons for the
+view into it, and two short bars with the most frequent actions appear. Their buttons have the same `data-action` and
+`data-command` attributes as all others, so nothing is programmed twice. `data-layout` tells the style sheet which layout it is.
+`screen-keyboard.ts` tells it how much of the page a keyboard on the screen covers.
 
 Left out of the picture are three small helpers: `icons`, `identity` for the version and commit, and `arrow-keys` for moving inside a bar and between
 the areas of the window.

@@ -58,7 +58,20 @@ export function fillHelp(
     [mod.replace(/C$/, 'XCV'[i] ?? '')],
   ]);
   const keysOfRename = editor.shortcuts.find(({ action }) => action === 'rename')?.keys ?? [];
+  const touch = section('Touch screen', [
+    ['Select', ['Tap']],
+    ['Rename', ['Tap twice']],
+    ['Edit a label', ['Tap the line twice']],
+    ['Move the view', ['Drag with one finger']],
+    ['Zoom', ['Two fingers']],
+    ['Move a branch', ['Hold it, then drag']],
+    ['Cancel that', ['Second finger']],
+    ['Select several', ['Hold it, then release']],
+    ['Read or edit notes', ['Tap the notes mark']],
+  ]);
+  const isTouch = matchMedia('(pointer: coarse)').matches;
   container.replaceChildren(
+    ...(isTouch ? [touch] : []),
     section('Ideas', [...rowsOf('Ideas'), ...clipboard]),
     section('References', [...rowsOf('References'), ['Edit the label', keysOfRename]]),
     section('Move ideas', rowsOf('Move')),
@@ -84,6 +97,7 @@ export function fillHelp(
       ['Read notes', ['Point at the notes mark']],
       ['Edit notes', ['Click the notes mark']],
     ]),
+    ...(isTouch ? [] : [touch]),
   );
 }
 

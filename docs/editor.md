@@ -151,6 +151,20 @@ again.
 | Wheel or two fingers on a trackpad                  | Pan; with Shift, a wheel pans sideways                                  |
 | Ctrl with the wheel, or pinch on a trackpad         | Zoom at the pointer                                                     |
 
+On touch screens:
+
+| Fingers                                 | Action                                                                                                |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Tap                                     | The same as a click                                                                                   |
+| Tap twice                               | The same as a double-click                                                                            |
+| One finger                              | Pan, wherever it starts                                                                               |
+| Two fingers                             | Pan and zoom                                                                                          |
+| Hold an idea for 0.4 seconds, then drag | Move its branch, or all selected branches. Near an edge, the view follows. A second finger cancels it |
+| Hold an idea, then release              | Add it to the selection or remove it                                                                  |
+
+The diagram keeps these gestures for itself, so a page around it cannot be scrolled with a finger on the diagram. The targets
+for the circle, the notes mark and dotted lines are larger there. Nothing has to be switched on.
+
 The option `keys` replaces all keys. Start from `DEFAULT_KEYS` to change only some:
 
 ```ts
@@ -166,7 +180,8 @@ const keys = [
 
 Titles are edited in a normal text field on top of the idea, so text selection, spelling and input
 methods work as everywhere. Enter, Tab and leaving the field keep the text, Shift+Enter starts a new
-line, and Escape restores the old title. While an input method composes a word, Enter and Escape
+line, and Escape restores the old title. A keyboard on a screen has no Shift+Enter, and its Enter key always finishes the
+title. While an input method composes a word, Enter and Escape
 belong to it. Adding an idea and typing its title is one undo step, and a new idea that stays without
 a title is removed again. A title that the session refuses stays open for correction.
 
@@ -188,7 +203,7 @@ elsewhere leave the document as it is. A move is one undo step, however many bra
 
 R starts a new reference at the active idea. Until the other idea is chosen, everything else still works:
 the user can go around, zoom and expand branches. A message in the corner tells what to do, and is announced to
-screen readers. Escape, a drag, and any change to the document end it. A new reference has one arrow. If the
+screen readers. Escape, the action `refer` at the same idea, a drag, and any change to the document end it. A new reference has one arrow. If the
 two ideas are connected already, their reference is selected instead.
 
 **Labels** are optional. F2 or a double-click on the line opens the same text field as for titles, and an empty text
@@ -235,9 +250,9 @@ has ideas. `view.selectReference(a, b)` selects from code.
 - Pasting plain text from other programs does nothing.
 - References have no color or shape that the user can choose. A line can pass behind ideas that are in its way.
 - A copy does not keep references that lead to ideas outside it, not even within the same document.
-- The view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
-- On touch screens, which are untested, one finger pans or drags an idea; there is no pinch zoom, but
-  the zoom buttons of the application work.
+- With a mouse, the view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
+- Touch is tested with simulated fingers, not on real devices. Notes are not shown while a finger rests on their mark; a tap
+  asks the host to show them.
 - The style is an inline `<style>` element. A page with a Content Security Policy must allow inline
   styles.
 - Tested in the desktop versions of Chromium, Firefox and WebKit that Playwright provides, on Linux.

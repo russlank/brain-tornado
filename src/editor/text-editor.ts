@@ -24,6 +24,10 @@ export interface TextFont {
 /** Below this scale the text of the diagram is too small to edit comfortably. */
 const MIN_EDIT_SCALE = 0.85;
 const MIN_WIDTH = 160;
+/** Safari on phones enlarges the page for a field with smaller letters. */
+const MIN_TOUCH_FONT = 16;
+/** Between the field and the edges of a small screen. */
+const TOUCH_MARGIN = 8;
 
 /**
  * Edits one title or label in a normal text field above the diagram, so that selection, clipboard,
@@ -35,6 +39,8 @@ export class TextEditor {
   readonly #font: TextFont;
   /** Called when a key ended the edit, so that the focus can go back to the diagram. */
   readonly #onKeyboardEnd: () => void;
+  /** The last key was Shift+Enter. */
+  #breakIsWanted = false;
   #current:
     | {
         readonly edit: TextEdit;
@@ -61,6 +67,7 @@ export class TextEditor {
     field.className = 'bt-text-editor';
     field.setAttribute('aria-label', edit.name);
     field.rows = 1;
+    field.enterKeyHint = 'done';
     field.value = edit.text;
     Object.assign(field.style, {
       position: 'absolute',
@@ -77,6 +84,7 @@ export class TextEditor {
       outline: 'none',
     });
     field.addEventListener('keydown', (event) => this.#onKeyDown(event));
+    field.addEventListener('beforeinput', (event) => this.#onBeforeInput(event));
     field.addEventListener('input', () => this.#fitHeight());
     field.addEventListener('blur', () => {
       // The field stays the active element when only the browser window loses the focus.
@@ -92,10 +100,18 @@ export class TextEditor {
   place(box: Rect, scale: number): void {
     const field = this.#current?.field;
     if (!field) return;
-    const textScale = Math.max(MIN_EDIT_SCALE, scale);
-    const width = Math.max(MIN_WIDTH, box.width, (box.width / scale) * textScale) + 8;
+    const isTouch = matchMedia('(pointer: coarse)').matches;
+    const minScale = isTouch ? MIN_TOUCH_FONT / this.#font.size : MIN_EDIT_SCALE;
+    const textScale = Math.max(minScale, scale);
+    let width = Math.max(MIN_WIDTH, box.width, (box.width / scale) * textScale) + 8;
+    let left = box.x + (box.width - width) / 2;
+    if (isTouch) {
+      const available = this.#host.clientWidth - 2 * TOUCH_MARGIN;
+      width = Math.min(width, available);
+      left = Math.min(Math.max(TOUCH_MARGIN, left), TOUCH_MARGIN + available - width);
+    }
     Object.assign(field.style, {
-      left: `${box.x + (box.width - width) / 2}px`,
+      left: `${left}px`,
       top: `${box.y - 2}px`,
       width: `${width}px`,
       minHeight: `${box.height + 4}px`,
@@ -137,7 +153,16 @@ export class TextEditor {
     field?.remove();
   }
 
+  /** Some keyboards on a screen do not tell which key was pressed, only that a line should end. */
+  #onBeforeInput(event: InputEvent): void {
+    const isBreak = ['insertLineBreak', 'insertParagraph'].includes(event.inputType);
+    if (!isBreak || this.#breakIsWanted || event.isComposing) return;
+    event.preventDefault();
+    if (this.commit()) this.#onKeyboardEnd();
+  }
+
   #onKeyDown(event: KeyboardEvent): void {
+    this.#breakIsWanted = event.key === 'Enter' && event.shiftKey;
     // Enter and Escape also confirm or reject a word in an input method. Safari ends the
     // composition before it reports that key, and marks the key only with the code 229.
     if (event.isComposing || event.keyCode === 229) return;

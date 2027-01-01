@@ -5,7 +5,8 @@ technical knowledge. To try the application, open
 [brain.digixoil.se](https://brain.digixoil.se/). You can also
 [run it on your own computer](deployment.md#on-your-own-computer).
 
-On a Mac, use Cmd where this page says Ctrl.
+On a Mac, use Cmd where this page says Ctrl. On a phone or tablet, start with
+[On a phone or tablet](#on-a-phone-or-tablet).
 
 - [Your first tree](#your-first-tree)
 - [The window](#the-window)
@@ -25,6 +26,7 @@ On a Mac, use Cmd where this page says Ctrl.
 - [Unsaved work and recovery](#unsaved-work-and-recovery)
 - [Colors](#colors)
 - [Document details](#document-details)
+- [On a phone or tablet](#on-a-phone-or-tablet)
 - [Work with the keyboard only](#work-with-the-keyboard-only)
 - [When something is not as expected](#when-something-is-not-as-expected)
 
@@ -135,7 +137,7 @@ The tree stays as it is: no idea moves.
 
 1. Select the idea where the line should start.
 2. Press **R**, or click the button with the two boxes and the dotted line.
-3. Click the other idea. Or go there with the arrow keys and press Enter. Escape cancels.
+3. Click the other idea. Or go there with the arrow keys and press Enter. Escape or the same button cancels.
 
 ![A dashed preview leads from Herbs to Small yearly fee. A message says what to do next.](images/new-reference.png)
 
@@ -220,7 +222,7 @@ you see now. Click or drag on the map to go somewhere else.
 
 ![The diagram is enlarged. The map in the corner shows the whole tree with a frame.](images/map.png)
 
-Alt+M switches the map off and on. It is left out when the window is very small.
+Alt+M switches the map off and on. It is left out when the window is very small, as on a phone.
 
 ## Undo
 
@@ -367,6 +369,44 @@ Alt+I, or the last button at the bottom, shows what the program knows about the 
 
 The useful lines in daily work are "Undo", which says what Ctrl+Z would take back, "File", which says where
 Ctrl+S writes, "Auto-save", and "Recovery copy", which says when your unsaved work was last stored, or that this is not possible. If you report a problem, please include "Version".
+
+## On a phone or tablet
+
+Everything from this guide is there, in a layout for small screens:
+
+| The diagram                                                                                             | The menu                                                                         | Moving a branch                                                                            |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| ![A phone with five buttons above the diagram and seven below it. Herbs is selected.](images/phone.png) | ![The menu covers the lower part and names every button.](images/phone-menu.png) | ![A frame around What to grow shows where the held idea will land.](images/phone-drag.png) |
+
+- **Below the diagram** are the buttons for the selected idea: add a child, add a sibling, rename, notes, add a
+  reference, collapse, delete.
+- **Above it** are undo, redo, fit, find and the **menu**, which has everything else with its name: files, moving, zoom,
+  colors, help.
+
+A tablet has room for the same bars as a computer. It gets larger buttons, and the gestures are the same.
+
+| To                                    | Do this                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Select an idea or a dotted line       | Tap it                                                                                      |
+| Rename an idea, or edit a label       | Tap it twice                                                                                |
+| Move the view                         | Drag with one finger, also when it starts on an idea                                        |
+| Zoom                                  | Two fingers                                                                                 |
+| Move a branch                         | Hold the idea until it turns pale, then drag. Near the edge of the screen, the view follows |
+| Keep it where it was                  | Put a second finger on the screen before you let go                                         |
+| Select several ideas                  | Hold each of the others for a moment, then let go                                           |
+| Hide or show a branch                 | Tap the circle beside the idea                                                              |
+| Read or edit the notes                | Tap the round mark at the corner of the idea                                                |
+| Finish a title                        | The Enter key of the keyboard on the screen, or tap somewhere else                          |
+| Move an idea one step, for example up | The menu, under "Move". It stays open, so you can do several steps                          |
+
+Three things are different from a computer:
+
+- Saving downloads a file, and the browser decides where it goes. To go on later, choose "Open" in the menu and look
+  for it among the downloads.
+- There are no buttons for copy, cut and paste. "Duplicate" is in the menu, and the keys work with a connected keyboard.
+- A title cannot get a second line with the keyboard on the screen. Longer text belongs in the notes.
+
+You can also [install it](#install-it-like-a-program), and then it uses the whole screen.
 
 ## Work with the keyboard only
 

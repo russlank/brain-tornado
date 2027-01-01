@@ -13,8 +13,9 @@ export function createReferenceActions(context: ActionContext) {
         const { activeId, selectedIds } = view;
         if (activeId === undefined) return;
         const [first, second] = selectedIds;
-        if (newReference.isStarted) newReference.choose(activeId);
-        else if (selectedIds.length === 2 && first !== undefined && second !== undefined) {
+        if (newReference.isStarted) {
+          if (!newReference.choose(activeId)) newReference.cancel();
+        } else if (selectedIds.length === 2 && first !== undefined && second !== undefined) {
           connect(first, second);
         } else newReference.start(activeId);
       },

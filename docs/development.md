@@ -99,6 +99,8 @@ To see the same engine on a server, go on with the [server example](../examples/
 | Line breaks in titles                | `src/layout/wrap-text.ts`               | `tests/layout/wrap-text.test.ts`                |
 | Where a dragged branch lands         | `src/layout/drop-place.ts`              | `tests/layout/drop-place.test.ts`               |
 | When a movement counts as a drag     | `src/interaction/`                      | `tests/browser/editing.spec.ts`                 |
+| Gestures with fingers                | `src/interaction/touch-input.ts`        | `tests/browser/touch.spec.ts`                   |
+| The layout for phones                | `src/app/small-screen.ts`, `app.css`    | `tests/browser/app-small-screen.spec.ts`        |
 | Colors, fonts, sizes in the diagram  | `src/renderer-svg/style.ts`             | `tests/browser/app-accessibility.spec.ts`       |
 | The elements of an idea              | `src/renderer-svg/node-element.ts`      | `tests/browser/editor.spec.ts`                  |
 | The exported picture                 | `src/renderer-svg/export-svg.ts`        | `tests/browser/export.spec.ts`                  |
@@ -341,6 +343,18 @@ Rules for browser tests:
 - A test may skip a browser only when Playwright cannot do there what the test needs. Input methods, for
   example, can be simulated only in Chromium.
 
+**Fingers.** Playwright itself can only tap. `touch.spec.ts` therefore reports the other movements as a browser would, in all
+three browsers, and one test uses several real touch points in Chromium. What no test can show is a keyboard on a
+screen, the feeling of a gesture, and how a phone chooses files. To try that, connect the phone to the same network and run:
+
+```sh
+npm run build
+npm run preview -- --host    # prints an address for other devices
+```
+
+Anyone in that network can then open the page, so stop it afterwards. The address has no HTTPS, so installing and recovery do
+not work there.
+
 **Accessibility.** `app-accessibility.spec.ts` checks the page with
 [axe-core](https://github.com/dequelabs/axe-core) in its main states, in light and dark colors, and
 measures the contrast of the diagram itself, which axe does not judge. Add new dialogs and menus there.
@@ -394,7 +408,8 @@ breaks. Copy the new code, and check whether the text around it is still true. T
 links between the pages and to files.
 
 **Pictures** are taken from the running application, those of the user guide by
-`tests/images/user-guide.spec.ts`, those of the server example by `tests/images/server.spec.ts`, and the others by
+`tests/images/user-guide.spec.ts`, those of a phone by
+`tests/images/phone.spec.ts`, those of the server example by `tests/images/server.spec.ts`, and the others by
 `tests/images/images.spec.ts`. After a visible change, run
 `npm run docs:images` and look at the results before you commit them. Without a visible change, the files stay
 the same: they are made without the commit that the help otherwise shows. The picture for [previews of links](deployment.md#previews-of-links),

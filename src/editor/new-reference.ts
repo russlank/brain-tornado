@@ -2,7 +2,8 @@ import type { DocumentSession, NodeId } from '../core/index.ts';
 import type { SvgDiagram } from '../renderer-svg/index.ts';
 import type { ViewState } from '../view/index.ts';
 
-const HINT = 'Click the other idea, or go there and press Enter. Escape cancels.';
+const HINT =
+  'Click or tap the other idea, or go there and press Enter. Escape or the same action again cancels.';
 
 /**
  * Adds a reference in two steps: `start` at one idea, then `choose` the other one. Meanwhile the
@@ -47,12 +48,13 @@ export class NewReference {
     this.draw();
   }
 
-  /** The idea where it starts cannot be the other one too, so nothing happens then. */
-  choose(toId: NodeId): void {
+  /** Returns false for the idea where it starts, which cannot be the other one too. */
+  choose(toId: NodeId): boolean {
     const fromId = this.#fromId;
-    if (fromId === undefined || toId === fromId) return;
+    if (fromId === undefined || toId === fromId) return false;
     this.cancel();
     this.#connect(fromId, toId);
+    return true;
   }
 
   cancel(): void {
