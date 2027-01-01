@@ -18,6 +18,9 @@ applications can embed.
 **[Try it now at brain.digixoil.se](https://brain.digixoil.se/).** There is nothing to install, and your ideas stay on
 your device there too. Press F1 and "Open the sample" for a tree to play with.
 
+**[Watch the five-minute video](https://youtu.be/uiT_oVP4Os4).** A broken toaster turns into the plan for a repair café,
+from the first loose thought to sharing the result.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/application-dark.png">
   <img alt="The application: a tree of ideas about a community garden, with a row of icons above and a status bar below." src="docs/images/application-light.png">
