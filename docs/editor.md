@@ -56,11 +56,11 @@ update();
 The names are in `src/editor/actions.ts`. The application's toolbar works exactly this way.
 
 `editor.show({ nodeId })` selects an idea and brings it into view, also when its branch is collapsed.
-`editor.show({ fromId, toId })` does the same with a reference. These are the matches of `findText` from the core, so the
+`editor.show({ fromId, toId })` does the same with a reference. These are the matches of `findItems` from the core, so the
 two make a search, as in `src/ui/find-bar.ts`:
 
 ```ts
-const [first] = findText(session.document, 'water');
+const [first] = findItems(session.document, readQuery('water'));
 if (first) editor.show(first);
 ```
 
@@ -80,6 +80,30 @@ Without the option, the mark is still there and a click on it selects the idea.
 
 ![A small window beside the mark shows the notes of Vegetables.](images/notes-preview.png)
 
+## Tags and filter
+
+Tags are words with a `#` in titles and notes, see [the core](core.md#search-and-tags). The editor colors them in titles and shows those
+of the notes as labels below the title. With the option `onChooseTag`, the labels can be clicked. What happens then is up to the
+host, for example a filter:
+
+```ts
+const editor: Editor = new Editor(container, session, { onChooseTag: (tag) => showOnly(tag) });
+
+function showOnly(text: string) {
+  const query = readQuery(text);
+  editor.view.setFilter((document) => ideasOf(findItems(document, query)));
+}
+```
+
+`view.setFilter` takes a function that chooses ideas from a document. The editor shows them and everything above them. It calls the
+function again after each change of the document. `view.setFilter()` shows everything again, and so does loading a document.
+Like the selection, the filter belongs to one editor and is not saved.
+
+Ideas that the user selects, adds or expands stay visible, so nothing disappears while somebody works on it. `view.isFiltered`
+tells whether there is a filter, and `view.hiddenCountOf(id)` how many ideas below one are not shown.
+
+![Only the ideas with one tag and the paler ones above them are left.](images/filter.png)
+
 ## Map
 
 With the option `map: true`, a small map of the whole diagram appears in the corner while a part of the
@@ -92,7 +116,7 @@ when the diagram is smaller than 480 × 320 pixels.
 ## SVG export
 
 `editor.exportSvg()` returns `{ text, hiddenCount }`: the content of a file, and the number of ideas
-missing in it because their branch is collapsed. References are included. `exportSvg({ includeCollapsed: true })` includes them.
+missing in it because their branch is collapsed or the filter hides them. `exportSvg({ includeHidden: true })` includes them. References and tags are in it.
 The file shows the whole diagram whatever the zoom, always in light colors, without selection or
 controls. It contains no scripts, links or other resources. Titles are shortened as on the screen, and
 the full title is the tooltip. Notes are not included. Characters that XML does not allow are replaced.
@@ -147,6 +171,7 @@ again.
 | Click the circle beside an idea                     | Collapse or expand its branch; a number tells how many ideas are hidden |
 | Rest on the notes mark                              | Read the notes                                                          |
 | Click the notes mark                                | Show the notes, if the host can                                         |
+| Click a tag below a title                           | Choose it, if the host uses tags                                        |
 | Click or drag on the map                            | Go to that place                                                        |
 | Drag the background, or drag with the middle button | Pan                                                                     |
 | Wheel or two fingers on a trackpad                  | Pan; with Shift, a wheel pans sideways                                  |

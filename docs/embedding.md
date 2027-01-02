@@ -44,6 +44,8 @@ A third argument has the options. All of them can be left out:
 | `fontFamily`  | Font of the titles                                                            |
 | `onRejected`  | Gets the error when an edit was refused, to tell the user why                 |
 | `onShowNotes` | Opens your field for [notes](editor.md#notes)                                 |
+| `onMessage`   | Gets what the user should know about an action, such as deleted hidden ideas  |
+| `onChooseTag` | Gets the [tag](editor.md#tags-and-filter) whose label was clicked             |
 | `map`         | Shows a [small map](editor.md#map) while a part of the diagram is out of view |
 | `keys`        | Replaces the [keys](editor.md#controls)                                       |
 

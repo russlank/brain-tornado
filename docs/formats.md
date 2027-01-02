@@ -47,7 +47,7 @@ source, and says how. Each kind of warning is reported once, with the first line
 | Markdown | Exchange       | Titles, notes, hierarchy, order and references     |
 | SVG      | Export picture | The drawing; see [editor.md](editor.md#svg-export) |
 
-Selection, zoom, collapsed branches and undo history belong to the view or session and are in no file.
+Selection, zoom, collapsed branches, filter and undo history belong to the view or session and are in no file.
 
 ## JSON
 

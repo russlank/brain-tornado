@@ -52,20 +52,20 @@ An arrow means "imports". All of them point towards the core, and the core impor
 the picture: the editor and the renderer also use the core directly, and all parts except the formats,
 the core and the application use `src/geometry`.
 
-| Part         | Folder              | Responsibility                                           | Must not know                |
-| ------------ | ------------------- | -------------------------------------------------------- | ---------------------------- |
-| Core         | `src/core/`         | Documents, commands, undo, change events                 | Browser, pictures, files     |
-| Geometry     | `src/geometry/`     | Points, sizes, rectangles                                | Everything else              |
-| Layout       | `src/layout/`       | Positions, line breaks, drop places                      | SVG, fonts, selection        |
-| View state   | `src/view/`         | Selection, collapsed branches, camera, arrow key targets | SVG, input                   |
-| Formats      | `src/formats/`      | JSON and Markdown to and from documents                  | Sessions, dialogs            |
-| SVG renderer | `src/renderer-svg/` | Measures and draws; tells what is under the pointer      | Commands, keys               |
-| Interaction  | `src/interaction/`  | Recognizes gestures and keys                             | What they mean               |
-| Editor       | `src/editor/`       | Connects the parts; actions; API for hosts               | Files, page around it        |
-| Shared UI    | `src/ui/`           | Buttons, search, help, notes and colors for hosts        | Files, page around it        |
-| Application  | `src/app/`          | Files, recovery, updates, layout for phones              | Everything inside the editor |
-| Extension    | `vscode/`           | The editor in a tab of VS Code                           | Everything inside the editor |
-| MCP server   | `mcp/`              | Tools for AI assistants                                  | The editor, VS Code          |
+| Part         | Folder              | Responsibility                                                   | Must not know                |
+| ------------ | ------------------- | ---------------------------------------------------------------- | ---------------------------- |
+| Core         | `src/core/`         | Documents, commands, undo, change events                         | Browser, pictures, files     |
+| Geometry     | `src/geometry/`     | Points, sizes, rectangles                                        | Everything else              |
+| Layout       | `src/layout/`       | Positions, line breaks, drop places                              | SVG, fonts, selection        |
+| View state   | `src/view/`         | Selection, collapsed branches, filter, camera, arrow key targets | SVG, input                   |
+| Formats      | `src/formats/`      | JSON and Markdown to and from documents                          | Sessions, dialogs            |
+| SVG renderer | `src/renderer-svg/` | Measures and draws; tells what is under the pointer              | Commands, keys               |
+| Interaction  | `src/interaction/`  | Recognizes gestures and keys                                     | What they mean               |
+| Editor       | `src/editor/`       | Connects the parts; actions; API for hosts                       | Files, page around it        |
+| Shared UI    | `src/ui/`           | Buttons, search, help, notes and colors for hosts                | Files, page around it        |
+| Application  | `src/app/`          | Files, recovery, updates, layout for phones                      | Everything inside the editor |
+| Extension    | `vscode/`           | The editor in a tab of VS Code                                   | Everything inside the editor |
+| MCP server   | `mcp/`              | Tools for AI assistants                                          | The editor, VS Code          |
 
 The last column is the useful one when you wonder where new code belongs.
 
@@ -94,6 +94,8 @@ export interface DiagramSource {
   readonly document: DocumentSnapshot;
   isCollapsed(id: NodeId): boolean;
   visibleChildrenOf(id: NodeId): readonly NodeId[];
+  /** Whether the node is shown only because of others, and therefore paler. */
+  isOnTheWay(id: NodeId): boolean;
 }
 ```
 
@@ -192,7 +194,7 @@ ID generator in the same way, so tests have predictable IDs.
 <!-- source: src/renderer-svg/text-sizer.ts -->
 
 ```ts
-function createCanvasMeasure(fontFamily: string, fontSize: number): MeasureWidth {
+export function createCanvasMeasure(fontFamily: string, fontSize: number): MeasureWidth {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) throw new Error('This browser cannot measure text.');
   // The same setting as in the style of the diagram.
@@ -233,19 +235,20 @@ export interface DocumentCodec {
 ```
 
 The export uses this too. To export what is on the screen, it passes the view. To export everything, it
-passes a small object that says "no branch is collapsed":
+passes a small object that says "nothing is hidden":
 
 <!-- source: src/editor/editor.ts -->
 
 ```ts
-exportSvg({ includeCollapsed = false } = {}): SvgExport {
+exportSvg({ includeHidden = false } = {}): SvgExport {
   const { document } = this.session;
   const everything: DiagramSource = {
     document,
     isCollapsed: () => false,
     visibleChildrenOf: (id) => document.get(id)?.children ?? [],
+    isOnTheWay: () => false,
   };
-  return exportSvg(includeCollapsed ? everything : this.view, this.#diagram.fontFamily);
+  return exportSvg(includeHidden ? everything : this.view, this.#diagram.fontFamily);
 }
 ```
 
@@ -287,12 +290,12 @@ editor has any code for it. [Documents on a server](server.md) describes the rul
 
 ## Who owns which state
 
-| State            | Examples                              | Owner                      | In files | Undo                |
-| ---------------- | ------------------------------------- | -------------------------- | -------- | ------------------- |
-| Document         | Ideas, notes, hierarchy, order        | `DocumentSession`          | Yes      | Yes                 |
-| View             | Selection, collapsed branches, camera | `ViewState`                | No       | No                  |
-| Unfinished input | A title being typed, a drag           | `TextEditor`, `BranchMove` | No       | Becomes one command |
-| Derived          | Sizes, positions, SVG elements        | `SvgDiagram`               | No       | Calculated again    |
+| State            | Examples                                      | Owner                      | In files | Undo                |
+| ---------------- | --------------------------------------------- | -------------------------- | -------- | ------------------- |
+| Document         | Ideas, notes, hierarchy, order                | `DocumentSession`          | Yes      | Yes                 |
+| View             | Selection, collapsed branches, filter, camera | `ViewState`                | No       | No                  |
+| Unfinished input | A title being typed, a drag                   | `TextEditor`, `BranchMove` | No       | Becomes one command |
+| Derived          | Sizes, positions, SVG elements                | `SvgDiagram`               | No       | Calculated again    |
 
 The rule for new state: if two users who open the same file should both see it, it belongs in the
 document. Otherwise it belongs in the view.
@@ -360,7 +363,7 @@ everything that must look the same:
 flowchart LR
     Scene["scene.ts, visible-references.ts<br/>layout, lines, colors by branch"] --> Live["svg-diagram.ts<br/>node-element.ts<br/>reference-element.ts<br/>on the screen"]
     Scene --> Export["export-svg.ts<br/>as a file"]
-    Sizer["text-sizer.ts<br/>line breaks, box sizes"] --> Scene
+    Sizer["text-sizer.ts, card.ts<br/>line breaks, box sizes, places of tags"] --> Scene
     Style["style.ts, paths.ts<br/>colors, sizes, shapes of lines"] --> Live
     Style --> Export
     Scene --> Map["overview-map.ts<br/>small map"]

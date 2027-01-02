@@ -21,12 +21,16 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Changes travel between sessions, not commands](#changes-travel-between-sessions-not-commands)
 - [The server is an example, not a part of the product](#the-server-is-an-example-not-a-part-of-the-product)
 
+- [Tags are words in the text](#tags-are-words-in-the-text)
+- [Simple checks for regular expressions](#simple-checks-for-regular-expressions)
+
 **Drawing**
 
 - [Tree layout with a band for each branch](#tree-layout-with-a-band-for-each-branch)
 - [References do not move ideas](#references-do-not-move-ideas)
 - [Redraw everything, touch only what differs](#redraw-everything-touch-only-what-differs)
 - [Labels give way to ideas](#labels-give-way-to-ideas)
+- [A filter belongs to the view](#a-filter-belongs-to-the-view)
 - [Text measured with a canvas](#text-measured-with-a-canvas)
 - [Style inside the SVG](#style-inside-the-svg)
 - [A map of a few shapes](#a-map-of-a-few-shapes)
@@ -171,6 +175,27 @@ advantage, sending in both directions, is not needed: each edit wants an answer,
 **Cost:** It has no users and no protection except that only the same computer can reach it. Browsers also allow
 only six such connections to one address, so not more than five windows of a browser can work at the same time.
 
+### Tags are words in the text
+
+**Choice:** A tag is a word with a `#` in a title or in notes. The file format has no field for tags. They are found when they are needed.
+
+**Why:** Tagging is typing, so it works everywhere a text can be changed: in the diagram, in a file, by an assistant. Undo, the exchange of
+changes, Markdown and older versions need nothing new. Many people know it from other programs.
+
+**Cost:** Renaming a tag means changing every text with it. A word such as `#fff` is a tag, even if somebody means a color. The rule for what
+counts is strict, so that `C#`, `#12` and web addresses are left alone.
+
+### Simple checks for regular expressions
+
+**Choice:** A few rules refuse regular expressions that could search for years: repeated groups that repeat again, references to groups, and
+more than two open repetitions.
+
+**Why:** Nothing can stop an expression that has begun to search, and the page would hang while somebody types. A safe search needs a
+library or a thread of its own, which is a lot for a part that few people use.
+
+**Cost:** Some harmless expressions are refused, and somebody who tries can still write a slow one. It slows down only that person's own window, or the
+assistant's own server.
+
 ## Drawing
 
 ### Tree layout with a band for each branch
@@ -217,6 +242,18 @@ picture on the screen.
 
 **Cost:** More calculation for each edit. With 1,000 visible ideas, Chromium and Firefox still show an
 edit in the next frame; see the [measurements](performance.md).
+
+### A filter belongs to the view
+
+**Choice:** `ViewState` holds a function that chooses ideas, and `visibleChildrenOf` leaves out the rest. The ideas above a match stay, but
+paler. In the application, the filter is part of the search field and ends with it.
+
+**Why:** The layout, the arrow keys, the map and the export already ask `visibleChildrenOf` because of collapsed branches, so they need
+nothing new. A match without the ideas above it would not show where it belongs. One field for searching and filtering has one set of rules to learn, and as
+it stays open, nobody wonders where the other ideas are.
+
+**Cost:** What the user does must not make an idea disappear, so the view remembers what was selected or expanded since the filter began. Steps among
+siblings are switched off while some of them are hidden.
 
 ### Text measured with a canvas
 

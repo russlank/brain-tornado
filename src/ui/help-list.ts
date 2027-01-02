@@ -68,6 +68,7 @@ export function fillHelp(
     ['Cancel that', ['Second finger']],
     ['Select several', ['Hold it, then release']],
     ['Read or edit notes', ['Tap the notes mark']],
+    ['Show only ideas with a tag', ['Tap the tag below a title']],
   ]);
   const isTouch = matchMedia('(pointer: coarse)').matches;
   container.replaceChildren(
@@ -96,6 +97,7 @@ export function fillHelp(
       ['Zoom', ['Ctrl+wheel']],
       ['Read notes', ['Point at the notes mark']],
       ['Edit notes', ['Click the notes mark']],
+      ['Show only ideas with a tag', ['Click the tag below a title']],
     ]),
     ...(isTouch ? [] : [touch]),
   );

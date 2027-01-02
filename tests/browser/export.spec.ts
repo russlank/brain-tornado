@@ -83,6 +83,27 @@ test('leaves out collapsed branches unless requested', async ({ page }) => {
   await page.evaluate(() => window.editor.view.setCollapsed('a', true));
   const shown = await exportSvg(page);
   expect([shown.hiddenCount, shown.text.includes('>a1<')]).toEqual([3, false]);
-  const all = await exportSvg(page, { includeCollapsed: true });
+  const all = await exportSvg(page, { includeHidden: true });
   expect([all.hiddenCount, all.text.includes('>a1<')]).toEqual([0, true]);
+});
+
+test('shows tags of notes, and only what the filter leaves', async ({ page }) => {
+  const data = tree({ root: ['a', 'b'], a: ['a1'] }, { a: 'Way', a1: 'Herbs #food', b: 'Hidden' });
+  const a1 = { ...data.nodes['a1'], notes: '#food #spring' };
+  await open(page, { ...data, nodes: { ...data.nodes, a1 } } as typeof data);
+  await page.evaluate(() => window.editor.view.setFilter(() => new Set(['a1'])));
+  const { text, hiddenCount } = await exportSvg(page);
+  expect(hiddenCount).toBe(1);
+  expect(text).not.toMatch(/Hidden|data-|class=/);
+  await openFile(page, text);
+  const tag = page.locator('g > g > g');
+  await expect(tag).toHaveText('#spring');
+  const [card, label] = await Promise.all([
+    tag.locator('xpath=../*[local-name()="rect"]').boundingBox(),
+    tag.boundingBox(),
+  ]);
+  if (!card || !label) throw new Error('Something is not drawn.');
+  expect(label.y).toBeGreaterThan(card.y);
+  expect(label.y + label.height).toBeLessThan(card.y + card.height);
+  await expect(page.locator('rect[stroke-opacity]')).toHaveCount(1);
 });

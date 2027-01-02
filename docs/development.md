@@ -101,6 +101,7 @@ To see the same engine on a server, go on with the [server example](../examples/
 | Undo, events, unsaved changes       | `src/core/session/`                     | `tests/core/session.test.ts`                    |
 | Taking in changes of other sessions | `src/core/commands/received-changes.ts` | `tests/core/several-sessions.test.ts`           |
 | What the package makes public       | `src/headless.ts`, `src/index.ts`       | `scripts/test-library.sh`                       |
+| Tags, and what a search finds       | `src/core/model/tags.ts`, `query.ts`    | `tests/core/query.test.ts`, `tags.test.ts`      |
 | Positions and distances             | `src/layout/tree-layout.ts`             | `tests/layout/tree-layout.test.ts`              |
 | Line breaks in titles               | `src/layout/wrap-text.ts`               | `tests/layout/wrap-text.test.ts`                |
 | Where a dragged branch lands        | `src/layout/drop-place.ts`              | `tests/layout/drop-place.test.ts`               |
@@ -110,7 +111,7 @@ To see the same engine on a server, go on with the [server example](../examples/
 | Colors, fonts, sizes in the diagram | `src/renderer-svg/style.ts`             | `tests/browser/app-accessibility.spec.ts`       |
 | The elements of an idea             | `src/renderer-svg/node-element.ts`      | `tests/browser/editor.spec.ts`                  |
 | The exported picture                | `src/renderer-svg/export-svg.ts`        | `tests/browser/export.spec.ts`                  |
-| Selection, collapsing, zoom         | `src/view/`                             | `tests/view/`                                   |
+| Selection, collapsing, filter, zoom | `src/view/`                             | `tests/view/`                                   |
 | A file format                       | `src/formats/`                          | `tests/formats/`                                |
 | The small map                       | `src/renderer-svg/overview-map.ts`      | `tests/browser/overview.spec.ts`                |
 | Keys of the application             | the commands in `src/app/main.ts`       | `tests/browser/app-interface.spec.ts`           |

@@ -1,4 +1,4 @@
-import type { NodeId, Reference } from '../core/index.ts';
+import type { IdeaNode, NodeId, Reference } from '../core/index.ts';
 import type { Rect, Size } from '../geometry/index.ts';
 import { labelBox, referenceCurve, type DropPlace, type TreeLayout } from '../layout/index.ts';
 import type { Camera } from '../view/index.ts';
@@ -7,21 +7,30 @@ import { drawDropPreview, drawReferencePreview } from './drop-preview.ts';
 import { NodeElement } from './node-element.ts';
 import { edgePath } from './paths.ts';
 import { ReferenceElement } from './reference-element.ts';
-import { createScene, type DiagramSource, type Place, type Scene } from './scene.ts';
+import {
+  createScene,
+  createSizers,
+  type DiagramSource,
+  type Place,
+  type Scene,
+  type Sizers,
+} from './scene.ts';
 import { DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
 import { arrangeChildren, createSvg, setAttributes } from './svg.ts';
-import { createSizers, type TextSizers } from './text-sizer.ts';
 import { lineKeyOf } from './visible-references.ts';
 
 export interface DiagramOptions {
   readonly label?: string;
   /** CSS font family for titles. */
   readonly fontFamily?: string;
+  /** Whether the labels of tags are places of their own that can be clicked. */
+  readonly canChooseTags?: boolean;
 }
 
 /** What is at a place in the diagram. */
 export type DiagramHit =
   | { readonly part: 'node' | 'toggle' | 'notes'; readonly nodeId: NodeId }
+  | { readonly part: 'tag'; readonly nodeId: NodeId; readonly tag: string }
   | { readonly part: 'reference'; readonly reference: Reference };
 
 /** A drag in progress, as the diagram shows it. */
@@ -41,12 +50,13 @@ let diagramCount = 0;
 export class SvgDiagram {
   readonly svg: SVGSVGElement;
   readonly fontFamily: string;
+  readonly #canChooseTags: boolean;
   readonly #viewport = createSvg('g', { class: 'bt-viewport', role: 'none' });
   readonly #edgesLayer = createSvg('g', { class: 'bt-edges', 'aria-hidden': 'true' });
   readonly #referencesLayer = createSvg('g', { class: 'bt-references', 'aria-hidden': 'true' });
   readonly #nodesLayer = createSvg('g', { class: 'bt-nodes', role: 'none' });
   readonly #dropLayer = createSvg('g', { class: 'bt-drop', 'aria-hidden': 'true' });
-  #sizers: TextSizers;
+  #sizers: Sizers;
   readonly #nodes = new Map<NodeId, NodeElement>();
   readonly #edges = new Map<NodeId, SVGPathElement>();
   readonly #references = new Map<string, ReferenceElement>();
@@ -59,6 +69,7 @@ export class SvgDiagram {
 
   constructor(container: Element, options: DiagramOptions = {}) {
     this.fontFamily = options.fontFamily ?? DEFAULT_FONT_FAMILY;
+    this.#canChooseTags = options.canChooseTags ?? false;
     this.#sizers = createSizers(this.fontFamily);
     this.svg = createSvg('svg', {
       class: 'bt-diagram',
@@ -67,6 +78,7 @@ export class SvgDiagram {
       'aria-multiselectable': 'true',
       'aria-label': options.label ?? 'Idea diagram',
     });
+    this.svg.classList.toggle('bt-can-choose-tags', this.#canChooseTags);
     this.svg.style.font = `${TEXT_STYLE.fontSize}px ${this.fontFamily}`;
     const style = createSvg('style');
     style.textContent = DIAGRAM_CSS;
@@ -158,6 +170,12 @@ export class SvgDiagram {
     this.svg.classList.toggle('bt-referring', ends !== undefined);
   }
 
+  /** Where the title of a visible idea is. */
+  titleBoxOf(node: IdeaNode): Rect | undefined {
+    const box = this.#scene?.layout.boxes.get(node.id);
+    return box && { ...box, height: this.#sizers.cards.cardOf(node).title.size.height };
+  }
+
   /** Where the label of a reference is, or would be; undefined when its line is not shown. */
   labelBoxOf({ fromId, toId }: Reference): Rect | undefined {
     const line = this.#scene?.references.get(lineKeyOf(fromId, toId));
@@ -174,6 +192,8 @@ export class SvgDiagram {
     const nodeId = target.closest('[data-node-id]')?.getAttribute('data-node-id');
     if (nodeId === null || nodeId === undefined) return undefined;
     if (target.closest('.bt-toggle')) return { nodeId, part: 'toggle' };
+    const tag = target.closest('[data-tag]')?.getAttribute('data-tag');
+    if (tag && this.#canChooseTags) return { nodeId, part: 'tag', tag };
     return { nodeId, part: target.closest('.bt-notes') ? 'notes' : 'node' };
   }
 
@@ -186,19 +206,19 @@ export class SvgDiagram {
         element = new NodeElement(id, `${this.#idPrefix}${++this.#elementCount}`);
         this.#nodes.set(id, element);
       }
-      const node = document.get(id);
-      const title = node?.title ?? '';
+      const node = document.get(id) as IdeaNode;
       const collapsed = source.isCollapsed(id);
       const { branch, ...position } = places.get(id) as Place;
       element.update({
         ...position,
         branchClass: branchClassOf(branch),
         box,
-        title,
-        hasNotes: Boolean(node?.notes),
+        title: node.title,
+        hasNotes: Boolean(node.notes),
         description: describeNode(document, id),
-        sizedTitle: this.#sizers.titles.measure(title),
-        collapsed: node?.children.length ? collapsed : undefined,
+        card: this.#sizers.cards.cardOf(node),
+        isOnTheWay: source.isOnTheWay(id),
+        collapsed: node.children.length ? collapsed : undefined,
         hiddenCount: collapsed ? document.descendantsOf(id).length : 0,
       });
     }

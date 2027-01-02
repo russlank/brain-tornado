@@ -255,8 +255,8 @@ test('exports SVG with or without collapsed branches', async ({ page }) => {
   const shown = await exportAs(page, 'SVG as shown');
   expect(shown.name).toBe('Community garden.svg');
   expect(shown.text).not.toContain('Apply for a grant');
-  await expect(status(page)).toContainText('3 ideas in collapsed branches');
-  const all = await exportAs(page, 'SVG with collapsed branches');
+  await expect(status(page)).toContainText('3 hidden ideas are not in');
+  const all = await exportAs(page, 'SVG with all ideas');
   expect(all.text).toContain('Apply for a grant');
   await expect(state(page)).toBeHidden();
 });

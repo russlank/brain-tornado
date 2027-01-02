@@ -3,6 +3,7 @@ import type { Point } from '../geometry/index.ts';
 
 export type ViewHit =
   | { readonly part: 'node' | 'toggle' | 'notes'; readonly nodeId: NodeId }
+  | { readonly part: 'tag'; readonly nodeId: NodeId; readonly tag: string }
   | { readonly part: 'reference'; readonly reference: Reference };
 
 export interface ViewInputTarget {
@@ -21,6 +22,7 @@ export interface ViewActions {
   rename(id: NodeId): void;
   toggle(id: NodeId): void;
   openNotes(id: NodeId): void;
+  chooseTag(tag: string): void;
 }
 
 /** Pixels for one line or page of a mouse wheel that does not report pixels. */
@@ -38,6 +40,7 @@ const MAX_WHEEL_ZOOM = 50;
  * - double-click a node: rename it; a reference: edit its label
  * - click the toggle of a node: collapse or expand it
  * - click the notes mark of a node: open its notes
+ * - click the label of a tag: choose that tag
  *
  * Fingers have `attachTouchInput`.
  */
@@ -74,6 +77,7 @@ export function click(hit: ViewHit, actions: ViewActions): void {
   if (hit.part === 'reference') actions.selectReference(hit.reference);
   else if (hit.part === 'toggle') actions.toggle(hit.nodeId);
   else if (hit.part === 'notes') actions.openNotes(hit.nodeId);
+  else if (hit.part === 'tag') actions.chooseTag(hit.tag);
   else actions.select(hit.nodeId);
 }
 

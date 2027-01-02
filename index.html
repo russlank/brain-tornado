@@ -194,7 +194,7 @@
       <div id="export-menu" popover role="group" aria-label="Export as">
         <button type="button" id="export-markdown" autofocus>Markdown</button>
         <button type="button" id="export-svg">SVG as shown</button>
-        <button type="button" id="export-svg-all">SVG with collapsed branches</button>
+        <button type="button" id="export-svg-all">SVG with all ideas</button>
       </div>
     </header>
     <main>
@@ -207,7 +207,24 @@
             aria-label="Find ideas"
             placeholder="Find ideas"
             autocomplete="off"
+            list="find-tags"
           />
+          <datalist id="find-tags"></datalist>
+          <button
+            type="button"
+            id="find-notes"
+            data-icon="notes"
+            aria-label="Also search notes"
+            title="Also search notes"
+            aria-pressed="true"
+          ></button>
+          <button
+            type="button"
+            id="find-filter"
+            data-icon="filter"
+            aria-label="Show only what is found"
+            aria-pressed="false"
+          ></button>
           <span id="find-result" aria-live="polite"></span>
           <button
             type="button"

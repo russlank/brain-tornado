@@ -1,18 +1,21 @@
 import { displayTitle, type NodeId } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
-import { NODE_STYLE, TITLE_BOX } from './style.ts';
+import type { Card, TagLabel } from './card.ts';
+import { NODE_STYLE, TAG_BOX, TITLE_BOX } from './style.ts';
 import { createSvg, setAttributes } from './svg.ts';
-import { createLines, type SizedText } from './text-sizer.ts';
+import { createLines, placeLines } from './text-sizer.ts';
 
 export interface NodeAppearance {
   readonly box: Rect;
   readonly title: string;
-  readonly sizedTitle: SizedText;
+  readonly card: Card;
   readonly hasNotes: boolean;
   /** What a screen reader tells besides the title; may be empty. */
   readonly description: string;
   /** Color class of the main branch; undefined for the root. */
   readonly branchClass: string | undefined;
+  /** Shown only because of others, and therefore paler. */
+  readonly isOnTheWay: boolean;
   /** Undefined when the node has no children. */
   readonly collapsed: boolean | undefined;
   readonly hiddenCount: number;
@@ -27,9 +30,10 @@ export class NodeElement {
   readonly #tooltip = createSvg('title');
   readonly #box = createSvg('rect', { class: 'bt-box', rx: NODE_STYLE.cornerRadius });
   readonly #text = createSvg('text', { class: 'bt-text' });
+  readonly #tags = createSvg('g', { 'aria-hidden': 'true' });
   #notesMark: SVGGElement | undefined;
   #toggle: { group: SVGGElement; label: SVGTextElement } | undefined;
-  #sizedTitle: SizedText | undefined;
+  #card: Card | undefined;
   #classes = '';
   #isActive = false;
   #isDragged = false;
@@ -41,12 +45,13 @@ export class NodeElement {
       'aria-selected': 'false',
       'data-node-id': nodeId,
     });
-    this.group.append(this.#tooltip, this.#box, this.#text);
+    this.group.append(this.#tooltip, this.#box, this.#text, this.#tags);
   }
 
   update(appearance: NodeAppearance): void {
     const { box, title, branchClass, collapsed } = appearance;
-    this.#classes = `bt-node ${branchClass ?? 'bt-root'}`;
+    const way = appearance.isOnTheWay ? ' bt-on-the-way' : '';
+    this.#classes = `bt-node ${branchClass ?? 'bt-root'}${way}`;
     this.#updateClasses();
     setAttributes(this.group, {
       transform: `translate(${box.x} ${box.y})`,
@@ -62,7 +67,7 @@ export class NodeElement {
 
     setAttributes(this.#box, { width: box.width, height: box.height });
     if (this.#tooltip.textContent !== title) this.#tooltip.textContent = title;
-    this.#updateTitle(appearance.sizedTitle);
+    this.#updateCard(appearance.card);
     this.#updateNotesMark(appearance);
     this.#updateToggle(appearance);
   }
@@ -84,10 +89,11 @@ export class NodeElement {
     setAttributes(this.group, { class: this.#classes + active + dragged });
   }
 
-  #updateTitle(sizedTitle: SizedText): void {
-    if (sizedTitle === this.#sizedTitle) return;
-    this.#sizedTitle = sizedTitle;
-    this.#text.replaceChildren(...createLines(sizedTitle, TITLE_BOX));
+  #updateCard(card: Card): void {
+    if (card === this.#card) return;
+    this.#card = card;
+    this.#text.replaceChildren(...createLines(card.title, TITLE_BOX));
+    this.#tags.replaceChildren(...card.tags.map(createTagLabel));
   }
 
   #updateNotesMark({ box, hasNotes }: NodeAppearance): void {
@@ -123,6 +129,19 @@ export class NodeElement {
     });
     this.#toggle.label.textContent = !collapsed ? '−' : hiddenCount > 99 ? '99+' : `${hiddenCount}`;
   }
+}
+
+function createTagLabel({ tag, text, box }: TagLabel): SVGGElement {
+  const { x, y, width, height } = box;
+  const label = createSvg('g', { class: 'bt-tag-label', transform: `translate(${x} ${y})` });
+  if (tag !== undefined) setAttributes(label, { 'data-tag': tag });
+  const letters = createSvg('text');
+  for (const { line, ...place } of placeLines(text, TAG_BOX)) {
+    setAttributes(letters, place);
+    letters.textContent = line;
+  }
+  label.append(createSvg('rect', { width, height, rx: height / 2 }), letters);
+  return label;
 }
 
 /** A small sheet with lines of text on a disk in the color of the branch. */

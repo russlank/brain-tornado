@@ -1,19 +1,30 @@
+import type { NodeId } from './node.ts';
+import type { Query } from './query.ts';
 import type { DocumentItem } from './references.ts';
 import type { DocumentSnapshot } from './snapshot.ts';
 
+export interface SearchOptions {
+  /** Searches the notes, too. By default true. */
+  readonly notes?: boolean;
+}
+
 /**
- * The ideas whose title or notes contain the text, and the references whose label does. They are in
- * reading order, each reference after the idea where it starts. Upper and lower case, accents and
- * the amount of white space make no difference. A blank text finds nothing.
+ * The ideas whose title and notes match the query, and the references whose label does. They are in
+ * reading order, each reference after the idea where it starts. A query that only excludes finds no
+ * references.
  */
-export function findText(document: DocumentSnapshot, text: string): readonly DocumentItem[] {
-  const wanted = simplify(text).trim();
-  if (wanted === '') return [];
-  const contains = (value = '') => simplify(value).includes(wanted);
-  return document.readingOrder().flatMap((id) => {
-    const { title, notes, references = [] } = document.get(id) ?? {};
-    const isFound = contains(title) || contains(notes);
-    const found = references.filter(({ label }) => contains(label));
+export function findItems(
+  document: DocumentSnapshot,
+  query: Query,
+  { notes: withNotes = true }: SearchOptions = {},
+): readonly DocumentItem[] {
+  if (query.isEmpty) return [];
+  return document.readingOrder().flatMap((id): DocumentItem[] => {
+    const { title = '', notes, references = [] } = document.get(id) ?? {};
+    const isFound = query.matches(withNotes && notes ? [title, notes] : [title]);
+    const found = query.onlyExcludes
+      ? []
+      : references.filter(({ label }) => label !== undefined && query.matches([label]));
     return [
       ...(isFound ? [{ nodeId: id }] : []),
       ...found.map(({ toId }) => ({ fromId: id, toId })),
@@ -21,9 +32,9 @@ export function findText(document: DocumentSnapshot, text: string): readonly Doc
   });
 }
 
-/** Latin, Greek and Cyrillic accents, and Arabic vowel marks. In other scripts, marks are letters. */
-const ACCENTS = /[\u0300-\u036f\u064b-\u065f]/g;
-
-function simplify(text: string): string {
-  return text.normalize('NFKD').replace(ACCENTS, '').toLowerCase().replace(/\s+/g, ' ');
+/** The ideas among the items, and both ideas of each reference. */
+export function ideasOf(items: readonly DocumentItem[]): ReadonlySet<NodeId> {
+  return new Set(
+    items.flatMap((item) => ('nodeId' in item ? item.nodeId : [item.fromId, item.toId])),
+  );
 }

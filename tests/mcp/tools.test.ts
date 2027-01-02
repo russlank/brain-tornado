@@ -92,6 +92,28 @@ describe('reading', () => {
     expect(use('find_ideas', { text: 'A2' })).toBe('- "root" > "a" > "a2" (id: a2)');
     expect(use('find_ideas', { text: 'zzz' })).toBe('Nothing was found.');
   });
+
+  test('searches and filters by tags, words and expressions', () => {
+    const { nodes, ...rest } = sample();
+    const a1 = { id: 'a1', title: 'Seeds #food', children: [] };
+    const b1 = { id: 'b1', title: 'Water', notes: '#food #later', children: [] };
+    write({ ...rest, nodes: { ...nodes, a1, b1 } });
+    expect(use('find_ideas', { text: '#food' }).split('\n')).toHaveLength(2);
+    expect(use('find_ideas', { text: '#food', notes: false })).toContain('(id: a1)');
+    expect(use('find_ideas', { text: '#food -#later' })).not.toContain('b1');
+    expect(use('read_ideas', { filter: '#food /^s/' })).toBe(
+      [
+        '- "root" (id: root, children not shown: 2)',
+        '  - "a" (id: a, children not shown: 2)',
+        '    - "Seeds #food" (id: a1)',
+      ].join('\n'),
+    );
+    expect(use('read_ideas', { id: 'b', filter: '#food' })).toBe(
+      '- "b" (id: b)\n  - "Water" (id: b1, has notes)',
+    );
+    expect(use('read_ideas', { id: 'c', filter: '#food' })).toBe('Nothing was found.');
+    expect(() => use('read_ideas', { filter: '/(/' })).toThrow('between / and /');
+  });
 });
 
 describe('editing', () => {

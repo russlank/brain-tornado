@@ -3,6 +3,24 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+- Tags: write a word such as `#urgent` in a title or in notes. Tags stand out in titles, and those in notes appear below the title. A
+  click on one shows only the ideas with it. See [Tags](docs/user-guide.md#tags).
+- Ctrl+Shift+L shows only the part of the tree that matches a search, with the way there from the root. See
+  [Show only a part of the tree](docs/user-guide.md#show-only-a-part-of-the-tree).
+- The search understands `#tags`, several words, `"words together"`, `-without` and `/regular expressions/`. A button leaves the notes out.
+  Several words no longer have to stand together, unless they are in quotes.
+- All of this also works in VS Code. AI assistants can search and read with the same rules, so they need to read less.
+
+### For developers
+
+- `findText` became `findItems`, which takes a query from `readQuery`. New are `ideasOf`, `tagsOf` and `tagsInUse`. See
+  [Search and tags](docs/core.md#search-and-tags).
+- `view.setFilter` shows a part of the document, and the option `onChooseTag` makes the tags below titles clickable. See
+  [Tags and filter](docs/editor.md#tags-and-filter).
+- The option `includeCollapsed` of `exportSvg` is now `includeHidden`.
+
 ## [0.8.1] - 2027-01-02
 
 - The extension for VS Code can now find with Ctrl+F, export as Markdown or SVG with Ctrl+E, and show all keys with `?`. A

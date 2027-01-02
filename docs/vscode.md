@@ -55,6 +55,7 @@ The diagram has the same keys as the application:
 | Write notes        | Shift+F2                                                             |
 | Refer to an idea   | R, then click the other idea                                         |
 | Find               | Ctrl+F, then Enter or F3 for the next match                          |
+| Show only a part   | Ctrl+Shift+L, then a word or a tag; Escape in the field shows all    |
 | Export             | Ctrl+E, then Markdown or SVG; VS Code asks where to save             |
 | Collapse or expand | Space                                                                |
 | Undo and redo      | The keys of VS Code: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z              |

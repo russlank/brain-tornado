@@ -1,7 +1,8 @@
-import type { DocumentSnapshot, NodeId, Reference } from '../core/index.ts';
+import type { NodeId, Reference } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
 import { curveBounds, labelBox, referenceCurve, type TreeLayout } from '../layout/index.ts';
 import type { Arrowheads } from './paths.ts';
+import type { DiagramSource } from './scene.ts';
 import type { SizedText, TextSizer } from './text-sizer.ts';
 
 /** The ends of a line: the ideas, or the collapsed ones that hide them. */
@@ -18,14 +19,21 @@ export interface VisibleReference extends LineEnds, Arrowheads {
   readonly label?: { readonly text: string; readonly sized: SizedText; readonly box: Rect };
 }
 
-/** Finds the lines to draw, by the key of their ends. */
+/**
+ * Finds the lines to draw, by the key of their ends. There is none to an idea that a filter hides,
+ * because what is visible above it does not stand for it alone.
+ */
 export function visibleReferencesOf(
-  document: DocumentSnapshot,
+  source: DiagramSource,
   { boxes }: TreeLayout,
   sizer: TextSizer,
 ): Map<string, VisibleReference> {
-  const visible = (id: NodeId) =>
-    boxes.has(id) ? id : (document.ancestorsOf(id).find((above) => boxes.has(above)) as NodeId);
+  const { document } = source;
+  const visible = (id: NodeId) => {
+    if (boxes.has(id)) return id;
+    const above = document.ancestorsOf(id).find((other) => boxes.has(other)) as NodeId;
+    return source.isCollapsed(above) ? above : undefined;
+  };
   const hasArrowAt = (end: NodeId, { fromId, toId, arrows }: Reference) =>
     (arrows !== 'none' && visible(toId) === end) || (arrows === 'both' && visible(fromId) === end);
 
@@ -50,15 +58,15 @@ export function visibleReferencesOf(
   return lines;
 }
 
-/** Leaves out what happens inside one collapsed branch. */
+/** Leaves out what happens inside one collapsed branch, and what has no visible end. */
 function groupByEnds(
   references: readonly Reference[],
-  visible: (id: NodeId) => NodeId,
+  visible: (id: NodeId) => NodeId | undefined,
 ): Map<string, LineEnds> {
   const groups = new Map<string, LineEnds & { readonly references: Reference[] }>();
   for (const reference of references) {
     const [fromId, toId] = [visible(reference.fromId), visible(reference.toId)];
-    if (fromId === toId) continue;
+    if (fromId === undefined || toId === undefined || fromId === toId) continue;
     const key = lineKeyOf(fromId, toId);
     const known = groups.get(key);
     if (known) known.references.push(reference);

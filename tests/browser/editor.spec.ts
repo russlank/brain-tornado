@@ -1,7 +1,18 @@
 import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { DocumentData } from '../../src/core/index.ts';
-import { camera, centerOf, drawn, node, nodeIn, open, SAMPLE, shownIds, tree } from './diagram.ts';
+import {
+  camera,
+  centerOf,
+  drawn,
+  node,
+  nodeIn,
+  open,
+  SAMPLE,
+  selected,
+  shownIds,
+  tree,
+} from './diagram.ts';
 
 test.describe('scene', () => {
   test('follows edits, undo and loading, in reading order', async ({ page }) => {
@@ -392,4 +403,39 @@ test.describe('embedding', () => {
     await drawn(page);
     expect((await camera(page)).y).toBeCloseTo(before.y - 40);
   });
+});
+
+test('tags stand out in titles, and those of notes are below the title', async ({ page }) => {
+  const data = tree({ root: ['a', 'b'] }, { a: 'Herbs #food and more', b: 'Beans' });
+  const notes = '#Food #t1 #t2 #t3 #t4 #t5 #t6 #t7 #t8';
+  const a = { ...data.nodes['a'], notes };
+  await open(page, { ...data, nodes: { ...data.nodes, a } } as typeof data);
+  await expect(node(page, 'a').locator('.bt-text .bt-tag')).toHaveText('#food');
+  const labels = node(page, 'a').locator('.bt-tag-label');
+  await expect(labels).toHaveText(['#t1', '#t2', '#t3', '#t4', '#t5', '#t6', '+2']);
+
+  // Without a use for tags, their labels belong to the idea like its title.
+  await labels.first().click();
+  expect(await selected(page)).toEqual(['Herbs #food and more']);
+  await page.keyboard.press('F2');
+  const [field, label] = await Promise.all([
+    page.getByRole('textbox', { name: 'Title' }).boundingBox(),
+    labels.first().boundingBox(),
+  ]);
+  if (!field || !label) throw new Error('Something is not shown.');
+  expect(field.y + field.height).toBeLessThan(label.y + label.height / 2);
+});
+
+test('references to ideas that the filter hides are not drawn', async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const connect = (fromId: string, toId: string) =>
+      window.session.execute({ type: 'set-reference', fromId, toId, arrows: 'end' });
+    connect('a1', 'c');
+    connect('a1', 'b1');
+    window.editor.view.setFilter(() => new Set(['a1', 'b']));
+  });
+  await drawn(page);
+  // The one to b1 ends at b, which stands for everything below it.
+  await expect(page.locator('#one [data-reference]')).toHaveCount(1);
 });

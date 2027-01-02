@@ -1,8 +1,9 @@
-import type { DocumentSnapshot, NodeId } from '../core/index.ts';
+import type { DocumentSnapshot, IdeaNode, NodeId } from '../core/index.ts';
 import { boundsOf, type Rect } from '../geometry/index.ts';
 import { layoutTree, type Edge, type TreeLayout } from '../layout/index.ts';
-import { BRANCH_COLORS } from './style.ts';
-import type { TextSizers } from './text-sizer.ts';
+import { BRANCH_COLORS, LABEL_BOX } from './style.ts';
+import { CardSizer } from './card.ts';
+import { createCanvasMeasure, TextSizer } from './text-sizer.ts';
 import {
   boundsOfReferences,
   visibleReferencesOf,
@@ -14,6 +15,22 @@ export interface DiagramSource {
   readonly document: DocumentSnapshot;
   isCollapsed(id: NodeId): boolean;
   visibleChildrenOf(id: NodeId): readonly NodeId[];
+  /** Whether the node is shown only because of others, and therefore paler. */
+  isOnTheWay(id: NodeId): boolean;
+}
+
+/** Measures all texts of a diagram. */
+export interface Sizers {
+  readonly cards: CardSizer;
+  readonly labels: TextSizer;
+}
+
+/** Create new ones when a font has loaded; see `createCanvasMeasure`. */
+export function createSizers(fontFamily: string): Sizers {
+  return {
+    cards: new CardSizer(fontFamily),
+    labels: new TextSizer(createCanvasMeasure(fontFamily, LABEL_BOX.fontSize), LABEL_BOX),
+  };
 }
 
 /** Where everything is. The live diagram and exported files are both drawn from this. */
@@ -26,19 +43,18 @@ export interface Scene {
   readonly bounds: Rect;
 }
 
-export function createScene(source: DiagramSource, { titles, labels }: TextSizers): Scene {
+export function createScene(source: DiagramSource, { cards, labels }: Sizers): Scene {
   const { document } = source;
-  titles.startPass();
   labels.startPass();
   const layout = layoutTree({
     rootId: document.rootId,
     childrenOf: (id) => source.visibleChildrenOf(id),
-    sizeOf: (id) => titles.measure(document.get(id)?.title ?? '').size,
+    sizeOf: (id) => cards.cardOf(document.get(id) as IdeaNode).size,
   });
-  const references = visibleReferencesOf(document, layout, labels);
+  const references = visibleReferencesOf(source, layout, labels);
   return {
     layout,
-    places: placesOf(document.rootId, layout.edges),
+    places: placesOf(document, layout.edges),
     references,
     bounds: boundsOf([layout.bounds, ...boundsOfReferences(references.values())]),
   };
@@ -52,8 +68,13 @@ export interface Place {
   readonly branch: number | undefined;
 }
 
-/** Position of every node in the hierarchy. Each main branch passes its color on. */
-function placesOf(rootId: NodeId, edges: readonly Edge[]): Map<NodeId, Place> {
+/**
+ * Position of every node among the visible ones. Each main branch passes its color on, which does not
+ * change when a filter hides others.
+ */
+function placesOf(document: DocumentSnapshot, edges: readonly Edge[]): Map<NodeId, Place> {
+  const { rootId } = document;
+  const mainBranches = new Map(document.get(rootId)?.children.map((id, index) => [id, index]));
   const siblingCounts = new Map<NodeId, number>();
   for (const { parentId } of edges) {
     siblingCounts.set(parentId, (siblingCounts.get(parentId) ?? 0) + 1);
@@ -71,7 +92,7 @@ function placesOf(rootId: NodeId, edges: readonly Edge[]): Map<NodeId, Place> {
       level: parent.level + 1,
       position,
       siblingCount: siblingCounts.get(parentId) as number,
-      branch: parent.branch ?? (position - 1) % BRANCH_COLORS,
+      branch: parent.branch ?? (mainBranches.get(childId) ?? 0) % BRANCH_COLORS,
     });
   }
   return places;

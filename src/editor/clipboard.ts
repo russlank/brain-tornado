@@ -1,5 +1,6 @@
 import type { BranchesData, DocumentSnapshot, NodeId } from '../core/index.ts';
 import type { ActionContext } from './actions.ts';
+import { deleteBranches } from './delete-branches.ts';
 
 /** Browsers pass on custom formats between their own pages; other programs see the plain text. */
 const BRANCHES_TYPE = 'application/x-braintornado+json';
@@ -14,9 +15,10 @@ let lastCopy: { readonly json: string; readonly text: string } | undefined;
  */
 export function attachClipboard(
   element: SVGSVGElement,
-  { session, view, execute }: ActionContext,
+  context: ActionContext,
   signal: AbortSignal,
 ): void {
+  const { session, view, execute } = context;
   const listen = (type: 'copy' | 'cut' | 'paste', listener: (event: ClipboardEvent) => void) => {
     const onEvent = (event: ClipboardEvent) => {
       const { activeElement } = element.getRootNode() as Document | ShadowRoot;
@@ -43,8 +45,7 @@ export function attachClipboard(
     const ids = session.document.topmostOf(view.selectedIds);
     // The root cannot be removed, so it cannot be cut either.
     if (ids[0] === session.document.rootId || !copy(event)) return;
-    const commands = ids.map((nodeId) => ({ type: 'delete-branch', nodeId }) as const);
-    execute({ type: 'batch', commands }, 'Cut');
+    deleteBranches(context, ids, 'Cut');
   });
   listen('paste', (event) => {
     const parentId = view.activeId;

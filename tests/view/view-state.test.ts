@@ -230,3 +230,100 @@ describe('a selected reference', () => {
     expect(ends()).toEqual(['a1', 'b1', 'end']);
   });
 });
+
+describe('a filter', () => {
+  const only =
+    (...ids: string[]) =>
+    () =>
+      new Set(ids);
+  /** All visible nodes, from top to bottom. */
+  const shown = (id = 'root'): string[] => [id, ...view.visibleChildrenOf(id).flatMap(shown)];
+  const edit = (command: Parameters<DocumentSession['execute']>[0]) => {
+    const result = session.execute(command);
+    if (!result.ok) throw new Error(result.error.message);
+    return result;
+  };
+
+  test('shows what it chooses and the way there', () => {
+    view.setFilter(only('a2', 'b'));
+    expect(shown()).toEqual(['root', 'a', 'a2', 'b']);
+    expect(shown().filter((id) => view.isOnTheWay(id))).toEqual(['root', 'a']);
+    expect(view.hiddenCountOf('root')).toBe(4);
+    expect(changes).toEqual(['filter']);
+    view.setFilter();
+    expect(shown()).toHaveLength(8);
+    expect([view.isFiltered, view.isOnTheWay('a')]).toEqual([false, false]);
+  });
+
+  test('looks into collapsed branches, which are as before afterwards', () => {
+    view.setCollapsed('a', true);
+    view.setFilter(only('a2'));
+    expect(shown()).toEqual(['root', 'a', 'a2']);
+    view.setCollapsed('root', true);
+    view.setFilter(only('a3'));
+    expect(shown()).toEqual(['root', 'a', 'a3']);
+    view.setFilter();
+    expect(shown()).toEqual(['root', 'a', 'b', 'b1', 'c']);
+  });
+
+  test('keeps what is selected in view', () => {
+    view.select('a1');
+    view.setFilter(only('a2'));
+    expect(view.selectedIds).toEqual(['a']);
+    view.select('b1');
+    expect(shown()).toEqual(['root', 'a', 'a2', 'b', 'b1']);
+    expect([view.isOnTheWay('b'), view.isOnTheWay('b1')]).toEqual([true, false]);
+    view.setCollapsed('b', true);
+    view.setCollapsed('b', false);
+    expect(shown()).toContain('b1');
+  });
+
+  test('a selected idea stays visible when the filter ends', () => {
+    view.setCollapsed('a', true);
+    view.setFilter(only('a2'));
+    view.select('a2');
+    view.setFilter();
+    expect(view.selectedIds).toEqual(['a2']);
+    expect(view.isCollapsed('a')).toBe(false);
+  });
+
+  test('expanding shows the children that do not match', () => {
+    view.setFilter(only('a'));
+    expect(view.isCollapsed('a')).toBe(true);
+    view.setCollapsed('a', false);
+    expect(shown()).toEqual(['root', 'a', 'a1', 'a2', 'a3']);
+    view.setCollapsed('a', true);
+    expect(shown()).toEqual(['root', 'a']);
+  });
+
+  test('follows the document, and new or renamed ideas do not disappear', () => {
+    view.setFilter((document) => {
+      const ids = document.readingOrder();
+      return new Set(ids.filter((id) => document.get(id)?.title.startsWith('a')));
+    });
+    edit({ type: 'update-node', nodeId: 'c', changes: { title: 'also' } });
+    expect(shown()).toEqual(['root', 'a', 'a1', 'a2', 'a3', 'c']);
+    const added = edit({ type: 'add-child', parentId: 'c', node: { title: '' } }).created[0] ?? '';
+    view.select(added);
+    edit({ type: 'update-node', nodeId: added, changes: { title: 'new' } });
+    view.select('root');
+    expect(shown()).toContain(added);
+    edit({ type: 'delete-branch', nodeId: 'a' });
+    expect(shown()).toEqual(['root', 'c', added]);
+  });
+
+  test('may find nothing', () => {
+    view.select('a1', 'b1');
+    view.setFilter(only());
+    expect(shown()).toEqual(['root']);
+    expect(view.selectedIds).toEqual(['root']);
+  });
+
+  test('ends when a document is loaded', () => {
+    view.setCollapsed('a', true);
+    view.setFilter(only('b'));
+    session.load(sample());
+    expect(view.isFiltered).toBe(false);
+    expect(shown()).toHaveLength(8);
+  });
+});

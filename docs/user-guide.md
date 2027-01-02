@@ -16,7 +16,9 @@ On a Mac, use Cmd where this page says Ctrl. On a phone or tablet, start with
 - [Refer to another idea](#refer-to-another-idea)
 - [Hide what you do not need now](#hide-what-you-do-not-need-now)
 - [Notes](#notes)
+- [Tags](#tags)
 - [Find](#find)
+- [Show only a part of the tree](#show-only-a-part-of-the-tree)
 - [Get around in a large tree](#get-around-in-a-large-tree)
 - [Undo](#undo)
 - [Files](#files)
@@ -190,9 +192,25 @@ button, and type:
 The notes always belong to the selected idea, so you can leave the field open and go from idea to idea. Press
 Shift+F2 again to close it. Escape drops what you have just typed and goes back to the diagram.
 
+Notes can contain [tags](#tags), which also appear below the title.
+
 Ideas with notes have a round mark at the corner. **Point at it to read the notes, click it to edit them:**
 
 ![A small window beside the mark shows the notes of Vegetables.](images/notes-preview.png)
+
+## Tags
+
+A tag is a word with a `#` in front of it, such as `#urgent`. Write it anywhere in a title or in the notes. That is all: there is
+nothing to set up, and a tag exists as long as somebody uses it. Tags collect ideas that belong together but are in different
+branches.
+
+![Tags in the titles of two ideas are colored. Small labels below the titles show the tags of the notes.](images/tags.png)
+
+- A tag in a title has the color of its branch.
+- Tags in the notes appear as small labels below the title. **Click one to see only the ideas with this tag.**
+
+A tag begins with a letter. After it, digits, `-`, `_` and dots within the word are fine: `#two-words`, `#v0.8`. So `C#`, `#12` and the end
+of a web address are no tags. Capital letters and accents make no difference.
 
 ## Find
 
@@ -207,6 +225,38 @@ If the text is in a label, the dotted line is selected. The bar at the bottom na
 them:
 
 ![The search field with the word needs. The dotted line with this label is selected.](images/find-label.png)
+
+You can be more exact. All parts must be found, in the title and the notes of an idea together:
+
+| Type            | It finds                                                                                                                      |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `summer plan`   | Ideas with both words, in any order                                                                                           |
+| `"summer plan"` | These words together                                                                                                          |
+| `#food`         | Exactly this tag, and not `#foodstamps`. While you type a tag, the field suggests those in use                                |
+| `#food #urgent` | Ideas with both tags                                                                                                          |
+| `#food -#done`  | Ideas with the first tag and without the second. The `-` also works before a word                                             |
+| `/20\d\d/`      | A [regular expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions), here any year 20xx |
+
+The button with the sheet switches the notes off, when you want to search only titles and labels.
+
+## Show only a part of the tree
+
+Press Ctrl+Shift+L, or click the funnel in the search field. The tree now shows only what is found, and the way there from the
+root:
+
+![The search field has the tag #food. Only the ideas with this tag and the paler ones above them are left.](images/filter.png)
+
+Ideas that are paler do not match; they only show where the others belong. The line beside the field tells how many ideas are
+shown. **Escape in the field, or its close button, shows everything again.** Your document stays the same: a filter changes only what
+you see, and Save always writes all ideas.
+
+You can go on working with what is left:
+
+- Enter goes from the field into the tree, and F3 to the next match. Ctrl+F goes back to the field.
+- A new idea stays visible, even if it does not match.
+- If a number is on the circle beside an idea, ideas below it are hidden. Click it to see them.
+- You cannot move an idea up or down while there are hidden ones beside it, because the new place would be a guess.
+- When you delete an idea, hidden ideas below it go, too. A message tells how many.
 
 ## Get around in a large tree
 
@@ -272,9 +322,9 @@ Two samples are in
 
 **Export** (Ctrl+E) opens a menu:
 
-![The menu has the entries Markdown, SVG as shown, and SVG with collapsed branches.](images/export-menu.png)
+![The menu has the entries Markdown, SVG as shown, and SVG with all ideas.](images/export-menu.png)
 
-"SVG as shown" leaves out what is collapsed, and tells how many ideas that are. The picture always has light
+"SVG as shown" leaves out what is collapsed or hidden by the [filter](#show-only-a-part-of-the-tree), and tells how many ideas that are. The picture always has light
 colors and does not contain notes. References are in it, too. It looks like this:
 
 ![An exported picture of the community garden.](images/exported.svg)

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startWithSample } from './sample.ts';
 
-const search = (page: Page) => page.getByRole('searchbox', { name: 'Find ideas' });
+const search = (page: Page) => page.getByRole('combobox', { name: 'Find ideas' });
 const result = (page: Page) => page.locator('#find-result');
 const expectActive = (page: Page, title: string) =>
   expect(page.locator('.bt-active')).toHaveAttribute('aria-label', title);

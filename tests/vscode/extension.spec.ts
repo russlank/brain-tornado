@@ -85,7 +85,7 @@ test('finds ideas, also in collapsed branches', async ({ vscode }) => {
   await keyboard.press('Space');
   await expect(idea(vscode, 'Small product teams')).toHaveCount(0);
   await keyboard.press('Control+f');
-  const field = diagram.getByRole('searchbox', { name: 'Find ideas' });
+  const field = diagram.getByRole('combobox', { name: 'Find ideas' });
   await expect(field).toBeFocused();
   await keyboard.type('teams');
   // Undo is about the letters here, and not about the document.
@@ -105,6 +105,24 @@ test('finds ideas, also in collapsed branches', async ({ vscode }) => {
   // VS Code would open a field of its own.
   await keyboard.press('F3');
   await expect(idea(vscode, 'Small product teams')).toHaveAttribute('aria-selected', 'true');
+  await expect(unsaved(vscode)).toHaveCount(0);
+});
+
+test('shows only what is found', async ({ vscode }) => {
+  const { keyboard } = vscode.page;
+  const diagram = vscode.diagram();
+  await vscode.open(FILE);
+  await idea(vscode, 'Goals').click();
+  await keyboard.press('Shift+F2');
+  await keyboard.type('#first');
+  await keyboard.press('Control+s');
+  await diagram.locator('.bt-tag-label').click();
+  await expect(diagram.locator('#find-result')).toContainText('1 found, 2 of');
+  await expect(idea(vscode, 'Audience')).toHaveCount(0);
+  // VS Code would select something in a text editor.
+  await keyboard.press('Control+Shift+l');
+  await expect(idea(vscode, 'Audience')).toBeVisible();
+  await expect(diagram.getByRole('combobox', { name: 'Find ideas' })).toBeFocused();
   await expect(unsaved(vscode)).toHaveCount(0);
 });
 

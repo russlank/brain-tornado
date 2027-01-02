@@ -1,24 +1,29 @@
-import type { DocumentSnapshot } from '../core/index.ts';
+import type { IdeaNode } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
+import type { MeasureWidth } from '../layout/index.ts';
+import type { CardSizer, TagLabel } from './card.ts';
 import { curvePath, edgePath, headsPath } from './paths.ts';
-import { createScene, type DiagramSource, type Place, type Scene } from './scene.ts';
+import { createScene, createSizers, type DiagramSource, type Place, type Scene } from './scene.ts';
 import {
   LABEL_BOX,
   LABEL_CORNER_RADIUS,
   lightBranchColor,
   lightColor,
   NODE_STYLE,
+  ON_THE_WAY,
   REFERENCE_STROKE,
+  TAG_BOX,
+  TAG_OPACITY,
   TITLE_BOX,
   type TextBoxStyle,
 } from './style.ts';
 import { createSvg } from './svg.ts';
-import { createSizers, placeLines, type SizedText, type TextSizer } from './text-sizer.ts';
+import { placeLines, type SizedText } from './text-sizer.ts';
 
 export interface SvgExport {
   /** Content of the file. */
   readonly text: string;
-  /** Number of ideas that are not in the file because their branch is collapsed. */
+  /** Number of ideas that are not in the file because their branch is collapsed or the filter hides them. */
   readonly hiddenCount: number;
 }
 
@@ -41,8 +46,8 @@ export function exportSvg(source: DiagramSource, fontFamily: string): SvgExport 
   svg.append(createSvg('rect', { x, y, width, height, fill: lightColor('surface') }));
 
   const edges = drawEdges(scene);
-  const references = drawReferences(scene, sizers.labels, fontFamily);
-  const nodes = drawNodes(document, scene, sizers.titles, fontFamily);
+  const references = drawReferences(scene, sizers.labels.widthOf, fontFamily);
+  const nodes = drawNodes(source, scene, sizers.cards, fontFamily);
   svg.append(edges, ...references, nodes);
   const content = new XMLSerializer().serializeToString(svg);
   return {
@@ -63,7 +68,7 @@ function drawEdges({ layout, places }: Scene): SVGGElement {
 /** Labels come last, so that no line crosses them. */
 function drawReferences(
   { references }: Scene,
-  sizer: TextSizer,
+  widthOf: MeasureWidth,
   fontFamily: string,
 ): SVGGElement[] {
   const color = lightColor('reference');
@@ -80,34 +85,57 @@ function drawReferences(
       rx: LABEL_CORNER_RADIUS,
       fill: lightColor('surface'),
     });
-    group.append(...drawText(label.sized, LABEL_BOX, sizer, lightColor('text')));
+    group.append(...drawText(label.sized, LABEL_BOX, widthOf, { fill: lightColor('text') }));
     labels.append(group);
   }
   return [lines, heads, labels];
 }
 
 function drawNodes(
-  document: DocumentSnapshot,
+  source: DiagramSource,
   { layout, places }: Scene,
-  sizer: TextSizer,
+  cards: CardSizer,
   fontFamily: string,
 ): SVGGElement {
+  const { document } = source;
   const nodes = createSvg('g', textAttributes(fontFamily, TITLE_BOX));
   for (const [id, box] of layout.boxes) {
     const { branch } = places.get(id) as Place;
     const isRoot = id === document.rootId;
-    const title = document.get(id)?.title ?? '';
-    const group = createBox(title, box, {
+    const node = document.get(id) as IdeaNode;
+    const card = cards.cardOf(node);
+    const isPale = !isRoot && source.isOnTheWay(id);
+    const group = createBox(node.title, box, {
       rx: NODE_STYLE.cornerRadius,
       fill: lightColor(isRoot ? 'root' : 'surface'),
       stroke: lightBranchColor(branch),
       'stroke-width': 1.5,
+      ...(isPale && { 'stroke-opacity': ON_THE_WAY.frame }),
     });
-    const fill = lightColor(isRoot ? 'root-text' : 'text');
-    group.append(...drawText(sizer.measure(title), TITLE_BOX, sizer, fill));
+    const textStyle = {
+      fill: lightColor(isRoot ? 'root-text' : 'text'),
+      ...(isPale && { 'fill-opacity': ON_THE_WAY.text }),
+    };
+    const tagColor = isRoot ? lightColor('root-text') : lightBranchColor(branch);
+    group.append(
+      ...drawText(card.title, TITLE_BOX, cards.widthOfTitle, textStyle),
+      ...card.tags.map((label) => drawTag(label, cards.widthOfTag, tagColor)),
+    );
     nodes.append(group);
   }
   return nodes;
+}
+
+function drawTag({ text, box }: TagLabel, widthOf: MeasureWidth, color: string): SVGGElement {
+  const { x, y, width, height } = box;
+  const group = createSvg('g', {
+    transform: `translate(${x} ${y})`,
+    'font-size': TAG_BOX.fontSize,
+  });
+  const frame = { rx: height / 2, fill: color, 'fill-opacity': TAG_OPACITY };
+  group.append(createSvg('rect', { width, height, ...frame }));
+  group.append(...drawText(text, TAG_BOX, widthOf, { fill: color }));
+  return group;
 }
 
 /** A frame with the full text as its tooltip, because the drawn text may be shortened. */
@@ -139,13 +167,13 @@ function textAttributes(fontFamily: string, { fontSize }: TextBoxStyle) {
 function drawText(
   sized: SizedText,
   style: TextBoxStyle,
-  sizer: TextSizer,
-  fill: string,
+  widthOf: MeasureWidth,
+  attributes: Readonly<Record<string, string | number>>,
 ): SVGTextElement[] {
   return placeLines(sized, style).map(({ line, x, y }) => {
-    const textLength = sizer.widthOf(line);
+    const textLength = widthOf(line);
     const fit = textLength > 0 ? { textLength, lengthAdjust: 'spacingAndGlyphs' } : {};
-    const text = createSvg('text', { x, y, fill, ...fit });
+    const text = createSvg('text', { x, y, ...attributes, ...fit });
     text.textContent = xmlText(line);
     return text;
   });

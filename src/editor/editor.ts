@@ -44,13 +44,20 @@ import { NewReference } from './new-reference.ts';
 import { NotesPreview } from './notes-preview.ts';
 import { TextEditor, type TextEdit } from './text-editor.ts';
 
-export interface EditorOptions extends DiagramOptions {
+export interface EditorOptions extends Omit<DiagramOptions, 'canChooseTags'> {
   /** Replaces the default keys. */
   readonly keys?: readonly KeyBinding<ActionName>[];
   /** Receives edits that were refused, to tell the user why. */
   readonly onRejected?: (error: OperationError) => void;
   /** Shows the notes of an idea, which the editor itself only previews. */
   readonly onShowNotes?: (id: NodeId) => void;
+  /** Receives what the user should know about an action, such as that it has deleted hidden ideas. */
+  readonly onMessage?: (message: string) => void;
+  /**
+   * Called with a tag, such as `#garden`, when the user clicks its label below a title. Without it, a
+   * click there selects the idea.
+   */
+  readonly onChooseTag?: (tag: string) => void;
   /** Shows a small map in the corner while a part of the diagram is out of view. */
   readonly map?: boolean;
 }
@@ -62,19 +69,20 @@ export interface Shortcut {
   readonly keys: readonly string[];
 }
 
-/** Around the whole diagram; less where there is little room, as on a phone. */
-const fitPadding = ({ width, height }: Size) => (Math.min(width, height) < 360 ? 16 : 40);
 /** Leaves room for what a host may show above the edge of the diagram, such as a search field. */
 const REVEAL_MARGIN = 64;
+/** Around the whole diagram; less where there is little room, as on a phone. */
+const fitPadding = ({ width, height }: Size, isFiltered: boolean) =>
+  Math.min(width, height) < 360 ? 16 : isFiltered && width > 600 ? REVEAL_MARGIN : 40;
 
 /**
  * Shows a session as a diagram inside an element, which must have a size of its own, and lets the
  * user edit it there. Several editors can share one session; each has its own selection, camera and
- * collapsed branches.
+ * collapsed branches, and its own filter.
  */
 export class Editor {
   readonly session: DocumentSession;
-  /** Selection, camera and collapsed branches of this editor. */
+  /** Selection, camera, collapsed branches and filter of this editor. */
   readonly view: ViewState;
   readonly #options: EditorOptions;
   readonly #root = document.createElement('div');
@@ -104,7 +112,10 @@ export class Editor {
     Object.assign(this.#root.style, { position: 'relative', width: '100%', height: '100%' });
     this.#root.style.overflow = 'hidden';
     container.append(this.#root);
-    this.#diagram = new SvgDiagram(this.#root, options);
+    this.#diagram = new SvgDiagram(this.#root, {
+      ...options,
+      canChooseTags: options.onChooseTag !== undefined,
+    });
     this.#size = this.#diagram.size;
     this.#textEditor = new TextEditor(
       this.#root,
@@ -130,6 +141,7 @@ export class Editor {
       session,
       view: this.view,
       execute: (command, label, restore) => this.#execute(command, label, restore),
+      tell: (message) => options.onMessage?.(message),
       editText: (edit) => this.#editText(edit),
       zoomBy: (factor) => this.zoomBy(factor),
       fitToView: () => this.fitToView(),
@@ -238,16 +250,17 @@ export class Editor {
 
   /**
    * The diagram as an SVG file that needs neither this page nor any other resource. Ideas in
-   * collapsed branches are left out unless requested.
+   * collapsed branches, and those that the filter hides, are left out unless requested.
    */
-  exportSvg({ includeCollapsed = false } = {}): SvgExport {
+  exportSvg({ includeHidden = false } = {}): SvgExport {
     const { document } = this.session;
     const everything: DiagramSource = {
       document,
       isCollapsed: () => false,
       visibleChildrenOf: (id) => document.get(id)?.children ?? [],
+      isOnTheWay: () => false,
     };
-    return exportSvg(includeCollapsed ? everything : this.view, this.#diagram.fontFamily);
+    return exportSvg(includeHidden ? everything : this.view, this.#diagram.fontFamily);
   }
 
   /** Zooms at the center of the view. */
@@ -296,6 +309,7 @@ export class Editor {
         this.view.select(id);
         this.run('show-notes');
       },
+      chooseTag: (tag) => this.#options.onChooseTag?.(tag),
     };
     attachViewInput(svg, this.#diagram, viewActions, signal);
     attachKeyboard(svg, this.#keys, (name) => this.run(name), signal);
@@ -347,8 +361,12 @@ export class Editor {
     onAbort(
       this.view.subscribe((change) => {
         if (change !== 'selection') this.#notesPreview.close();
-        if (change === 'collapse') this.#requestLayout();
+        if (change === 'collapse' || change === 'filter') this.#requestLayout();
         else this.#frame.request();
+        if (change !== 'filter') return;
+        // What is left may be far away from what was in view.
+        if (this.view.isFiltered) this.fitToView();
+        else this.#requestReveal();
       }),
     );
     const resizeObserver = new ResizeObserver(() => this.#followSize());
@@ -450,7 +468,8 @@ export class Editor {
     // A hidden editor has no size; it is fitted when it appears.
     if (this.#size.width === 0 || this.#size.height === 0) return;
     if (this.#fitIsPending) {
-      this.view.setCamera(fitCamera(this.#diagram.bounds, this.#size, fitPadding(this.#size)));
+      const padding = fitPadding(this.#size, this.view.isFiltered);
+      this.view.setCamera(fitCamera(this.#diagram.bounds, this.#size, padding));
     } else if (this.#revealIsPending) {
       const box = this.#selectedBox;
       if (box) this.view.setCamera(revealRect(this.view.camera, box, this.#size, REVEAL_MARGIN));
@@ -473,7 +492,10 @@ export class Editor {
   }
 
   #textBoxOf(owner: DocumentItem): Rect | undefined {
-    if ('nodeId' in owner) return this.#boxOf(owner.nodeId);
+    if ('nodeId' in owner) {
+      const node = this.session.document.get(owner.nodeId);
+      return node && this.#diagram.titleBoxOf(node);
+    }
     const reference = this.session.document.referenceBetween(owner.fromId, owner.toId);
     return reference && this.#diagram.labelBoxOf(reference);
   }

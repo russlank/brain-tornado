@@ -6,6 +6,7 @@ import type {
   Reference,
   SingleCommand,
 } from '../core/index.ts';
+import { deleteBranches } from './delete-branches.ts';
 import type { NewReference } from './new-reference.ts';
 import { createReferenceActions } from './reference-actions.ts';
 import type { TextEdit } from './text-editor.ts';
@@ -25,6 +26,8 @@ export interface ActionContext {
     label: string,
     restore?: () => void,
   ): ExecuteSuccess | undefined;
+  /** Tells the user something that is no error. */
+  tell(message: string): void;
   editText(edit: TextEdit): void;
   zoomBy(factor: number): void;
   fitToView(): void;
@@ -130,6 +133,17 @@ export function createActions(context: ActionContext) {
     };
   };
 
+  /** A step past an idea that the filter hides would look like no step, or like a wrong one. */
+  const withAllSiblings = (action: Action): Action => ({
+    ...action,
+    isAvailable: () => {
+      const parentId = session.document.parentOf(branches()[0] ?? '');
+      const all = session.document.get(parentId ?? '')?.children ?? [];
+      const shown = parentId === undefined ? [] : view.visibleChildrenOf(parentId);
+      return all.length === shown.length && action.isAvailable();
+    },
+  });
+
   return {
     'add-child': {
       label: 'Add child',
@@ -166,8 +180,7 @@ export function createActions(context: ActionContext) {
         run: () => {
           const ids = branches();
           const next = selectionAfterDeleting(session, ids);
-          const commands = ids.map((nodeId) => ({ type: 'delete-branch', nodeId }) as const);
-          if (execute({ type: 'batch', commands }, 'Delete')) view.select(next);
+          if (deleteBranches(context, ids, 'Delete')) view.select(next);
         },
       },
       ({ fromId, toId }) => execute({ type: 'remove-reference', fromId, toId }, 'Delete reference'),
@@ -181,10 +194,10 @@ export function createActions(context: ActionContext) {
       },
     },
     ...createReferenceActions(context),
-    'move-up': move('Move up', (...args) => siblingMove(...args, -1)),
-    'move-down': move('Move down', (...args) => siblingMove(...args, 1)),
+    'move-up': withAllSiblings(move('Move up', (...args) => siblingMove(...args, -1))),
+    'move-down': withAllSiblings(move('Move down', (...args) => siblingMove(...args, 1))),
     'move-out': move('Move out one level', moveOut),
-    'move-in': move('Move into the idea above', moveIn),
+    'move-in': withAllSiblings(move('Move into the idea above', moveIn)),
     undo: { label: 'Undo', isAvailable: () => session.canUndo, run: () => void session.undo() },
     redo: { label: 'Redo', isAvailable: () => session.canRedo, run: () => void session.redo() },
     'toggle-collapsed': {

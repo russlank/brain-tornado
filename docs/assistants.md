@@ -24,20 +24,25 @@ flowchart LR
 
 ## What it can do
 
-| Tool          | What it does                                               |
-| ------------- | ---------------------------------------------------------- |
-| `read_ideas`  | Shows the tree or a branch, if wanted with the notes       |
-| `find_ideas`  | Finds a text in titles, notes and the labels of references |
-| `add_ideas`   | Adds one idea or a whole branch with notes                 |
-| `change_idea` | Changes the title or the notes                             |
-| `move_idea`   | Moves an idea, with everything below it, to another place  |
-| `delete_idea` | Deletes an idea with everything below it                   |
+| Tool          | What it does                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------- |
+| `read_ideas`  | Shows the tree or a branch, if wanted with the notes, or only the ideas that match and those above them |
+| `find_ideas`  | Lists the ideas whose title, notes or references match                                                  |
+| `add_ideas`   | Adds one idea or a whole branch with notes                                                              |
+| `change_idea` | Changes the title or the notes                                                                          |
+| `move_idea`   | Moves an idea, with everything below it, to another place                                               |
+| `delete_idea` | Deletes an idea with everything below it                                                                |
 
 You do not need these names. Ask in your own words, and name the file:
 
 > Read plan.braintornado and add the risks that we have missed, with a short note for each.
 
 > Sort the ideas below "Work" in launch.braintornado by what has to happen first.
+
+> Show me what is tagged #risk but not #done in launch.braintornado, and suggest what to do first.
+
+Reading and finding follow the same rules as [the search field](user-guide.md#find), so you can give an assistant exactly what you
+have typed there. Tags help it, too: it then reads a few ideas instead of the whole tree.
 
 For a new diagram, ask for an empty file with a name that ends in `.braintornado`, and say what should be in it.
 

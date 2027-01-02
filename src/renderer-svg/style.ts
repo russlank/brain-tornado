@@ -43,6 +43,24 @@ export const LABEL_BOX: TextBoxStyle = {
 };
 export const LABEL_CORNER_RADIUS = 5;
 
+/** A tag from the notes, on one line. */
+export const TAG_BOX: TextBoxStyle = {
+  fontSize: 12,
+  lineHeight: 18,
+  maxWidth: 200,
+  maxLines: 1,
+  paddingX: 7,
+  paddingY: 0,
+  minWidth: 0,
+};
+/** Between two tags, and between the title and the tags. */
+export const TAG_GAP = 4;
+/** The label of a tag has the color of the branch, but so little that its text stays readable. */
+export const TAG_OPACITY = 0.09;
+
+/** Ideas that are only on the way to those that the filter has chosen are paler. */
+export const ON_THE_WAY = { frame: 0.45, text: 0.7 } as const;
+
 /** Dashes without length, whose round ends are dots. */
 export const REFERENCE_STROKE = {
   'stroke-width': 2.5,
@@ -132,6 +150,15 @@ ${Array.from(
 .bt-text { fill: var(--bt-text); text-anchor: middle; }
 .bt-root .bt-box { fill: var(--bt-root); }
 .bt-root .bt-text { fill: var(--bt-root-text); }
+/* In a title, a tag has the color of the branch; the root has that color itself. */
+.bt-node:not(.bt-root) .bt-tag { fill: var(--bt-color); fill-opacity: 1; }
+.bt-tag-label rect { fill: var(--bt-color); fill-opacity: ${TAG_OPACITY}; }
+.bt-tag-label text { fill: var(--bt-color); font-size: ${TAG_BOX.fontSize}px; text-anchor: middle; }
+.bt-root .bt-tag-label rect, .bt-root .bt-tag-label text { fill: var(--bt-root-text); }
+.bt-can-choose-tags .bt-tag-label[data-tag] { cursor: pointer; }
+.bt-can-choose-tags .bt-tag-label[data-tag]:hover rect { stroke: var(--bt-color); }
+.bt-on-the-way:not(.bt-root) .bt-box { stroke-opacity: ${ON_THE_WAY.frame}; }
+.bt-on-the-way:not(.bt-root) .bt-text { fill-opacity: ${ON_THE_WAY.text}; }
 .bt-edge { fill: none; stroke: var(--bt-color); stroke-width: 2; }
 .bt-reference { --bt-color: var(--bt-reference); cursor: pointer; }
 .bt-reference:hover, .bt-reference.bt-related { --bt-color: var(--bt-text); }

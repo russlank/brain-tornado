@@ -1,4 +1,4 @@
-import { displayTitle, type DocumentSnapshot, type NodeId } from '../core/index.ts';
+import { displayTitle, tagsOf, type DocumentSnapshot, type NodeId } from '../core/index.ts';
 
 const MAX_TITLES = 5;
 
@@ -11,8 +11,11 @@ export function describeNode(document: DocumentSnapshot, id: NodeId): string {
     const title = displayTitle(other?.title);
     list.push(label === undefined ? title : `${title} (${label})`);
   }
+  const node = document.get(id);
+  const tags = tagsOf(node?.title, node?.notes).slice(tagsOf(node?.title).length);
   return [
-    document.get(id)?.notes ? 'Has notes' : '',
+    node?.notes ? 'Has notes' : '',
+    listOf('Tags in the notes:', tags),
     listOf('Refers to', titles.to),
     listOf('Referred to by', titles.from),
     listOf('Related to', titles.related),

@@ -62,6 +62,17 @@ export class DocumentSnapshot implements NodeLookup, ParentLookup {
     return result;
   }
 
+  /** These nodes together with everything that leads to them from the root. */
+  withAncestors(ids: Iterable<NodeId>): Set<NodeId> {
+    const result = new Set([this.rootId]);
+    for (const id of ids) {
+      for (let up = this.get(id)?.id; up !== undefined && !result.has(up); up = this.parentOf(up)) {
+        result.add(up);
+      }
+    }
+    return result;
+  }
+
   /** All IDs, from top to bottom as in an outline. */
   readingOrder(): NodeId[] {
     return branchIds(this, this.rootId);

@@ -34,7 +34,9 @@ const editor = new Editor(element('#workspace', HTMLElement), session, {
   keys: DEFAULT_KEYS.filter(({ action }) => action !== 'undo' && action !== 'redo'),
   fontFamily: 'system-ui, sans-serif',
   onRejected: warn,
+  onMessage: (message) => warn({ message }),
   onShowNotes: () => notes.open(),
+  onChooseTag: (tag) => findBar.filterByTag(tag),
 });
 let notesTimer: number | undefined;
 const notes: NotesPanel = new NotesPanel(
@@ -51,11 +53,14 @@ const notes: NotesPanel = new NotesPanel(
   },
 );
 element('#notes-close', HTMLButtonElement).addEventListener('click', () => notes.close());
-const findBar = new FindBar(
+const findBar: FindBar = new FindBar(
   {
     bar: element('#find-bar', HTMLElement),
     field: element('#find', HTMLInputElement),
+    tags: element('#find-tags', HTMLDataListElement),
     result: element('#find-result', HTMLElement),
+    notes: element('#find-notes', HTMLButtonElement),
+    filter: element('#find-filter', HTMLButtonElement),
   },
   editor,
 );
@@ -127,6 +132,7 @@ const COMMANDS_OF_VSCODE = {
   },
 } satisfies Record<string, Command>;
 exportButton.title = describeCommand(COMMANDS.export);
+element('#find-filter', HTMLButtonElement).title = describeCommand(COMMANDS.filter);
 fillHelp(element('#help-list', HTMLElement), editor, { ...COMMANDS_OF_VSCODE, ...COMMANDS });
 
 const problem = element('#problem', HTMLElement);

@@ -168,6 +168,35 @@ test('find', async ({ page }) => {
   await page.screenshot({ path: `${IMAGES}/find-label.png`, clip });
 });
 
+test('tags and filter', async ({ page }) => {
+  const rename = async (from: string, to: string) => {
+    await node(page, from).click();
+    await page.keyboard.press('F2');
+    await page.keyboard.type(to);
+    await page.keyboard.press('Enter');
+  };
+  const writeNotes = async (title: string, notes: string) => {
+    await node(page, title).click();
+    await page.keyboard.press('Shift+F2');
+    await page.keyboard.type(notes);
+    await page.keyboard.press('Shift+F2');
+  };
+  await rename('Herbs', 'Herbs #food');
+  await rename('Money', 'Money #urgent');
+  await writeNotes('Vegetables', 'Start with what is easy to grow. #food #spring');
+  await writeNotes('Evening meeting in March', 'Everyone brings something. #food');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('0');
+  const { x, y } = await boxOf(page, 'Vegetables');
+  const clip = { x: x - 260, y: y - 70, width: 640, height: 300 };
+  await page.screenshot({ path: `${IMAGES}/tags.png`, clip });
+
+  await node(page, 'Vegetables').locator('.bt-tag-label').first().click();
+  await expect(page.locator('#find-result')).toContainText('3 found');
+  await page.keyboard.press('Control+f');
+  await page.screenshot({ path: `${IMAGES}/filter.png` });
+});
+
 test('map', async ({ page }) => {
   await node(page, 'Vegetables').click();
   for (let step = 0; step < 4; step += 1) await page.keyboard.press('+');

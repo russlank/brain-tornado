@@ -163,7 +163,10 @@ main {
   top: 0.75rem;
   right: 0.75rem;
   display: flex;
+  /* In a narrow window, the field keeps its width and the rest goes below it. */
+  flex-wrap: wrap;
   gap: 0.15rem;
+  justify-content: end;
   align-items: center;
   max-width: calc(100% - 1.5rem);
   box-sizing: border-box;
@@ -175,6 +178,7 @@ main {
 }
 
 #find {
+  flex: 1 0 13rem;
   min-width: 0;
   width: 13rem;
   padding: 0.35rem 0.55rem;
@@ -186,9 +190,20 @@ main {
   border-radius: 0.4rem;
 }
 
+#find[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+/* The arrow down key opens the suggestions, and typing does. */
+#find::-webkit-calendar-picker-indicator {
+  display: none !important;
+}
+
 /* The space is reserved, so that the buttons do not move while the user types. */
 #find-result {
   min-width: 4.5rem;
+  max-width: 15rem;
+  padding-inline: 0.3rem;
   font-size: 0.8rem;
   text-align: center;
 }

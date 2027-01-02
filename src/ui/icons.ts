@@ -21,6 +21,7 @@ const ICONS: Readonly<Record<string, string>> = {
   'move-in': 'M20 5H10M20 12h-9M20 19H10M3 8l4 4-4 4',
   collapse: 'M3 9h7v6H3zM10 12h4M17.5 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M16 12h3',
   find: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 21 21',
+  filter: 'M4 5h16l-6.5 7.5V19l-3 1.5v-8z',
   notes: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
   'theme-system': 'M3 4h18v12H3zM9 20h6M12 16v4',
   'theme-light':

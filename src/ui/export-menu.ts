@@ -1,5 +1,6 @@
 import type { Editor } from '../editor/index.ts';
 import { markdownCodec } from '../formats/index.ts';
+import { count } from './document-facts.ts';
 import { describeProblems } from './problems.ts';
 
 /** The content of a file, which the host saves in its own way. */
@@ -48,12 +49,14 @@ export class ExportMenu {
     onMessage(describeProblems(summary, result.diagnostics));
   }
 
-  #exportSvg(includeCollapsed: boolean): void {
+  #exportSvg(includeHidden: boolean): void {
     const { onExport, onMessage } = this.#options;
-    const { text, hiddenCount } = this.#editor.exportSvg({ includeCollapsed });
+    const { text, hiddenCount } = this.#editor.exportSvg({ includeHidden });
     onExport({ text, mimeType: 'image/svg+xml', extension: '.svg' });
     if (hiddenCount > 0) {
-      onMessage(`${hiddenCount} ideas in collapsed branches are not in the exported file.`);
+      onMessage(
+        `${count(hiddenCount, 'hidden idea is', 'hidden ideas are')} not in the exported file.`,
+      );
     }
   }
 }

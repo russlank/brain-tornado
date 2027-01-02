@@ -32,8 +32,6 @@ record of the hierarchy; parents are derived from it.
 
 `session.document` is an immutable snapshot with queries such as `get`, `parentOf`, `childrenOf`,
 `ancestorsOf` and `descendantsOf`. A change creates a new snapshot, so an old one stays valid.
-`findText(document, text)` finds titles, notes and labels of references, without regard to case and accents. Each match
-is an idea, `{ nodeId }`, or a reference, `{ fromId, toId }`.
 `branchesData(ids)` returns a plain copy of some branches, for `insert-branches` here or in another document.
 `readingOrder()` gives all IDs from top to bottom, as in an outline, and `references()` follows the same order.
 `toData()` returns plain data for saving, always in the same order for the same content.
@@ -49,6 +47,34 @@ flowchart LR
 ```
 
 A new snapshot shares all unchanged ideas with the one before it.
+
+### Search and tags
+
+`readQuery` reads what somebody has typed, and `findItems` finds it in titles, notes and labels of references. Case and accents make
+no difference. Each match is an idea, `{ nodeId }`, or a reference, `{ fromId, toId }`. `ideasOf` makes ideas of both:
+
+```ts
+const query = readQuery('#food plan -#done');
+if (query.problem) console.log(query.problem); // for example, a regular expression with a mistake
+const items = findItems(session.document, query, { notes: false }); // not in notes
+const ids = ideasOf(items);
+```
+
+| Part              | Meaning                         |
+| ----------------- | ------------------------------- |
+| `plan`            | Contains this text              |
+| `"summer plan"`   | Contains these words together   |
+| `#food`           | Has exactly this tag            |
+| `/20\d\d/`        | Matches this regular expression |
+| `-` before a part | Must not be there               |
+
+All parts must match, in the title and the notes together. Regular expressions that could take very long, such as `/(a+)+/`, are refused
+with a `problem`.
+
+Tags are part of the text and not a field of their own. `tagsOf(text)` lists those of a text, and `tagsInUse(document)` all of a document, the
+most used ones first.
+
+### References
 
 **References** connect two ideas anywhere in the tree. Each is stored at the idea where it starts, as
 `{ toId, arrows, label }`, where `arrows` is `'none'`, `'end'` or `'both'`, and the `label` is optional text. There is at most one between two ideas,

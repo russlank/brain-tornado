@@ -150,9 +150,9 @@ Four steps lead from the document to the elements. The first three only calculat
 
 ```mermaid
 flowchart TD
-    Doc[(Document)] --> Visible["1. Visible tree<br/>without collapsed branches"]
+    Doc[(Document)] --> Visible["1. Visible tree<br/>without collapsed branches<br/>and what a filter hides"]
     ViewState[(View state)] --> Visible
-    Visible --> Measure["2. Measure<br/>break titles into lines, get box sizes"]
+    Visible --> Measure["2. Measure<br/>break titles into lines, place tags, get box sizes"]
     Measure --> Layout["3. Layout<br/>box of every idea, line of every edge"]
     Layout --> Compare["4. Compare<br/>write only what differs"]
     Compare --> Elements[SVG elements]
@@ -169,16 +169,16 @@ fonts, so its tests can simply use made-up sizes.
 const layout = layoutTree({
   rootId: document.rootId,
   childrenOf: (id) => source.visibleChildrenOf(id),
-  sizeOf: (id) => titles.measure(document.get(id)?.title ?? '').size,
+  sizeOf: (id) => cards.cardOf(document.get(id) as IdeaNode).size,
 });
-const references = visibleReferencesOf(document, layout, labels);
+const references = visibleReferencesOf(source, layout, labels);
 ```
 
 The dotted lines of references come last. They are drawn between the finished boxes and never move an
 idea, so adding one leaves everything where it was.
 
-**Measuring** uses a canvas that is never shown. A title is measured again only when
-it is new or a font has loaded.
+**Measuring** uses a canvas that is never shown. An idea is measured again only when
+it has changed or a font has loaded.
 
 **The layout** gives every branch a horizontal band of its own, as high as everything inside it. Bands
 never overlap, so neither can ideas:
@@ -456,15 +456,16 @@ on it, and [an example](../examples/server/README.md) lets you try it with two w
 
 ## Changes that are not edits
 
-Selection, zoom and collapsed branches belong to the **view state** of one editor. They are neither saved
+Selection, zoom, collapsed branches and filter belong to the **view state** of one editor. They are neither saved
 nor undone, and two editors on one document can differ in them.
 
-| The user           | Changes              | Work in the next frame                             |
-| ------------------ | -------------------- | -------------------------------------------------- |
-| pans or zooms      | Camera               | One `transform`                                    |
-| selects            | Selection            | Marks on the ideas involved                        |
-| collapses a branch | Set of collapsed IDs | A new layout; elements of hidden ideas are removed |
-| edits              | Document             | A new layout                                       |
+| The user           | Changes                            | Work in the next frame                             |
+| ------------------ | ---------------------------------- | -------------------------------------------------- |
+| pans or zooms      | Camera                             | One `transform`                                    |
+| selects            | Selection                          | Marks on the ideas involved                        |
+| collapses a branch | Set of collapsed IDs               | A new layout; elements of hidden ideas are removed |
+| filters            | The IDs that the filter has chosen | The same                                           |
+| edits              | Document                           | A new layout                                       |
 
 ![The branch What to grow is collapsed. A circle beside it shows that 6 ideas are hidden.](images/collapsed.png)
 

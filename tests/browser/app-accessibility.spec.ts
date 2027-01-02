@@ -49,8 +49,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.getByRole('textbox', { name: 'Title' }).fill('Idea');
       await page.keyboard.press('Enter');
       await page.keyboard.press('Control+f');
-      await page.getByRole('searchbox').fill('a');
-      await page.getByRole('searchbox').press('Enter');
+      await page.getByRole('combobox', { name: 'Find ideas' }).fill('a');
+      await page.getByRole('combobox', { name: 'Find ideas' }).press('Enter');
       await button(page, 'Show notes').click();
       await page.getByRole('textbox', { name: 'Notes' }).fill('Text');
       for (let i = 0; i < 5; i += 1) await button(page, 'Zoom in').click();
@@ -100,6 +100,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
           text: [
             contrast('var(--bt-text)', 'var(--bt-surface)'),
             contrast('var(--bt-root-text)', 'var(--bt-root)'),
+            ...[0, 1, 2, 3, 4, 5].map((i) => {
+              const color = `var(--bt-branch-${i})`;
+              // The label of a tag.
+              return contrast(color, `color-mix(in srgb, ${color} 9%, var(--bt-surface))`);
+            }),
           ],
           shapes: shapes.map((name) => contrast(`var(--bt-${name})`, page)),
         };

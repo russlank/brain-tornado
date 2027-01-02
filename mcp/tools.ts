@@ -1,6 +1,8 @@
 import {
-  findText,
+  findItems,
+  ideasOf,
   markdownCodec,
+  readQuery,
   type BranchesData,
   type DocumentSnapshot,
   type IdeaNode,
@@ -17,6 +19,15 @@ const file = {
   description: 'Path of the .braintornado file, complete or from the open folder.',
 } as const;
 const id = { type: 'string', description: 'The id of the idea, from read_ideas.' } as const;
+const notesToo = {
+  type: 'boolean',
+  optional: true,
+  description: 'Also look into the notes. By default true.',
+} as const;
+/** The same in the application, so that people and assistants can tell each other what to look for. */
+const QUERY_RULES =
+  'All parts must match: words, "several words", #tag for exactly this tag, /expression/ for a ' +
+  'regular expression. A - before a part excludes it, as in: #garden -#done';
 const index = {
   type: 'integer',
   minimum: 0,
@@ -47,27 +58,30 @@ export function toolsFor(files: DocumentFiles): readonly Tool[] {
           optional: true,
           description: 'Show the text of the notes too. By default only which ideas have some.',
         },
+        filter: {
+          type: 'string',
+          optional: true,
+          description: `Show only the ideas that match, and those above them. ${QUERY_RULES}`,
+        },
       },
-      run({ file, id, depth, notes }) {
+      run({ file, id, depth, notes, filter }) {
         const document = files.read(file);
         const top = id ?? document.rootId;
         nodeOf(document, top);
-        return outlineOf(document, top, { depth, withNotes: notes });
+        const found = filter === undefined ? undefined : find(document, filter);
+        return outlineOf(document, top, { depth, withNotes: notes, found });
       },
     }),
     defineTool({
       name: 'find_ideas',
       title: 'Find ideas',
       description:
-        'Finds the ideas with a text in the title, the notes or the label of a reference.',
+        'Lists the ideas whose title or notes match, and both ideas of a reference whose label does.',
       effect: 'reads',
-      fields: { file, text: { type: 'string', description: 'Upper and lower case are the same.' } },
-      run({ file, text }) {
+      fields: { file, text: { type: 'string', description: QUERY_RULES }, notes: notesToo },
+      run({ file, text, notes }) {
         const document = files.read(file);
-        const found = findText(document, text).map((item) =>
-          'nodeId' in item ? item.nodeId : item.fromId,
-        );
-        const ids = [...new Set(found)];
+        const ids = [...find(document, text, notes)];
         if (ids.length === 0) return 'Nothing was found.';
         const lines = ids.slice(0, MAX_FOUND).map((id) => `- ${pathTo(document, id)} (id: ${id})`);
         if (ids.length > MAX_FOUND) lines.push(`${ids.length - MAX_FOUND} more are not shown.`);
@@ -163,6 +177,12 @@ export function toolsFor(files: DocumentFiles): readonly Tool[] {
       },
     }),
   ];
+}
+
+function find(document: DocumentSnapshot, text: string, notes = true): ReadonlySet<NodeId> {
+  const query = readQuery(text);
+  if (query.problem !== undefined) throw new Error(query.problem);
+  return ideasOf(findItems(document, query, { notes }));
 }
 
 function nodeOf(document: DocumentSnapshot, id: NodeId): IdeaNode {

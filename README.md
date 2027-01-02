@@ -128,6 +128,8 @@ minutes. In short:
 | Collapse or expand | Space, or a click on the circle beside an idea                                              |
 | Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                                     |
 | Find               | Ctrl+F, then Enter or F3 for the next match, with Shift for the previous one                |
+| Tag ideas          | Write `#urgent` in a title or in notes. Click a tag below a title to see only its ideas     |
+| Show only a part   | Ctrl+Shift+L, then a word, a `#tag` or `/an expression/`; Escape in the field shows all     |
 | Save and open      | Ctrl+S and Ctrl+O, or drop a file into the window; Ctrl+Shift+S saves as another file       |
 | Save by itself     | Alt+A, then choose how often (Chrome and Edge)                                              |
 | Change the colors  | Alt+T: as the system, light or dark                                                         |
