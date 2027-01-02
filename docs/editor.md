@@ -155,6 +155,9 @@ do not disturb each other. On a Mac, Cmd works like Ctrl.
 | Shift+arrow keys       | Go there and add the idea to the selection                                                                          |
 | Home                   | Go to the root                                                                                                      |
 | Space                  | Collapse or expand the active branch                                                                                |
+| Shift+Space            | The same with all levels of the branch                                                                              |
+| E, C                   | Show one level more or less of the whole tree                                                                       |
+| Shift+E, Shift+C       | Expand all, or collapse all but the root                                                                            |
 | Escape                 | Cancel a drag or a new reference, or clear the selection                                                            |
 
 Tab would normally leave the diagram. **To leave it with the keyboard**, press Shift+Tab, or Escape

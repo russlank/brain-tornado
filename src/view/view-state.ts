@@ -112,15 +112,7 @@ export class ViewState {
     if (collapsed) {
       if (!this.#hasChildren(id)) return;
       this.#collapsed.add(id);
-      const hidden = (other: NodeId) => this.#document.ancestorsOf(other).includes(id);
-      const visible = this.#selected.filter((other) => !hidden(other));
-      if (visible.length < this.#selected.length) {
-        this.#setSelected([...visible.filter((other) => other !== id), id]);
-      }
-      const reference = this.#reference;
-      if (reference && (hidden(reference.fromId) || hidden(reference.toId))) {
-        this.#setSelected([id]);
-      }
+      this.#leaveCollapsed();
     } else {
       this.#collapsed.delete(id);
       if (this.isCollapsed(id)) this.#filtered?.keep(this.#document.get(id)?.children ?? []);
@@ -128,10 +120,23 @@ export class ViewState {
     this.#publisher.publish('collapse');
   }
 
+  /** The branches that were collapsed, also those inside of others, but not what a filter hides. */
+  get collapsedIds(): ReadonlySet<NodeId> {
+    return this.#collapsed;
+  }
+
+  /** Collapses exactly these branches and expands all others. Nodes without children do not count. */
+  collapseOnly(ids: Iterable<NodeId>): void {
+    const collapsed = new Set([...ids].filter((id) => this.#childrenLeftOf(id).length > 0));
+    const isSame = [...collapsed].every((id) => this.#collapsed.has(id));
+    if (isSame && collapsed.size === this.#collapsed.size) return;
+    this.#collapsed = collapsed;
+    this.#leaveCollapsed();
+    this.#publisher.publish('collapse');
+  }
+
   visibleChildrenOf(id: NodeId): readonly NodeId[] {
-    const children = this.#document.get(id)?.children ?? [];
-    if (this.#collapsed.has(id)) return [];
-    return this.#filtered ? children.filter((child) => this.#filtered?.shows(child)) : children;
+    return this.#collapsed.has(id) ? [] : this.#childrenLeftOf(id);
   }
 
   /** How many nodes below this one are not visible, because of collapsed branches or the filter. */
@@ -223,6 +228,17 @@ export class ViewState {
     this.#setSelected([...new Set(shown)]);
   }
 
+  /** The top node of a collapsed branch takes over for what is selected inside. */
+  #leaveCollapsed(): void {
+    const topOf = (id: NodeId) =>
+      this.#document.ancestorsOf(id).findLast((above) => this.#collapsed.has(above));
+    const selected = this.#reference ? endsOf(this.#reference) : this.#selected;
+    const tops = new Set(selected.map(topOf).filter((id) => id !== undefined));
+    if (tops.size === 0) return;
+    const visible = this.#selected.filter((id) => !topOf(id) && !tops.has(id));
+    this.#setSelected([...visible, ...tops]);
+  }
+
   #reveal(ids: readonly NodeId[]): void {
     let expanded = this.#filtered?.keep(ids) ?? false;
     for (const ancestor of ids.flatMap((id) => this.#document.ancestorsOf(id))) {
@@ -239,6 +255,12 @@ export class ViewState {
     this.#reference = reference && Object.freeze(reference);
     this.#selected = Object.freeze([...ids]);
     this.#publisher.publish('selection');
+  }
+
+  /** The children that the filter leaves, also those of a collapsed branch. */
+  #childrenLeftOf(id: NodeId): readonly NodeId[] {
+    const children = this.#document.get(id)?.children ?? [];
+    return this.#filtered ? children.filter((child) => this.#filtered?.shows(child)) : children;
   }
 
   #hasChildren(id: NodeId): boolean {

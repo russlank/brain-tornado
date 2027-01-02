@@ -49,6 +49,7 @@ export class FindBar {
     this.#editor = editor;
     const { field, notes, filter, close } = this.#parts;
     filter.title = describeCommand(this.commands.filter);
+    notes.title = describeCommand(this.commands['search-notes']);
     field.addEventListener('input', () => this.#search());
     field.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || event.isComposing) return;
@@ -57,10 +58,7 @@ export class FindBar {
       // All matches are in view now, so the next keys are for the ideas.
       if (this.#isFiltering && this.#text !== '') this.#editor.focus();
     });
-    notes.addEventListener('click', () => {
-      setPressed(notes, !isPressed(notes));
-      this.#search();
-    });
+    notes.addEventListener('click', () => this.#toggleNotes());
     filter.addEventListener('click', () => this.#setFiltering(!this.#isFiltering));
     close.addEventListener('click', () => this.close());
     bar.addEventListener('keydown', (event) => {
@@ -87,6 +85,15 @@ export class FindBar {
           const isOn = this.#isFiltering;
           this.open();
           this.#setFiltering(!isOn);
+        },
+      },
+      'search-notes': {
+        label: 'Also search notes',
+        keys: [{ key: 'o', alt: true }],
+        run: () => {
+          // An open bar leaves the keyboard where it is, which may be in the filtered tree.
+          if (this.#bar.hidden) this.open();
+          this.#toggleNotes();
         },
       },
       'find-next': {
@@ -162,6 +169,12 @@ export class FindBar {
     this.#search();
   }
 
+  #toggleNotes(): void {
+    const { notes } = this.#parts;
+    setPressed(notes, !isPressed(notes));
+    this.#search();
+  }
+
   /** Follows what the user has changed in the bar. */
   #search(): void {
     const query = this.#query;
@@ -198,7 +211,7 @@ export class FindBar {
   /** The browser compares suggestions with the whole text, so each one begins with what is there. */
   #suggestTags(): void {
     const { field, tags } = this.#parts;
-    const [, before = '', begun] = /^((?:.*\s)?-?)(#\S*)$/.exec(field.value) ?? [];
+    const [, before = '', begun] = /^((?:.*[\s|])?-?)(#[^\s|]*)$/.exec(field.value) ?? [];
     const suggested =
       begun === undefined ? [] : tagsInUse(this.#editor.session.document, this.#options);
     tags.replaceChildren(...suggested.map((tag) => new Option('', before + tag)));

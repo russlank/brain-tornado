@@ -47,20 +47,20 @@ A file from the [application](user-guide.md) opens too, and the application open
 
 The diagram has the same keys as the application:
 
-| To                 | Do this                                                              |
-| ------------------ | -------------------------------------------------------------------- |
-| Add ideas          | Tab adds a child and Enter a sibling; type the title and press Enter |
-| Rename             | F2 or a double-click                                                 |
-| Move a branch      | Drag it, or press Alt with an arrow key                              |
-| Write notes        | Shift+F2                                                             |
-| Refer to an idea   | R, then click the other idea                                         |
-| Find               | Ctrl+F, then Enter or F3 for the next match                          |
-| Show only a part   | Ctrl+Shift+L, then a word or a tag; Escape in the field shows all    |
-| Export             | Ctrl+E, then Markdown or SVG; VS Code asks where to save             |
-| Collapse or expand | Space                                                                |
-| Undo and redo      | The keys of VS Code: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z              |
-| See all keys       | ?, or the last button at the top                                     |
-| Save               | Ctrl+S, which also saves a title or notes that you are just typing   |
+| To                 | Do this                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| Add ideas          | Tab adds a child and Enter a sibling; type the title and press Enter                        |
+| Rename             | F2 or a double-click                                                                        |
+| Move a branch      | Drag it, or press Alt with an arrow key                                                     |
+| Write notes        | Shift+F2                                                                                    |
+| Refer to an idea   | R, then click the other idea                                                                |
+| Find               | Ctrl+F, then Enter or F3 for the next match                                                 |
+| Show only a part   | Ctrl+Shift+L, then a word or a tag; Escape in the field shows all                           |
+| Export             | Ctrl+E, then Markdown or SVG; VS Code asks where to save                                    |
+| Collapse or expand | Space, or Shift+Space for all levels; E and C show one level more or less of the whole tree |
+| Undo and redo      | The keys of VS Code: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z                                     |
+| See all keys       | ?, or the last button at the top                                                            |
+| Save               | Ctrl+S, which also saves a title or notes that you are just typing                          |
 
 The [user guide](user-guide.md#add-and-change-ideas) explains them with pictures.
 

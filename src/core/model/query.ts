@@ -23,12 +23,17 @@ interface SearchedText {
   readonly simple: string;
 }
 
-/** An expression, a phrase in quotes, or a word; each may have a `-` before it. The last quote may be missing. */
-const TERM = /(-?)(?:\/((?:[^/\\\n]|\\.)+)\/(?=\s|$)|"([^"]+)(?:"|$)|(\S+))/g;
+/**
+ * An expression, a phrase in quotes, a tag with alternatives, or a word; each may have a `-` before
+ * it. The last quote may be missing.
+ */
+const TERM =
+  /(-?)(?:\/((?:[^/\\\n]|\\.)+)\/(?=\s|$)|"([^"]+)(?:"|$)|(#[^\s|]+(?:\s*\|\s*[^\s|]*)+)|(\S+))/g;
 
 /**
  * Reads what the user has typed. All parts separated by spaces must be found:
  * - `#garden`: exactly this tag, and not `#gardening`
+ * - `#garden|#balcony`: one of these, or both; after the tag, there can also be a word
  * - `plan`: this text, also within a word; `"the plan"`: these words together
  * - `/v\d+/`: a regular expression
  * - `-#done`, `-plan`: what must not be there
@@ -38,9 +43,10 @@ const TERM = /(-?)(?:\/((?:[^/\\\n]|\\.)+)\/(?=\s|$)|"([^"]+)(?:"|$)|(\S+))/g;
 export function readQuery(text: string): Query {
   const terms: Term[] = [];
   let problem: string | undefined;
-  for (const [, minus, expression, phrase, word = ''] of text.matchAll(TERM)) {
+  for (const [, minus, expression, phrase, choice, word = ''] of text.matchAll(TERM)) {
     const isExcluded = minus === '-';
     if (phrase !== undefined) terms.push({ isExcluded, isIn: contains(phrase) });
+    else if (choice !== undefined) terms.push({ isExcluded, isIn: oneOf(choice) });
     else if (expression === undefined) terms.push({ isExcluded, isIn: testOf(word) });
     else {
       problem ??= problemOf(expression);
@@ -57,6 +63,13 @@ export function readQuery(text: string): Query {
       return terms.every(({ isExcluded, isIn }) => searched.some(isIn) !== isExcluded);
     },
   };
+}
+
+function oneOf(choice: string): Term['isIn'] {
+  // What is still being typed, as in `#garden|` and `#garden|#`, would be in nearly every text.
+  const words = choice.split('|').map((word) => word.trim());
+  const tests = words.filter((word) => word !== '' && word !== '#').map(testOf);
+  return (text) => tests.some((isIn) => isIn(text));
 }
 
 function testOf(word: string): Term['isIn'] {

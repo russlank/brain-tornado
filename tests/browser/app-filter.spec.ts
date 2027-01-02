@@ -74,8 +74,21 @@ test('finds tags in titles and notes, and notes can be left out', async ({ page 
 
   await filter(page).click();
   await expect(node(page, 'Money')).toBeVisible();
-  await page.getByRole('button', { name: 'Also search notes' }).click();
+  const notes = page.getByRole('button', { name: 'Also search notes' });
+  await notes.click();
   await expect(node(page, 'Money')).toHaveCount(0);
+  await page.keyboard.press('Alt+o');
+  await expect(notes).toHaveAttribute('aria-pressed', 'true');
+  await expect(node(page, 'Money')).toBeVisible();
+  // Also while the keyboard is in the tree, where it stays.
+  await node(page, 'Money').click();
+  await page.keyboard.press('Alt+o');
+  await expect(node(page, 'Money')).toHaveCount(0);
+  await expect(page.getByRole('tree')).toBeFocused();
+  await expect(node(page, 'Herbs #food')).toBeVisible();
+  await search(page).fill('#spring|#f');
+  await expect(suggested.first()).toHaveAttribute('value', '#spring|#food');
+  await search(page).fill('#spring|#food');
   await expect(node(page, 'Herbs #food')).toBeVisible();
   await search(page).fill('-#food');
   await expect(node(page, 'Herbs #food')).toHaveCount(0);

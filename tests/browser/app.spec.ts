@@ -146,12 +146,13 @@ test('buttons show when they are unavailable, and then do nothing', async ({ pag
     'Move down',
     'Move out',
     'Move in',
+    'One level more',
   ]);
   // Forced, because Playwright would wait until the button is available.
   await button(page, 'Delete').click({ force: true });
   await expect(page.getByRole('treeitem')).toHaveCount(23);
   await page.keyboard.press('Escape');
-  expect(await unavailable()).toHaveLength(14);
+  expect(await unavailable()).toHaveLength(15);
   await button(page, 'Show notes').click();
   await expect(notes(page)).toBeDisabled();
 });

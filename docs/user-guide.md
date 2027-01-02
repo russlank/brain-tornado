@@ -175,9 +175,22 @@ text.
 ## Hide what you do not need now
 
 Click the small circle beside an idea, or press Space, to collapse its branch. The circle then tells how many
-ideas are hidden. The same click or key shows them again.
+ideas are hidden. The same click or key shows them again. Shift+Space does this with all levels below the idea: an open branch is
+folded completely, and a folded one is opened completely.
 
 ![The branch What to grow is collapsed. The circle beside it says 6.](images/collapsed.png)
+
+To fold or unfold the whole tree, starting from the root:
+
+| Key     | What you see afterwards                                                           |
+| ------- | --------------------------------------------------------------------------------- |
+| E       | One level more, everywhere. Press it again for the next level                     |
+| C       | One level less                                                                    |
+| Shift+E | Everything                                                                        |
+| Shift+C | Only the root and its branches. Then open what you need with Space or the circles |
+
+Two buttons beside the one for collapsing also show a level more or less. On a phone, they are in the menu. While a filter is on, only what it
+has found is folded and unfolded.
 
 Nothing is lost: hidden ideas are saved, found and moved along as always. Which branches are collapsed is not
 saved in the file, so it opens with everything visible.
@@ -228,16 +241,18 @@ them:
 
 You can be more exact. All parts must be found, in the title and the notes of an idea together:
 
-| Type            | It finds                                                                                                                      |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `summer plan`   | Ideas with both words, in any order                                                                                           |
-| `"summer plan"` | These words together                                                                                                          |
-| `#food`         | Exactly this tag, and not `#foodstamps`. While you type a tag, the field suggests those in use                                |
-| `#food #urgent` | Ideas with both tags                                                                                                          |
-| `#food -#done`  | Ideas with the first tag and without the second. The `-` also works before a word                                             |
-| `/20\d\d/`      | A [regular expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions), here any year 20xx |
+| Type             | It finds                                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `summer plan`    | Ideas with both words, in any order                                                                                           |
+| `"summer plan"`  | These words together                                                                                                          |
+| `#food`          | Exactly this tag, and not `#foodstamps`. While you type a tag, the field suggests those in use                                |
+| `#food #urgent`  | Ideas with both tags                                                                                                          |
+| `#food\|#garden` | Ideas with one of the tags, or both. A `-` before it leaves all of them out                                                   |
+| `#food -#done`   | Ideas with the first tag and without the second. The `-` also works before a word                                             |
+| `/20\d\d/`       | A [regular expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions), here any year 20xx |
 
-The button with the sheet switches the notes off, when you want to search only titles and labels.
+The button with the sheet, or Alt+O, switches the notes off when you want to search only titles and labels, and on again. The help
+(F1) has a short version of this table.
 
 ## Show only a part of the tree
 

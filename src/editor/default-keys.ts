@@ -25,6 +25,11 @@ export const DEFAULT_KEYS: readonly KeyBinding<ActionName>[] = [
   { key: 'z', mod: true, shift: true, repeat: true, action: 'redo' },
   { key: 'y', mod: true, repeat: true, action: 'redo' },
   { key: ' ', action: 'toggle-collapsed' },
+  { key: ' ', shift: true, action: 'toggle-all-levels' },
+  { key: 'e', repeat: true, action: 'expand-level' },
+  { key: 'e', shift: true, action: 'expand-all' },
+  { key: 'c', repeat: true, action: 'collapse-level' },
+  { key: 'c', shift: true, action: 'collapse-all' },
   // Plus is typed with Shift on some keyboards and without it on others.
   { key: '+', repeat: true, action: 'zoom-in' },
   { key: '+', shift: true, repeat: true, action: 'zoom-in' },

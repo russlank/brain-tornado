@@ -11,7 +11,16 @@ import type { NewReference } from './new-reference.ts';
 import { createReferenceActions } from './reference-actions.ts';
 import type { TextEdit } from './text-editor.ts';
 import { labelEdit, newIdeaEdit, renameEdit } from './text-edits.ts';
-import { neighborOf, panBy, type Direction, type ViewState } from '../view/index.ts';
+import {
+  neighborOf,
+  oneLevelLess,
+  oneLevelMore,
+  onlyMainBranches,
+  panBy,
+  type Direction,
+  type ViewState,
+  wholeBranch,
+} from '../view/index.ts';
 
 /** What actions work with. */
 export interface ActionContext {
@@ -207,6 +216,38 @@ export function createActions(context: ActionContext) {
         const id = active();
         if (id !== undefined) view.setCollapsed(id, !view.isCollapsed(id));
       },
+    },
+    'toggle-all-levels': {
+      label: 'Collapse or expand all levels',
+      isAvailable: () => session.document.childrenOf(active() ?? '').length > 0,
+      run: () => {
+        const id = active();
+        if (id === undefined) return;
+        const isCollapsed = !view.isCollapsed(id);
+        view.collapseOnly(wholeBranch(view, id, isCollapsed));
+        // Also when it was a filter that had left nothing below.
+        view.setCollapsed(id, isCollapsed);
+      },
+    },
+    'expand-level': {
+      label: 'Show one level more',
+      isAvailable: () => view.collapsedIds.size > 0,
+      run: () => view.collapseOnly(oneLevelMore(view) ?? []),
+    },
+    'collapse-level': {
+      label: 'Show one level less',
+      isAvailable: () => oneLevelLess(view) !== undefined,
+      run: () => view.collapseOnly(oneLevelLess(view) ?? view.collapsedIds),
+    },
+    'expand-all': {
+      label: 'Expand all',
+      isAvailable: () => view.collapsedIds.size > 0,
+      run: () => view.collapseOnly([]),
+    },
+    'collapse-all': {
+      label: 'Collapse all',
+      isAvailable: () => oneLevelLess(view) !== undefined,
+      run: () => view.collapseOnly(onlyMainBranches(view)),
     },
     'show-notes': {
       label: 'Notes',

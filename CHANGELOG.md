@@ -9,8 +9,11 @@ What changed in each version, for people who use or embed BrainTornado. Versions
   click on one shows only the ideas with it. See [Tags](docs/user-guide.md#tags).
 - Ctrl+Shift+L shows only the part of the tree that matches a search, with the way there from the root. See
   [Show only a part of the tree](docs/user-guide.md#show-only-a-part-of-the-tree).
-- The search understands `#tags`, several words, `"words together"`, `-without` and `/regular expressions/`. A button leaves the notes out.
+- The search understands `#tags`, `#one|#other` for either tag, several words, `"words together"`, `-without` and `/regular expressions/`. A button, or Alt+O, leaves the notes out. The help shows examples.
   Several words no longer have to stand together, unless they are in quotes.
+- E and C show one level more or less of the whole tree, Shift+E and Shift+C all or only the main branches. Shift+Space
+  folds or unfolds all levels of one branch. See
+  [Hide what you do not need now](docs/user-guide.md#hide-what-you-do-not-need-now).
 - All of this also works in VS Code. AI assistants can search and read with the same rules, so they need to read less.
 - AI assistants can connect ideas with references, add to notes, and change, move or delete many ideas in one step. If one change
   does not fit, nothing is changed. Of a large tree, they now see the upper levels of all branches. See

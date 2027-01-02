@@ -15,7 +15,7 @@ const MAX_FOUND = 100;
 const NOTHING = 'Nothing was found.';
 /** The same in the application, so that people and assistants can tell each other what to look for. */
 const QUERY_RULES =
-  'All parts must match: word, "some words", #tag, /regular expression/. A - excludes: #garden -#done';
+  'All parts must match: word, "some words", #tag, #one|#other for either, /regular expression/. A - excludes: #garden -#done';
 
 export function readingTools(files: DocumentFiles): readonly Tool[] {
   return [

@@ -66,6 +66,7 @@ test('the help lists the keys and starts with the standard key', async ({ page }
   const help = page.getByRole('dialog', { name: 'Keys and gestures' });
   await expect(help).toBeVisible();
   await expect(help.getByText('Move out one level')).toBeVisible();
+  await expect(help.getByText('#food|#garden')).toBeVisible();
   await help.getByRole('heading', { name: 'Mouse', exact: true }).scrollIntoViewIfNeeded();
   await expect(help.getByRole('heading', { name: 'Mouse', exact: true })).toBeInViewport();
   const content = page.getByRole('region', { name: 'All shortcuts' });
@@ -183,4 +184,33 @@ test('everything can be reached without a mouse', async ({ page }) => {
 
   await page.keyboard.press('Alt+n');
   await expect(page.getByRole('treeitem')).toHaveCount(1);
+});
+
+test('the whole tree folds and unfolds level by level, by key and by button', async ({ page }) => {
+  const ideas = page.getByRole('treeitem');
+  const all = await ideas.count();
+  await page.keyboard.press('Shift+C');
+  await expect(ideas).toHaveCount(5);
+  await expect(page.getByRole('treeitem', { name: 'Community garden' })).toBeInViewport();
+  await expect(button(page, 'One level less')).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('e');
+  await expect(ideas).not.toHaveCount(5);
+  const two = await ideas.count();
+  expect(two).toBeLessThan(all);
+  await page.keyboard.press('c');
+  await expect(ideas).toHaveCount(5);
+  await button(page, 'One level more').click();
+  await expect(ideas).toHaveCount(two);
+  await page.keyboard.press('Shift+E');
+  await expect(ideas).toHaveCount(all);
+  // All levels of one branch; afterwards it opens one level at a time.
+  await page.getByRole('treeitem', { name: 'What to grow', exact: true }).click();
+  await page.keyboard.press('Shift+Space');
+  await expect(ideas).toHaveCount(all - 6);
+  await page.keyboard.press('Space');
+  await expect(ideas).toHaveCount(all - 3);
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Shift+Space');
+  await expect(ideas).toHaveCount(all);
+  await expect(button(page, 'One level more')).toHaveAttribute('aria-disabled', 'true');
 });

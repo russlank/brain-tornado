@@ -125,7 +125,7 @@ minutes. In short:
 | Get around         | Arrow keys; drag the background to pan, Ctrl with the wheel to zoom; click on the small map |
 | Write notes        | Shift+F2, or a click on the notes mark of an idea. Point at the mark to read them           |
 | Refer to an idea   | R, then click the other idea; A changes the arrows of the dotted line, F2 its label         |
-| Collapse or expand | Space, or a click on the circle beside an idea                                              |
+| Collapse or expand | Space, or a click on the circle beside an idea; E and C for one level of the whole tree     |
 | Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                                     |
 | Find               | Ctrl+F, then Enter or F3 for the next match, with Shift for the previous one                |
 | Tag ideas          | Write `#urgent` in a title or in notes. Click a tag below a title to see only its ideas     |

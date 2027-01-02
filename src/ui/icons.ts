@@ -19,6 +19,9 @@ const ICONS: Readonly<Record<string, string>> = {
   'move-down': 'M12 4v15M6 13l6 6 6-6',
   'move-out': 'M20 5H10M20 12h-9M20 19H10M7 8l-4 4 4 4',
   'move-in': 'M20 5H10M20 12h-9M20 19H10M3 8l4 4-4 4',
+  // The tree as in the sign for one branch, with a line that it grows to or goes back from.
+  'level-more': 'M3 9h6v6H3zM9 12h4M13 5v14M13 5h3M13 19h3M17.5 12h5M20 9.5v5',
+  'level-less': 'M3 9h6v6H3zM9 12h4M13 5v14M13 5h3M13 19h3M17.5 12h5',
   collapse: 'M3 9h7v6H3zM10 12h4M17.5 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M16 12h3',
   find: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.5 15.5 21 21',
   filter: 'M4 5h16l-6.5 7.5V19l-3 1.5v-8z',
