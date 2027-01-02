@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { test, type VsCode } from './vscode.ts';
 
@@ -133,6 +134,29 @@ test('an empty file becomes a document with its name', async ({ vscode }) => {
   await expect.poll(() => vscode.read('new.braintornado')).toContain('"First"');
 });
 
+test('creates a diagram from the menu for new files', async ({ vscode }) => {
+  const { page } = vscode;
+  const create = async (name: string) => {
+    await vscode.chooseAfter('Create: New File...', 'BrainTornado Diagram');
+    const field = page.locator('.quick-input-widget input').first();
+    await expect(field).toHaveValue(/diagram\.braintornado$/);
+    await field.fill(join(vscode.folder, name));
+    await page.keyboard.press('Enter');
+  };
+  // The ending may be left out.
+  await create('ideas');
+  await expect(idea(vscode, 'ideas')).toBeVisible();
+  expect(await vscode.read('ideas.braintornado')).toBe('');
+
+  // VS Code asks about replacing a file, but it is only opened.
+  await vscode.run('View: Close Editor');
+  await create('launch');
+  await expect(page.locator('.quick-input-widget')).toContainText('already exists');
+  await page.keyboard.press('Enter');
+  await expect(idea(vscode, 'Goals')).toBeVisible();
+  expect(await vscode.read(FILE)).toBe(SAMPLE);
+});
+
 test('a damaged file can be opened as text', async ({ vscode }) => {
   await vscode.open('broken.braintornado');
   await expect(vscode.diagram().getByRole('alert')).toContainText('not valid JSON');
@@ -145,13 +169,8 @@ test('offers the tools for AI assistants', async ({ vscode }) => {
   const { page } = vscode;
   // Older versions ask an extension only when it runs, or when a chat is opened.
   await vscode.open(FILE);
-  const entries = page.locator('.quick-input-list .monaco-list-row');
-  await expect(async () => {
-    // The list does not grow while it is open.
-    await vscode.run('MCP: List Servers');
-    await entries.filter({ hasText: 'BrainTornado' }).click({ timeout: 2_000 });
-  }).toPass();
-  await entries.filter({ hasText: 'Start Server' }).click();
+  await vscode.chooseAfter('MCP: List Servers', 'BrainTornado');
+  await vscode.choose('Start Server');
   await expect(page.locator('.output-view .view-lines')).toContainText(/Discovered\s6\stools/);
 });
 

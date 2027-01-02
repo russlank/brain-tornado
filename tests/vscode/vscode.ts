@@ -57,8 +57,21 @@ export class VsCode {
   async run(command: string): Promise<void> {
     await this.page.keyboard.press('F1');
     await this.page.locator('.quick-input-widget input').first().fill(`>${command}`);
-    await this.page.locator('.quick-input-list .monaco-list-row').first().waitFor();
-    await this.page.keyboard.press('Enter');
+    await this.choose(command);
+  }
+
+  /** Clicks an entry of the list that VS Code opens at the top. */
+  async choose(entry: string): Promise<void> {
+    const entries = this.page.locator('.quick-input-list .monaco-list-row');
+    await entries.filter({ hasText: entry }).first().click({ timeout: 3_000 });
+  }
+
+  /** Right after the start, such a list can be incomplete or close by itself, so this tries again. */
+  async chooseAfter(command: string, entry: string): Promise<void> {
+    await expect(async () => {
+      await this.run(command);
+      await this.choose(entry);
+    }).toPass();
   }
 
   /** VS Code puts the page of an extension into a frame inside a frame. */

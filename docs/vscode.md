@@ -33,8 +33,12 @@ To update, install the newer file in the same way.
 
 ## Start a diagram
 
-Make a new file with a name that ends in `.braintornado`, for example `plan.braintornado`, and open it. An empty file shows one
-idea with the name of the file. The file itself stays empty until you change something.
+1. Choose **File**, **New File…** and then **BrainTornado Diagram**. Or press F1 and run **BrainTornado: New Diagram**.
+2. Choose a folder and a name, such as `plan`. If a diagram with this name is there already, VS Code asks whether to
+   overwrite it. It is only opened then, and keeps its content.
+
+The new diagram has one idea with the name of the file. You can also make an empty file yourself; its name has to end in
+`.braintornado`.
 
 A file from the [application](user-guide.md) opens too, and the application opens files from VS Code. It is the same format.
 

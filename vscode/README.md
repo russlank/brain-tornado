@@ -13,7 +13,7 @@ your code.
 
 ![The same diagram in dark colors. The extension follows the theme of VS Code.](../docs/images/vscode-dark.png)
 
-To start, make an empty file such as `plan.braintornado` and open it.
+To start, choose **File**, **New File…** and then **BrainTornado Diagram**.
 
 [How to use it](../docs/vscode.md) shows the keys and the limits, and
 [Work with an AI assistant](../docs/assistants.md) what you can ask for. The same files open in

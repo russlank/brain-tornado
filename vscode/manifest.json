@@ -26,6 +26,17 @@
         "priority": "default"
       }
     ],
+    "commands": [
+      {
+        "command": "brainTornado.newDiagram",
+        "category": "BrainTornado",
+        "title": "New Diagram",
+        "shortTitle": "BrainTornado Diagram"
+      }
+    ],
+    "menus": {
+      "file/newFile": [{ "command": "brainTornado.newDiagram", "group": "file" }]
+    },
     "mcpServerDefinitionProviders": [{ "id": "brainTornado.ideas", "label": "BrainTornado" }]
   }
 }
