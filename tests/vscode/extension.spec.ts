@@ -176,7 +176,9 @@ test('never overwrites the work of an assistant without asking', async ({ vscode
   await expect(unsaved(vscode)).toHaveCount(1);
   addAsAssistant(vscode);
   await keyboard.press('Control+s');
-  await expect(vscode.page.locator('.notification-toast')).toContainText('Failed to save');
+  // VS Code can show other messages too, for example when it runs as root.
+  const messages = vscode.page.locator('.notification-toast');
+  await expect(messages.filter({ hasText: 'Failed to save' })).toBeVisible();
   expect(await vscode.read(FILE)).toContain('From the assistant');
   await expect(idea(vscode, 'Mine')).toBeVisible();
 });
