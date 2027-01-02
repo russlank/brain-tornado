@@ -68,6 +68,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Relative addresses in the build](#relative-addresses-in-the-build)
 - [In VS Code, the text counts](#in-vs-code-the-text-counts)
 - [Assistants work on the file](#assistants-work-on-the-file)
+- [Short conversations with assistants](#short-conversations-with-assistants)
 - [Few files at the top](#few-files-at-the-top)
 - [A container image that only delivers files](#a-container-image-that-only-delivers-files)
 
@@ -621,10 +622,25 @@ protocol with some 200 lines of its own code.
 
 **Why:** A separate program works in VS Code, in Claude Code and elsewhere, and not only where the extension runs. The open diagram
 follows the file anyway. The official package for MCP brings a web server and some ninety other packages along, for
-things that a program with six tools does not need. New ideas come as a Markdown list, because assistants write lists well,
+things that a program with seven tools does not need. New ideas come as a Markdown list, because assistants write lists well,
 and the reader for it was already there.
 
 **Cost:** The assistant does not see edits that are not saved yet. When the protocol changes, this code has to follow.
+
+### Short conversations with assistants
+
+**Choice:** The tools that edit take lists, and do all entries or none. Ids are shortened to what tells them apart, but to no fewer
+than five characters. When an answer gets too long, the lowest levels are left out.
+
+**Why:** Everything that goes back and forth takes time and room in the memory of an assistant. Measured with a diagram of 104 ideas,
+20 new titles now need one call instead of 20, and half of the characters; reading all titles takes a fifth less. After adding 82
+ideas, the answer has 429 characters instead of 5,432. Before, an answer ended after 500 ideas, so an assistant never heard of the later
+branches of a large tree. Deleting and disconnecting are tools of their own, so that one can allow changes and still be asked
+before something goes away.
+
+**Cost:** The names of some tools changed after 0.8.1, so permissions have to be given again. The description of the tools, which each
+conversation loads, grew from 4,463 to 5,379 characters, mostly for references. A short id can become unclear when ideas are added; it is then
+refused, and the assistant reads again.
 
 ### Few files at the top
 

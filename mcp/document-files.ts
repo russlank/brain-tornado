@@ -18,9 +18,20 @@ import {
   type DocumentSession,
   type DocumentSnapshot,
   type ExecuteSuccess,
+  type NodeId,
 } from '../src/headless.ts';
 
 const ENDING = '.braintornado';
+
+/** Gives the command for a document, in which the edits before it have been carried out already. */
+export type Edit = (document: DocumentSnapshot) => DocumentCommand;
+
+export interface EditResult {
+  readonly document: DocumentSnapshot;
+  readonly changed: boolean;
+  /** The top idea of each new branch. */
+  readonly created: readonly NodeId[];
+}
 
 /** The documents in some folders. Files elsewhere and other files are out of reach. */
 export class DocumentFiles {
@@ -35,24 +46,30 @@ export class DocumentFiles {
   }
 
   /**
-   * Carries out a command and writes the file, or throws an error and leaves it as it is. Everything
-   * happens in one go, so that no other edit can come between reading and writing.
+   * Carries out all edits and writes the file once, or throws an error and leaves it as it is.
+   * Everything happens in one go, so that no other edit can come between reading and writing.
    */
-  edit(
-    file: string,
-    commandFor: (document: DocumentSnapshot) => DocumentCommand,
-  ): ExecuteSuccess & { readonly document: DocumentSnapshot } {
+  edit(file: string, edits: readonly Edit[]): EditResult {
     const path = this.#find(file);
     const { session, text: before } = open(path);
-    const result = session.execute(commandFor(session.document));
-    if (!result.ok) throw new Error(result.error.message);
-    if (result.changed) {
+    const results = edits.map((edit, index) => {
+      try {
+        return execute(session, edit);
+      } catch (error) {
+        if (edits.length === 1 || !(error instanceof Error)) throw error;
+        const place = `Entry ${index + 1} of ${edits.length} does not fit, so nothing was changed`;
+        throw new Error(`${place}: ${error.message}`, { cause: error });
+      }
+    });
+    const changed = results.some((result) => result.changed);
+    if (changed) {
       const encoded = jsonCodec.encode(session.document);
       if (!encoded.ok) throw new Error('The document cannot be written.');
       const isWindows = before.includes('\r\n');
       replaceFile(path, isWindows ? encoded.text.replaceAll('\n', '\r\n') : encoded.text);
     }
-    return { ...result, document: session.document };
+    const created = results.flatMap((result) => result.created);
+    return { document: session.document, changed, created };
   }
 
   #find(file: string): string {
@@ -66,6 +83,12 @@ export class DocumentFiles {
     if (extname(path) !== ENDING) throw new Error(`${file} does not end in ${ENDING}.`);
     return path;
   }
+}
+
+function execute(session: DocumentSession, edit: Edit): ExecuteSuccess {
+  const result = session.execute(edit(session.document));
+  if (!result.ok) throw new Error(result.error.message);
+  return result;
 }
 
 function contains(folder: string, path: string): boolean {

@@ -12,6 +12,10 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 - The search understands `#tags`, several words, `"words together"`, `-without` and `/regular expressions/`. A button leaves the notes out.
   Several words no longer have to stand together, unless they are in quotes.
 - All of this also works in VS Code. AI assistants can search and read with the same rules, so they need to read less.
+- AI assistants can connect ideas with references, add to notes, and change, move or delete many ideas in one step. If one change
+  does not fit, nothing is changed. Of a large tree, they now see the upper levels of all branches. See
+  [Work with an AI assistant](docs/assistants.md). Your assistant may ask for permission again, because `change_idea`, `move_idea` and
+  `delete_idea` became `change_ideas` and `delete_ideas`.
 
 ### For developers
 

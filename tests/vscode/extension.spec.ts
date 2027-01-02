@@ -276,7 +276,7 @@ test('offers the tools for AI assistants', async ({ vscode }) => {
     await vscode.chooseAfter('MCP: List Servers', 'BrainTornado');
     await vscode.choose('Show Output');
     const log = page.locator('.output-view .view-lines');
-    await expect(log).toContainText(/Discovered\s6\stools/, { timeout: 3_000 });
+    await expect(log).toContainText(/Discovered\s7\stools/, { timeout: 3_000 });
   }).toPass();
 });
 

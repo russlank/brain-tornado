@@ -529,7 +529,7 @@ The program in `mcp/` lets [AI assistants](assistants.md) edit files. It needs n
 ```mermaid
 flowchart LR
     Assistant -->|"one line of JSON"| Server["server.ts<br/>the protocol"]
-    Server --> Tools["tools.ts<br/>six tools"]
+    Server --> Tools["reading-tools.ts<br/>editing-tools.ts"]
     Tools --> Files["document-files.ts<br/>find, read, edit"]
     Files --> Engine["src/headless.ts<br/>session and formats"]
     Tools --> Outline["outline.ts<br/>ideas as text"]
@@ -537,10 +537,13 @@ flowchart LR
 
 - `server.ts` knows the protocol and nothing about ideas. Since version 2026-07-28 of MCP, every request stands for itself;
   older clients start with `initialize`. It answers both, and keeps nothing between two requests.
-- `tools.ts` is the list of tools. Each describes its fields once; the description for the assistant, the check and the types come
-  from that. To add a tool, add an entry.
-- `document-files.ts` reads the file for every request and writes it in one step. It also makes sure that nothing outside of the
-  given folders is reached.
+- `reading-tools.ts` and `editing-tools.ts` have the tools. With `tool.ts`, each describes its fields once; the description for the
+  assistant, the check and the types come from that. To add a tool, add an entry.
+- `document-files.ts` reads the file for every request. A tool gives it a list of edits. Each one sees what those before it have done,
+  and the file is written once, after the last. If one fails, the file stays as it is. It also makes sure that nothing outside
+  of the given folders is reached.
+- `outline.ts` writes ideas as text, level by level from the top, until the answer is long enough.
+- `ids.ts` shortens ids for the assistant, and finds the idea that a short one means.
 
 The server does not know about VS Code, and the diagram does not know about the server. They meet only in the file.
 
