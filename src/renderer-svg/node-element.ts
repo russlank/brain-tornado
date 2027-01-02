@@ -93,7 +93,7 @@ export class NodeElement {
     if (card === this.#card) return;
     this.#card = card;
     this.#text.replaceChildren(...createLines(card.title, TITLE_BOX));
-    this.#tags.replaceChildren(...card.tags.map(createTagLabel));
+    this.#tags.replaceChildren(...card.labels.map(createTagLabel));
   }
 
   #updateNotesMark({ box, hasNotes }: NodeAppearance): void {

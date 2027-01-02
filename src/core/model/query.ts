@@ -63,7 +63,9 @@ function testOf(word: string): Term['isIn'] {
   const [tag] = tagsOf(word);
   if (tag !== word) return contains(word);
   const wanted = simplify(tag);
-  return ({ simple }) => simple.includes(wanted) && tagsOf(simple).includes(wanted);
+  // In the text as it is written, where a tag may begin after a sign that is simplified to letters.
+  return ({ raw, simple }) =>
+    simple.includes(wanted) && tagsOf(raw).some((other) => simplify(other) === wanted);
 }
 
 function contains(text: string): Term['isIn'] {

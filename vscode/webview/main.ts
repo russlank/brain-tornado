@@ -53,18 +53,7 @@ const notes: NotesPanel = new NotesPanel(
   },
 );
 element('#notes-close', HTMLButtonElement).addEventListener('click', () => notes.close());
-const findBar: FindBar = new FindBar(
-  {
-    bar: element('#find-bar', HTMLElement),
-    field: element('#find', HTMLInputElement),
-    tags: element('#find-tags', HTMLDataListElement),
-    result: element('#find-result', HTMLElement),
-    notes: element('#find-notes', HTMLButtonElement),
-    filter: element('#find-filter', HTMLButtonElement),
-  },
-  editor,
-);
-element('#find-close', HTMLButtonElement).addEventListener('click', () => findBar.close());
+const findBar: FindBar = new FindBar(element('#find-bar', HTMLElement), editor);
 new StatusBar(
   {
     path: element('#path', HTMLElement),
@@ -132,7 +121,6 @@ const COMMANDS_OF_VSCODE = {
   },
 } satisfies Record<string, Command>;
 exportButton.title = describeCommand(COMMANDS.export);
-element('#find-filter', HTMLButtonElement).title = describeCommand(COMMANDS.filter);
 fillHelp(element('#help-list', HTMLElement), editor, { ...COMMANDS_OF_VSCODE, ...COMMANDS });
 
 const problem = element('#problem', HTMLElement);

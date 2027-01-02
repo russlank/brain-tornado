@@ -1,9 +1,13 @@
-import { displayTitle, tagsOf, type DocumentSnapshot, type NodeId } from '../core/index.ts';
+import { displayTitle, type DocumentSnapshot, type NodeId } from '../core/index.ts';
 
 const MAX_TITLES = 5;
 
 /** Tells in words what the marks and lines at a node show; empty when there are none. */
-export function describeNode(document: DocumentSnapshot, id: NodeId): string {
+export function describeNode(
+  document: DocumentSnapshot,
+  id: NodeId,
+  noteTags: readonly string[],
+): string {
   const titles = { to: [] as string[], from: [] as string[], related: [] as string[] };
   for (const { fromId, toId, arrows, label } of document.referencesOf(id)) {
     const other = document.get(fromId === id ? toId : fromId);
@@ -11,11 +15,9 @@ export function describeNode(document: DocumentSnapshot, id: NodeId): string {
     const title = displayTitle(other?.title);
     list.push(label === undefined ? title : `${title} (${label})`);
   }
-  const node = document.get(id);
-  const tags = tagsOf(node?.title, node?.notes).slice(tagsOf(node?.title).length);
   return [
-    node?.notes ? 'Has notes' : '',
-    listOf('Tags in the notes:', tags),
+    document.get(id)?.notes ? 'Has notes' : '',
+    listOf('Tags in the notes:', noteTags),
     listOf('Refers to', titles.to),
     listOf('Referred to by', titles.from),
     listOf('Related to', titles.related),

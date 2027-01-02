@@ -87,7 +87,7 @@ The picture, its geometry and all files are calculated from the document. There 
 of the content that could become outdated. The renderer gets the following from outside. It can read, but
 it has no way to change anything:
 
-<!-- source: src/renderer-svg/scene.ts -->
+<!-- source: src/renderer-svg/diagram-source.ts -->
 
 ```ts
 export interface DiagramSource {

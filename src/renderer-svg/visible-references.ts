@@ -1,8 +1,8 @@
 import type { NodeId, Reference } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
 import { curveBounds, labelBox, referenceCurve, type TreeLayout } from '../layout/index.ts';
+import type { DiagramSource } from './diagram-source.ts';
 import type { Arrowheads } from './paths.ts';
-import type { DiagramSource } from './scene.ts';
 import type { SizedText, TextSizer } from './text-sizer.ts';
 
 /** The ends of a line: the ideas, or the collapsed ones that hide them. */

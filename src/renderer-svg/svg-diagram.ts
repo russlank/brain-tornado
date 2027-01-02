@@ -3,18 +3,13 @@ import type { Rect, Size } from '../geometry/index.ts';
 import { labelBox, referenceCurve, type DropPlace, type TreeLayout } from '../layout/index.ts';
 import type { Camera } from '../view/index.ts';
 import { describeNode } from './describe-node.ts';
+import type { DiagramSource } from './diagram-source.ts';
 import { drawDropPreview, drawReferencePreview } from './drop-preview.ts';
 import { NodeElement } from './node-element.ts';
 import { edgePath } from './paths.ts';
 import { ReferenceElement } from './reference-element.ts';
-import {
-  createScene,
-  createSizers,
-  type DiagramSource,
-  type Place,
-  type Scene,
-  type Sizers,
-} from './scene.ts';
+import { createScene, type Place, type Scene } from './scene.ts';
+import { createSizers, type Sizers } from './sizers.ts';
 import { DEFAULT_FONT_FAMILY, DIAGRAM_CSS, TEXT_STYLE } from './style.ts';
 import { arrangeChildren, createSvg, setAttributes } from './svg.ts';
 import { lineKeyOf } from './visible-references.ts';
@@ -208,6 +203,7 @@ export class SvgDiagram {
       }
       const node = document.get(id) as IdeaNode;
       const collapsed = source.isCollapsed(id);
+      const card = this.#sizers.cards.cardOf(node);
       const { branch, ...position } = places.get(id) as Place;
       element.update({
         ...position,
@@ -215,8 +211,8 @@ export class SvgDiagram {
         box,
         title: node.title,
         hasNotes: Boolean(node.notes),
-        description: describeNode(document, id),
-        card: this.#sizers.cards.cardOf(node),
+        description: describeNode(document, id, card.noteTags),
+        card,
         isOnTheWay: source.isOnTheWay(id),
         collapsed: node.children.length ? collapsed : undefined,
         hiddenCount: collapsed ? document.descendantsOf(id).length : 0,

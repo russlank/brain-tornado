@@ -1,37 +1,14 @@
 import type { DocumentSnapshot, IdeaNode, NodeId } from '../core/index.ts';
 import { boundsOf, type Rect } from '../geometry/index.ts';
 import { layoutTree, type Edge, type TreeLayout } from '../layout/index.ts';
-import { BRANCH_COLORS, LABEL_BOX } from './style.ts';
-import { CardSizer } from './card.ts';
-import { createCanvasMeasure, TextSizer } from './text-sizer.ts';
+import type { DiagramSource } from './diagram-source.ts';
+import type { Sizers } from './sizers.ts';
+import { BRANCH_COLORS } from './style.ts';
 import {
   boundsOfReferences,
   visibleReferencesOf,
   type VisibleReference,
 } from './visible-references.ts';
-
-/** What the diagram needs to know about the view it shows. */
-export interface DiagramSource {
-  readonly document: DocumentSnapshot;
-  isCollapsed(id: NodeId): boolean;
-  visibleChildrenOf(id: NodeId): readonly NodeId[];
-  /** Whether the node is shown only because of others, and therefore paler. */
-  isOnTheWay(id: NodeId): boolean;
-}
-
-/** Measures all texts of a diagram. */
-export interface Sizers {
-  readonly cards: CardSizer;
-  readonly labels: TextSizer;
-}
-
-/** Create new ones when a font has loaded; see `createCanvasMeasure`. */
-export function createSizers(fontFamily: string): Sizers {
-  return {
-    cards: new CardSizer(fontFamily),
-    labels: new TextSizer(createCanvasMeasure(fontFamily, LABEL_BOX.fontSize), LABEL_BOX),
-  };
-}
 
 /** Where everything is. The live diagram and exported files are both drawn from this. */
 export interface Scene {

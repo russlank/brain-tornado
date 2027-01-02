@@ -7,4 +7,4 @@ export {
 export { OverviewMap } from './overview-map.ts';
 export { TEXT_STYLE } from './style.ts';
 export { exportSvg, type SvgExport } from './export-svg.ts';
-export type { DiagramSource } from './scene.ts';
+export type { DiagramSource } from './diagram-source.ts';

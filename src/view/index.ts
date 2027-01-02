@@ -12,4 +12,5 @@ export {
   type Camera,
 } from './camera.ts';
 export { neighborOf, type Direction } from './navigation.ts';
-export { ViewState, type NodeFilter, type ViewChange } from './view-state.ts';
+export type { NodeFilter } from './filtered.ts';
+export { ViewState, type ViewChange } from './view-state.ts';

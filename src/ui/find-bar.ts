@@ -7,18 +7,26 @@ import {
   type Query,
 } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
-import type { Command } from './commands.ts';
+import { describeCommand, type Command } from './commands.ts';
 import { count } from './document-facts.ts';
 
-export interface FindBarElements {
-  readonly bar: HTMLElement;
-  readonly field: HTMLInputElement;
-  /** What the field suggests. */
-  readonly tags: HTMLDataListElement;
-  readonly result: HTMLElement;
-  /** Switches that show whether they are on with `aria-pressed`. */
-  readonly notes: HTMLButtonElement;
-  readonly filter: HTMLButtonElement;
+/** The parts of the bar, which every page with a `FindBar` has. */
+function partsOf(bar: HTMLElement) {
+  const part = <T extends HTMLElement>(id: string, type: new () => T): T => {
+    const found = bar.querySelector(`#${id}`);
+    if (!(found instanceof type)) throw new Error(`Missing element: #${id}`);
+    return found;
+  };
+  return {
+    field: part('find', HTMLInputElement),
+    /** What the field suggests. */
+    tags: part('find-tags', HTMLDataListElement),
+    result: part('find-result', HTMLElement),
+    // These two are switches, which show with `aria-pressed` whether they are on.
+    notes: part('find-notes', HTMLButtonElement),
+    filter: part('find-filter', HTMLButtonElement),
+    close: part('find-close', HTMLButtonElement),
+  };
 }
 
 /**
@@ -30,14 +38,17 @@ export interface FindBarElements {
  * lasts as long as the bar is open, so nobody can forget that there is one.
  */
 export class FindBar {
-  readonly #elements: FindBarElements;
+  readonly #bar: HTMLElement;
+  readonly #parts: ReturnType<typeof partsOf>;
   readonly #editor: Editor;
   #isFiltering = false;
 
-  constructor(elements: FindBarElements, editor: Editor) {
-    this.#elements = elements;
+  constructor(bar: HTMLElement, editor: Editor) {
+    this.#bar = bar;
+    this.#parts = partsOf(bar);
     this.#editor = editor;
-    const { bar, field, notes, filter } = elements;
+    const { field, notes, filter, close } = this.#parts;
+    filter.title = describeCommand(this.commands.filter);
     field.addEventListener('input', () => this.#search());
     field.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' || event.isComposing) return;
@@ -51,6 +62,7 @@ export class FindBar {
       this.#search();
     });
     filter.addEventListener('click', () => this.#setFiltering(!this.#isFiltering));
+    close.addEventListener('click', () => this.close());
     bar.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.isComposing) return;
       event.preventDefault();
@@ -97,8 +109,8 @@ export class FindBar {
   }
 
   open(): void {
-    const { bar, field } = this.#elements;
-    bar.hidden = false;
+    const { field } = this.#parts;
+    this.#bar.hidden = false;
     this.#showResult();
     field.focus();
     field.select();
@@ -107,14 +119,14 @@ export class FindBar {
   /** Also shows everything again. */
   close(): void {
     this.#setFiltering(false);
-    this.#elements.bar.hidden = true;
+    this.#bar.hidden = true;
     this.#editor.focus();
   }
 
   /** Shows only the ideas with this tag. */
   filterByTag(tag: string): void {
-    const { bar, field, notes } = this.#elements;
-    bar.hidden = false;
+    const { field, notes } = this.#parts;
+    this.#bar.hidden = false;
     field.value = tag;
     // The tag may be only in notes, and nothing would be left.
     setPressed(notes, true);
@@ -133,20 +145,20 @@ export class FindBar {
   }
 
   get #text(): string {
-    return this.#elements.field.value.trim();
+    return this.#parts.field.value.trim();
   }
 
   get #query(): Query {
-    return readQuery(this.#elements.field.value);
+    return readQuery(this.#parts.field.value);
   }
 
   get #options() {
-    return { notes: isPressed(this.#elements.notes) };
+    return { notes: isPressed(this.#parts.notes) };
   }
 
   #setFiltering(isOn: boolean): void {
     this.#isFiltering = isOn;
-    setPressed(this.#elements.filter, isOn);
+    setPressed(this.#parts.filter, isOn);
     this.#search();
   }
 
@@ -164,9 +176,9 @@ export class FindBar {
   }
 
   #showResult(): void {
-    const { bar, field, result } = this.#elements;
+    const { field, result } = this.#parts;
     // A search takes time in a large document, so a closed bar does not follow the changes.
-    if (bar.hidden) return;
+    if (this.#bar.hidden) return;
     const query = this.#query;
     field.setAttribute('aria-invalid', String(query.problem !== undefined));
     result.textContent = query.problem ?? (query.isEmpty ? '' : this.#describe(this.#find(query)));
@@ -185,7 +197,7 @@ export class FindBar {
 
   /** The browser compares suggestions with the whole text, so each one begins with what is there. */
   #suggestTags(): void {
-    const { field, tags } = this.#elements;
+    const { field, tags } = this.#parts;
     const [, before = '', begun] = /^((?:.*\s)?-?)(#\S*)$/.exec(field.value) ?? [];
     const suggested =
       begun === undefined ? [] : tagsInUse(this.#editor.session.document, this.#options);

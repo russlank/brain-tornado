@@ -1,9 +1,11 @@
-import type { IdeaNode } from '../core/index.ts';
+import { splitAtTags, type IdeaNode } from '../core/index.ts';
 import type { Rect } from '../geometry/index.ts';
 import type { MeasureWidth } from '../layout/index.ts';
 import type { CardSizer, TagLabel } from './card.ts';
+import type { DiagramSource } from './diagram-source.ts';
 import { curvePath, edgePath, headsPath } from './paths.ts';
-import { createScene, createSizers, type DiagramSource, type Place, type Scene } from './scene.ts';
+import { createScene, type Place, type Scene } from './scene.ts';
+import { createSizers } from './sizers.ts';
 import {
   LABEL_BOX,
   LABEL_CORNER_RADIUS,
@@ -118,8 +120,8 @@ function drawNodes(
     };
     const tagColor = isRoot ? lightColor('root-text') : lightBranchColor(branch);
     group.append(
-      ...drawText(card.title, TITLE_BOX, cards.widthOfTitle, textStyle),
-      ...card.tags.map((label) => drawTag(label, cards.widthOfTag, tagColor)),
+      ...drawText(card.title, TITLE_BOX, cards.widthOfTitle, textStyle, tagColor),
+      ...card.labels.map((label) => drawTag(label, cards.widthOfTag, tagColor)),
     );
     nodes.append(group);
   }
@@ -169,14 +171,24 @@ function drawText(
   style: TextBoxStyle,
   widthOf: MeasureWidth,
   attributes: Readonly<Record<string, string | number>>,
+  tagColor?: string,
 ): SVGTextElement[] {
   return placeLines(sized, style).map(({ line, x, y }) => {
     const textLength = widthOf(line);
     const fit = textLength > 0 ? { textLength, lengthAdjust: 'spacingAndGlyphs' } : {};
     const text = createSvg('text', { x, y, ...attributes, ...fit });
-    text.textContent = xmlText(line);
+    for (const part of splitAtTags(xmlText(line))) {
+      const isColored = part.isTag && tagColor !== undefined;
+      text.append(isColored ? drawSpan(part.text, tagColor) : part.text);
+    }
     return text;
   });
+}
+
+function drawSpan(text: string, fill: string): SVGTSpanElement {
+  const span = createSvg('tspan', { fill, 'fill-opacity': 1 });
+  span.textContent = text;
+  return span;
 }
 
 /** Replaces the characters that XML does not allow, not even escaped. */

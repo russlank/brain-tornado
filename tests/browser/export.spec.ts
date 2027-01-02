@@ -106,4 +106,5 @@ test('shows tags of notes, and only what the filter leaves', async ({ page }) =>
   expect(label.y).toBeGreaterThan(card.y);
   expect(label.y + label.height).toBeLessThan(card.y + card.height);
   await expect(page.locator('rect[stroke-opacity]')).toHaveCount(1);
+  await expect(page.locator('tspan[fill]')).toHaveText('#food');
 });

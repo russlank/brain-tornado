@@ -83,18 +83,7 @@ const notesPanel = new NotesPanel(
 );
 onClick('#notes-close', () => notesPanel.close());
 
-const findBar: FindBar = new FindBar(
-  {
-    bar: element('#find-bar', HTMLElement),
-    field: element('#find', HTMLInputElement),
-    tags: element('#find-tags', HTMLDataListElement),
-    result: element('#find-result', HTMLElement),
-    notes: element('#find-notes', HTMLButtonElement),
-    filter: element('#find-filter', HTMLButtonElement),
-  },
-  editor,
-);
-onClick('#find-close', () => findBar.close());
+const findBar: FindBar = new FindBar(element('#find-bar', HTMLElement), editor);
 
 const unsavedDialog = new QuestionDialog(element('#unsaved', HTMLDialogElement), [
   'save',
@@ -268,7 +257,6 @@ onClick('#check-update', () => void checkForUpdate());
 // These buttons open their popover by themselves.
 element('#toggle-auto-save', HTMLButtonElement).title = describeCommand(COMMANDS['auto-save']);
 element('#export', HTMLButtonElement).title = describeCommand(COMMANDS.export);
-element('#find-filter', HTMLButtonElement).title = describeCommand(COMMANDS.filter);
 element('#show-details', HTMLButtonElement).title = describeCommand(COMMANDS.details);
 showPreferences();
 

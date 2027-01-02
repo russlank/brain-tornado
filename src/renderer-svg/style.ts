@@ -261,5 +261,7 @@ ${Array.from(
   .bt-toggle .bt-target { r: ${NODE_STYLE.toggleRadius + 8}px; }
   .bt-notes .bt-target { r: ${NODE_STYLE.notesRadius + 5}px; }
   .bt-reference .bt-reference-target { stroke-width: 26; }
+  .bt-can-choose-tags .bt-tag-label[data-tag] rect,
+  .bt-can-choose-tags .bt-tag-label[data-tag]:hover rect { stroke: transparent; stroke-width: 8; }
 }
 `;

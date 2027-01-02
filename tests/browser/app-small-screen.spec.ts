@@ -126,3 +126,23 @@ test('the title that is typed stays above a keyboard on the screen', async ({ pa
   const isTouch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   if (isTouch) expect(letters).toBeGreaterThanOrEqual(16);
 });
+
+test('a tap at the edge of a tag still means the tag', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Shift+F2');
+  await page.getByRole('textbox', { name: 'Notes' }).fill('#food');
+  await page.keyboard.press('Shift+F2');
+  const isTouch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  test.skip(!isTouch, 'this browser does not tell that there is a touch screen');
+  const tag = page.locator('.bt-tag-label');
+  // Waits until the view has moved into the room of the closed notes.
+  await expect(page.getByRole('textbox', { name: 'Notes' })).toBeHidden();
+  await tag.tap({ trial: true });
+  const middle = await tag.locator('rect').evaluate((rect) => {
+    const { x, y, width, height } = rect.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+  // The label is 18 high.
+  await page.touchscreen.tap(middle.x, middle.y + 11);
+  await expect(page.getByRole('combobox', { name: 'Find ideas' })).toHaveValue('#food');
+});

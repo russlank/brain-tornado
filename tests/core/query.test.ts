@@ -5,6 +5,8 @@ test.each([
   ['#safety', 'Keep work #safety'],
   ['#SAFETY', '#safety, always'],
   ['#safety #files', '#files #safety'],
+  // Simplified, the sign before the tag becomes the letters TM.
+  ['#safety', 'BrainTornado™#safety'],
   ['two words', 'words, and two of them'],
   ['"two words"', 'two\n words'],
   ['"two wor', 'two words'],

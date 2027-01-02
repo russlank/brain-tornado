@@ -8,7 +8,10 @@ import { createCanvasMeasure, sizeText, type SizedText } from './text-sizer.ts';
 export interface Card {
   /** Its box is the upper part of the card. */
   readonly title: SizedText;
-  readonly tags: readonly TagLabel[];
+  /** All tags that are only in the notes. */
+  readonly noteTags: readonly string[];
+  /** As many of them as the card has room for. */
+  readonly labels: readonly TagLabel[];
   readonly size: Size;
 }
 
@@ -45,10 +48,9 @@ export class CardSizer {
 
   #create({ title, notes }: IdeaNode): Card {
     const sized = sizeText(title, this.widthOfTitle, TITLE_BOX);
-    const inTitle = tagsOf(title).length;
-    const tags = notes ? tagsOf(title, notes).slice(inTitle) : [];
-    if (tags.length === 0) return { title: sized, tags: [], size: sized.size };
-    const rows = rowsOf(this.#labelsFor(tags));
+    const noteTags = notes ? tagsOf(title, notes).slice(tagsOf(title).length) : [];
+    if (noteTags.length === 0) return { title: sized, noteTags, labels: [], size: sized.size };
+    const rows = rowsOf(this.#labelsFor(noteTags));
     const width = Math.max(
       sized.size.width,
       ...rows.map((row) => widthOfRow(row) + 2 * TITLE_BOX.paddingX),
@@ -57,7 +59,8 @@ export class CardSizer {
     const rowHeight = TAG_BOX.lineHeight + TAG_GAP;
     return {
       title: { ...sized, size: { width, height } },
-      tags: rows.flatMap((row, i) => placeRow(row, width, height - TAG_GAP + i * rowHeight)),
+      noteTags,
+      labels: rows.flatMap((row, i) => placeRow(row, width, height - TAG_GAP + i * rowHeight)),
       size: { width, height: height + rows.length * rowHeight },
     };
   }

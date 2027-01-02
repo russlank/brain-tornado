@@ -237,7 +237,10 @@ describe('a filter', () => {
     () =>
       new Set(ids);
   /** All visible nodes, from top to bottom. */
-  const shown = (id = 'root'): string[] => [id, ...view.visibleChildrenOf(id).flatMap(shown)];
+  const shown = (id = view.document.rootId): string[] => [
+    id,
+    ...view.visibleChildrenOf(id).flatMap((child) => shown(child)),
+  ];
   const edit = (command: Parameters<DocumentSession['execute']>[0]) => {
     const result = session.execute(command);
     if (!result.ok) throw new Error(result.error.message);
@@ -317,6 +320,24 @@ describe('a filter', () => {
     view.setFilter(only());
     expect(shown()).toEqual(['root']);
     expect(view.selectedIds).toEqual(['root']);
+  });
+
+  test('whoever listens never sees a selected idea that is hidden', () => {
+    const wrong: string[] = [];
+    view.subscribe((change) => {
+      for (const id of view.selectedIds) if (!shown().includes(id)) wrong.push(`${change}: ${id}`);
+    });
+    view.select('a1');
+    view.setFilter(only('b1'));
+    view.select('a2');
+    view.setCollapsed('a', true);
+    view.setFilter(only('b1'));
+    view.select('b1');
+    view.setFilter();
+    view.setFilter(only('c'));
+    view.select('a3');
+    session.load(tree({ other: ['x'] }));
+    expect([wrong, view.selectedIds]).toEqual([[], ['other']]);
   });
 
   test('ends when a document is loaded', () => {

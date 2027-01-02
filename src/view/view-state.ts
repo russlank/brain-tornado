@@ -9,17 +9,15 @@ import {
   type Reference,
 } from '../core/index.ts';
 import type { Camera } from './camera.ts';
+import { Filtered, type NodeFilter } from './filtered.ts';
 
 export type ViewChange = 'camera' | 'selection' | 'collapse' | 'filter';
-
-/** Chooses the nodes that a filtered view shows. Called again after each change of the document. */
-export type NodeFilter = (document: DocumentSnapshot) => ReadonlySet<NodeId>;
 
 /**
  * What one view shows of a document: camera, selection, collapsed branches and filter. None of it is
  * part of the document or its history. Selected nodes are always visible, never inside a collapsed
- * branch or left out by the filter. One of them is the active node, where keyboard navigation continues. Instead of nodes, one
- * reference can be selected.
+ * branch or left out by the filter. One of them is the active node, where keyboard navigation
+ * continues. Instead of nodes, one reference can be selected.
  */
 export class ViewState {
   readonly #publisher = new Publisher<ViewChange>();
@@ -157,9 +155,10 @@ export class ViewState {
     const collapsedBefore = this.#filtered?.collapsedBefore ?? this.#collapsed;
     this.#filtered = filter && new Filtered(filter, this.#document, collapsedBefore);
     this.#collapsed = filter ? new Set() : collapsedBefore;
-    this.#publisher.publish('filter');
+    // First, so that whoever listens never sees a selected node that is hidden.
     if (this.#filtered) this.#selectShown(this.#filtered);
     else this.#reveal([...this.#selected, ...endsOf(this.#reference)]);
+    this.#publisher.publish('filter');
   }
 
   /** Whether the filter did not choose this node, which is only on the way to others. */
@@ -180,12 +179,11 @@ export class ViewState {
   #follow(event: DocumentEvent): void {
     this.#document = event.document;
     if (event.type === 'load') {
+      const wasFiltered = this.isFiltered;
+      this.#filtered = undefined;
       this.#collapsed.clear();
-      if (this.#filtered) {
-        this.#filtered.collapsedBefore.clear();
-        this.setFilter();
-      }
       this.#setSelected([event.document.rootId]);
+      if (wasFiltered) this.#publisher.publish('filter');
       return;
     }
     this.#filtered?.update(event.document);
@@ -250,51 +248,4 @@ export class ViewState {
 
 function endsOf(reference: Reference | undefined): readonly NodeId[] {
   return reference ? [reference.fromId, reference.toId] : [];
-}
-
-/** The nodes that a filter leaves. */
-class Filtered {
-  /** To go back to when the filter ends. */
-  readonly collapsedBefore: Set<NodeId>;
-  readonly #filter: NodeFilter;
-  #document: DocumentSnapshot;
-  #chosen: ReadonlySet<NodeId>;
-  /** What the user wants to see besides. */
-  readonly #kept = new Set<NodeId>();
-  #shown: ReadonlySet<NodeId>;
-
-  constructor(filter: NodeFilter, document: DocumentSnapshot, collapsedBefore: Set<NodeId>) {
-    this.collapsedBefore = collapsedBefore;
-    this.#filter = filter;
-    this.#document = document;
-    this.#chosen = filter(document);
-    this.#shown = document.withAncestors(this.#chosen);
-  }
-
-  shows(id: NodeId): boolean {
-    return this.#shown.has(id);
-  }
-
-  isOnTheWay(id: NodeId): boolean {
-    return this.#shown.has(id) && !this.#chosen.has(id) && !this.#kept.has(id);
-  }
-
-  /** Returns whether more is shown than before. */
-  keep(ids: readonly NodeId[]): boolean {
-    const hidden = ids.filter((id) => !this.#shown.has(id));
-    if (hidden.length === 0) return false;
-    for (const id of hidden) this.#kept.add(id);
-    this.#update();
-    return true;
-  }
-
-  update(document: DocumentSnapshot): void {
-    this.#document = document;
-    this.#chosen = this.#filter(document);
-    this.#update();
-  }
-
-  #update(): void {
-    this.#shown = this.#document.withAncestors([...this.#chosen, ...this.#kept]);
-  }
 }
