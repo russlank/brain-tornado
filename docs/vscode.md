@@ -15,21 +15,22 @@ are about, in the same folder and under the same version control.
 
 ## Install
 
-You need VS Code 1.101 or later. The extension is one file, `brain-tornado-vscode-<version>.vsix`. Download it from
-the [releases](https://github.com/russlank/brain-tornado/releases), from version 0.8.0 on. You can also make it from the
-source with `npm ci` and `npm run build:vscode`; the file is then in `dist/`.
+You need VS Code 1.101 or later.
 
 1. In VS Code, open the Extensions view with Ctrl+Shift+X.
-2. Open the menu with the three dots at its top and choose **Install from VSIX…**
-3. Choose the file.
+2. Search for `BrainTornado` and choose **Install**.
 
-Or in a terminal:
+Or install it from its page on the [Marketplace](https://marketplace.visualstudio.com/items?itemName=russlank.brain-tornado). VS Code
+updates it by itself.
+
+**From a file**, for example without a connection, or for an editor that does not use the Marketplace: download
+`brain-tornado-vscode-<version>.vsix` from the [releases](https://github.com/russlank/brain-tornado/releases), or make it from
+the source with `npm ci` and `npm run build:vscode`; it is then in `dist/`. In the Extensions view, open the menu with the three
+dots, choose **Install from VSIX…** and then the file. Or in a terminal:
 
 ```sh
 code --install-extension brain-tornado-vscode-<version>.vsix
 ```
-
-To update, install the newer file in the same way.
 
 ## Start a diagram
 

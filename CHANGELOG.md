@@ -3,10 +3,12 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.8.1] - 2027-01-02
 
 - The extension for VS Code can now find with Ctrl+F, export as Markdown or SVG with Ctrl+E, and show all keys with `?`. A
   line at the bottom shows the path to the selected idea. Alt+M hides the small map, for all diagrams.
+- The extension is on the [Marketplace](https://marketplace.visualstudio.com/items?itemName=russlank.brain-tornado), so VS Code can
+  install it and keep it up to date.
 
 ## [0.8.0] - 2027-01-02
 

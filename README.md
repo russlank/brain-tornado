@@ -166,8 +166,8 @@ that too, and also how often to save.
 
 ### In VS Code
 
-There is an extension that opens `.braintornado` files as diagrams in VS Code, beside your code and under the same version
-control. [BrainTornado in VS Code](docs/vscode.md) shows how to install and use it.
+An [extension](https://marketplace.visualstudio.com/items?itemName=russlank.brain-tornado) opens `.braintornado` files as
+diagrams in VS Code, beside your code and under the same version control. [BrainTornado in VS Code](docs/vscode.md) shows how to install and use it.
 
 ![A diagram in a tab of VS Code, with its toolbar and the notes.](docs/images/vscode-light.png)
 

@@ -253,7 +253,13 @@ test('offers the tools for AI assistants', async ({ vscode }) => {
   await vscode.open(FILE);
   await vscode.chooseAfter('MCP: List Servers', 'BrainTornado');
   await vscode.choose('Start Server');
-  await expect(page.locator('.output-view .view-lines')).toContainText(/Discovered\s6\stools/);
+  // While VS Code is busy, it can show another log first.
+  await expect(async () => {
+    await vscode.chooseAfter('MCP: List Servers', 'BrainTornado');
+    await vscode.choose('Show Output');
+    const log = page.locator('.output-view .view-lines');
+    await expect(log).toContainText(/Discovered\s6\stools/, { timeout: 3_000 });
+  }).toPass();
 });
 
 test('shows what an assistant does, and can take it back', async ({ vscode }) => {
