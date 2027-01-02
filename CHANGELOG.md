@@ -3,12 +3,17 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.8.0] - 2027-01-02
 
 - An extension for VS Code shows `.braintornado` files as diagrams. Saving, undo and recovery are those of VS Code. See
   [BrainTornado in VS Code](docs/vscode.md).
 - AI assistants can read and edit `.braintornado` files through an MCP server. It is part of the extension, and a file of its own
   for other programs. See [Work with an AI assistant](docs/assistants.md).
+
+### For developers
+
+- `editor.isEditingText` tells whether a title or label is being edited.
+- The release has two more files: `brain-tornado-vscode-0.8.0.vsix` and `brain-tornado-mcp-0.8.0.mjs`.
 
 ## [0.7.1] - 2027-01-02
 

@@ -156,7 +156,7 @@ export function toolsFor(files: DocumentFiles): readonly Tool[] {
         let deleted = '';
         files.edit(file, (document) => {
           const below = document.descendantsOf(nodeOf(document, id).id).length;
-          deleted = `${pathTo(document, id)}, with ${below} ideas below it`;
+          deleted = `${pathTo(document, id)}. Ideas below it: ${below}`;
           return { type: 'delete-branch', nodeId: id };
         });
         return `Deleted: ${deleted}`;

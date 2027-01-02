@@ -11,7 +11,6 @@ const FOLDER = resolve(process.env['VSCODE_FOLDER'] ?? '');
 const EXTENSION = resolve(`dist/brain-tornado-vscode-${packageJson.version}.vsix`);
 const SETTINGS = {
   'workbench.startupEditor': 'none',
-  'workbench.colorTheme': 'Default Light Modern',
   'workbench.secondarySideBar.defaultVisibility': 'hidden',
   'chat.commandCenter.enabled': false,
   'window.commandCenter': false,
@@ -70,6 +69,7 @@ export class VsCode {
 
 interface TestFixtures {
   files: Record<string, string>;
+  theme: string;
   vscode: VsCode;
 }
 
@@ -88,12 +88,16 @@ export const test = base.extend<TestFixtures, { display: string }>({
     { scope: 'worker' },
   ],
   files: [{}, { option: true }],
-  vscode: async ({ display, files }, use) => {
+  theme: ['Default Light Modern', { option: true }],
+  vscode: async ({ display, files, theme }, use) => {
     const home = await mkdtemp(join(tmpdir(), 'vscode-'));
     const [workspace, user] = [join(home, 'workspace'), join(home, 'user')];
     await mkdir(workspace);
     await mkdir(join(user, 'User'), { recursive: true });
-    await writeFile(join(user, 'User/settings.json'), JSON.stringify(SETTINGS));
+    await writeFile(
+      join(user, 'User/settings.json'),
+      JSON.stringify({ ...SETTINGS, 'workbench.colorTheme': theme }),
+    );
     for (const [name, text] of Object.entries(files)) await writeFile(join(workspace, name), text);
     const folders = [`--user-data-dir=${user}`, `--extensions-dir=${join(home, 'extensions')}`];
     execFileSync(join(FOLDER, 'bin/code'), [...folders, '--install-extension', EXTENSION], {

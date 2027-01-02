@@ -11,7 +11,7 @@ resources:
 
 images:
   - name: docker.io/russlank/brain-tornado
-    newTag: 0.7.1 # <- the release; change it to upgrade or to go back
+    newTag: 0.8.0 # <- the release; change it to upgrade or to go back
 
 patches:
   - target: { kind: Ingress, name: brain-tornado }

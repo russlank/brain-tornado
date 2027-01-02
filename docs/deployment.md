@@ -138,7 +138,7 @@ Going back to an older version works the same way, **but not to a version before
 in the browsers, which then keep showing the newer version. Each user would have to delete the data of the site in the
 browser. That also deletes [recovery copies](user-guide.md#unsaved-work-and-recovery), so save first.
 
-Versions 0.5.0 to 0.7.1 open each other's documents. Going back to 0.4.0 is possible too, but it cannot open documents that contain
+Versions 0.5.0 to 0.8.0 open each other's documents. Going back to 0.4.0 is possible too, but it cannot open documents that contain
 [references](user-guide.md#refer-to-another-idea). It says so and changes nothing. Without references, they still open.
 
 If a proxy asks for a password, the check for a new version may fail until the user has logged in again. The application

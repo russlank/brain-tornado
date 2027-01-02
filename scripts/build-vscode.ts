@@ -5,6 +5,7 @@
 import { appendFile, copyFile, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build, type InlineConfig } from 'vite';
+import { withFullLinks } from './full-links.ts';
 import { zip } from './zip.ts';
 
 const OUT = 'dist/vscode';
@@ -54,8 +55,14 @@ await appendFile(`${OUT}/mcp.mjs`, `\n/*\n${licenses.replaceAll('*/', '* /')}*/\
 await rm(`${OUT}/mcp-licenses.md`);
 await copyFile(`${OUT}/mcp.mjs`, `dist/brain-tornado-mcp-${version}.mjs`);
 await writeFile(`${OUT}/package.json`, `${JSON.stringify(manifest, null, 2)}\n`);
-await copyFile('vscode/README.md', `${OUT}/README.md`);
-await copyFile('CHANGELOG.md', `${OUT}/CHANGELOG.md`);
+// VS Code and the Marketplace show these pages, where links between files lead nowhere.
+for (const [file, folder] of [
+  ['README.md', 'vscode/'],
+  ['CHANGELOG.md', ''],
+] as const) {
+  const text = withFullLinks(await readFile(folder + file, 'utf8'), { tag: `v${version}`, folder });
+  await writeFile(`${OUT}/${file}`, text);
+}
 await copyFile('LICENSE', `${OUT}/LICENSE.txt`);
 await copyFile('src/app/icons/icon-192.png', `${OUT}/icon.png`);
 
@@ -97,6 +104,26 @@ ${lines.join('\n')}
 /** Repeats what the Marketplace and VS Code want to know before they open the package itself. */
 function packageManifest(): string {
   const { name, publisher, displayName, description, categories, keywords, engines } = manifest;
+  const { homepage, repository, bugs, contributes } = manifest;
+  // With such a tag, VS Code suggests the extension to people who open a file with this ending.
+  const endings = contributes.languages.flatMap(({ extensions }: { extensions: string[] }) =>
+    extensions.map((ending) => `__ext_${ending.slice(1)}`),
+  );
+  const properties = {
+    'Code.Engine': engines.vscode,
+    'Code.ExtensionKind': 'workspace',
+    'Code.ExecutesCode': 'true',
+    'Services.Links.Source': repository.url,
+    'Services.Links.Getstarted': repository.url,
+    'Services.Links.GitHub': repository.url,
+    'Services.Links.Support': bugs.url,
+    'Services.Links.Learn': homepage,
+    'Services.GitHubFlavoredMarkdown': 'true',
+    'Services.Content.Pricing': 'Free',
+  };
+  const propertyLines = Object.entries(properties).map(
+    ([id, value]) => `      <Property Id="Microsoft.VisualStudio.${id}" Value="${value}"/>`,
+  );
   const assets = {
     'Microsoft.VisualStudio.Code.Manifest': 'package.json',
     'Microsoft.VisualStudio.Services.Content.Details': 'README.md',
@@ -113,11 +140,11 @@ function packageManifest(): string {
     <Identity Language="en-US" Id="${name}" Version="${version}" Publisher="${publisher}"/>
     <DisplayName>${displayName}</DisplayName>
     <Description xml:space="preserve">${description}</Description>
-    <Tags>${keywords.join(',')}</Tags>
+    <Tags>${[...keywords, ...endings].join(',')}</Tags>
     <Categories>${categories.join(',')}</Categories>
     <GalleryFlags>Public</GalleryFlags>
     <Properties>
-      <Property Id="Microsoft.VisualStudio.Code.Engine" Value="${engines.vscode}"/>
+${propertyLines.join('\n')}
     </Properties>
     <License>extension/LICENSE.txt</License>
     <Icon>extension/icon.png</Icon>

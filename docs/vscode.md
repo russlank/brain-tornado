@@ -15,8 +15,9 @@ are about, in the same folder and under the same version control.
 
 ## Install
 
-You need VS Code 1.101 or later. The extension is one file, `brain-tornado-vscode-<version>.vsix`. To make it from the source,
-run `npm ci` and `npm run build:vscode`; the file is then in `dist/`.
+You need VS Code 1.101 or later. The extension is one file, `brain-tornado-vscode-<version>.vsix`. Download it from
+the [releases](https://github.com/russlank/brain-tornado/releases), from version 0.8.0 on. You can also make it from the
+source with `npm ci` and `npm run build:vscode`; the file is then in `dist/`.
 
 1. In VS Code, open the Extensions view with Ctrl+Shift+X.
 2. Open the menu with the three dots at its top and choose **Install from VSIX…**

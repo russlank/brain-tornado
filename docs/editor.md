@@ -99,6 +99,7 @@ the full title is the tooltip. Notes are not included. Characters that XML does 
 
 ![An exported file: the community garden as a picture.](images/exported.svg)
 
+`editor.isEditingText` tells whether a title or label is being edited.
 Call `editor.commitText()` before saving or exporting. It finishes a title or label that is being edited and
 returns false when the title is refused.
 
@@ -251,7 +252,7 @@ has ideas. `view.selectReference(a, b)` selects from code.
 - References have no color or shape that the user can choose. A line can pass behind ideas that are in its way.
 - A copy does not keep references that lead to ideas outside it, not even within the same document.
 - With a mouse, the view does not scroll by itself when a drag reaches its edge, but the wheel works while dragging.
-- Touch is tested with simulated fingers, not on real devices. Notes are not shown while a finger rests on their mark; a tap
+- Touch is tested with simulated fingers, and was tried on one Android phone, but not on an iPhone or iPad. Notes are not shown while a finger rests on their mark; a tap
   asks the host to show them.
 - The style is an inline `<style>` element. A page with a Content Security Policy must allow inline
   styles.

@@ -227,8 +227,8 @@ action, command and file format.
 
 - Browsers: the current desktop versions of Chromium, Firefox and WebKit are tested, on Linux. Safari
   on a Mac is not.
-- Phones and tablets: the layout and the gestures are tested in the same browsers with simulated fingers, but not on real
-  devices or with their keyboards.
+- Phones and tablets: the layout and the gestures are tested in the same browsers with simulated fingers. On real devices,
+  they were tried on one Android phone, but not on an iPhone or iPad.
 - Screen readers have not been tried. Automatic accessibility checks pass.
 - Every idea has one parent. There can be one reference between two ideas. There are no images, and
   the application has no shared editing.

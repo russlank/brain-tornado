@@ -11,25 +11,20 @@ test.use({
 });
 
 for (const [name, theme] of [
-  ['light', 'Light Modern'],
-  ['dark', 'Dark Modern'],
+  ['light', 'Default Light Modern'],
+  ['dark', 'Default Dark Modern'],
 ] as const) {
-  test(`picture in ${name} colors`, async ({ vscode }) => {
-    await vscode.write(
-      '../user/User/settings.json',
-      JSON.stringify({
-        'workbench.colorTheme': `Default ${theme}`,
-        'workbench.startupEditor': 'none',
-        'window.commandCenter': false,
-        'chat.commandCenter.enabled': false,
-      }),
-    );
-    await vscode.open('launch.braintornado');
-    const diagram = vscode.diagram();
-    await diagram.getByRole('treeitem', { name: 'Goals', exact: true }).click();
-    await diagram.getByRole('button', { name: 'Fit' }).click();
-    await diagram.getByRole('button', { name: 'Notes', exact: true }).click();
-    await expect(diagram.getByRole('textbox', { name: 'Notes' })).toBeFocused();
-    await vscode.page.screenshot({ path: `docs/images/vscode-${name}.png` });
+  test.describe(() => {
+    test.use({ theme });
+
+    test(`picture in ${name} colors`, async ({ vscode }) => {
+      await vscode.open('launch.braintornado');
+      const diagram = vscode.diagram();
+      await diagram.getByRole('treeitem', { name: 'Too many features at once' }).click();
+      await diagram.getByRole('button', { name: 'Notes', exact: true }).click();
+      await expect(diagram.getByRole('textbox', { name: 'Notes' })).toHaveValue(/Decide/);
+      await diagram.getByRole('button', { name: 'Fit' }).click();
+      await vscode.page.screenshot({ path: `docs/images/vscode-${name}.png` });
+    });
   });
 }

@@ -525,6 +525,8 @@ To make a release:
 6. Make the tag with `git tag -a v0.2.0 -m "BrainTornado 0.2.0"`, and push it to both servers.
    **This publishes the container image on Docker Hub** when the checks have passed.
 7. Open the draft on GitHub, try the files, and publish it.
+8. Upload the `.vsix` file of the release to the [Marketplace](https://marketplace.visualstudio.com/manage) of VS Code. A version
+   can be uploaded only once.
 
 | File                                  | Content                               |
 | ------------------------------------- | ------------------------------------- |

@@ -53,9 +53,9 @@ Keep the diagram open while the assistant works, and you can watch it. Ctrl+Z in
 
 ## In Claude Code
 
-Claude Code needs the server as a file, and [Node.js](https://nodejs.org/) 22 or later. To make the file from the source, run
-`npm ci` and `npm run build:vscode`; it is then `dist/brain-tornado-mcp-<version>.mjs`. Put it in a place where it can stay. Then
-run this in the folder of your project:
+Claude Code needs the server as a file, and [Node.js](https://nodejs.org/) 22 or later. Download
+`brain-tornado-mcp-<version>.mjs` from the [releases](https://github.com/russlank/brain-tornado/releases), from version 0.8.0 on, or make
+it from the source with `npm ci` and `npm run build:vscode`. Put it in a place where it can stay. Then run this in the folder of your project:
 
 ```sh
 claude mcp add brain-tornado -- node /path/to/brain-tornado-mcp-<version>.mjs

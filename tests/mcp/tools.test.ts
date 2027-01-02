@@ -128,7 +128,7 @@ describe('editing', () => {
       'Moved: "root" > "a" > "b"',
     );
     expect(titles()).toBe('root(a(b(b1) a1 a2 a3) c)');
-    expect(use('delete_idea', { id: 'a' })).toBe('Deleted: "root" > "a", with 5 ideas below it');
+    expect(use('delete_idea', { id: 'a' })).toBe('Deleted: "root" > "a". Ideas below it: 5');
     expect(titles()).toBe('root(c)');
   });
 

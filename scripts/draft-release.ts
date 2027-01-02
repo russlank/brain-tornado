@@ -3,6 +3,7 @@
 // Usage: GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/name node scripts/draft-release.ts <tag> <commit>
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { withFullLinks } from './full-links.ts';
 
 const FILES = 'dist/release';
 
@@ -21,7 +22,7 @@ const releases = `${api}/repos/${repository}/releases`;
 
 const notes = withFullLinks(
   notesOf(await readFile('CHANGELOG.md', 'utf8'), tag.replace(/^v/, '')),
-  `https://github.com/${repository}/blob/${tag}/`,
+  { tag, repository },
 );
 const files = await readdir(FILES);
 if (files.length === 0) throw new Error(`There are no files in ${FILES}/.`);
@@ -55,11 +56,6 @@ function notesOf(changelog: string, version: string): string {
     .trim();
   if (!section) throw new Error(`CHANGELOG.md has no section for ${version}.`);
   return section;
-}
-
-/** Links to files of the repository do not work on the page of a release, so they get their address. */
-function withFullLinks(text: string, base: string): string {
-  return text.replace(/\]\((?![a-z]+:|#)/g, `](${base}`);
 }
 
 function required(name: string): string {
