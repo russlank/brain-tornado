@@ -7,7 +7,9 @@ your code.
 
 - **Fast with the keyboard.** Tab adds a child, Enter a sibling, F2 renames, Alt with an arrow key moves.
 - **Notes and references.** Shift+F2 opens the notes of an idea. R connects it with another one.
-- **Find and export.** Ctrl+F searches titles and notes, Ctrl+E saves as Markdown or SVG, and `?` shows all keys.
+- **Tags and filter.** Write `#urgent` in a title or in notes. Click a tag, or press Ctrl+Shift+L, to see only the ideas that match.
+- **Large trees.** E and C show one level more or less, and Space folds a branch.
+- **Find and export.** Ctrl+F searches titles and notes, also for tags and regular expressions. Ctrl+E saves as Markdown or SVG, and `?` shows all keys.
 - **At home in VS Code.** Saving, undo, recovery, themes and Git work as with any other file.
 - **Ready for AI assistants.** Copilot and others can read and edit the diagrams with you, through a built-in MCP server.
 - **Private.** The extension makes no connections. Only an assistant that you use gets to see what it reads.

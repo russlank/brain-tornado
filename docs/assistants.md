@@ -116,5 +116,5 @@ files; there can be several.
 | The assistant edits the JSON of the file      | Ask it to use the tools of BrainTornado. Check that the server is running                                  |
 | "There is no file ..."                        | Give the path from the open folder, or the complete one                                                    |
 | "... is outside of the folders that are open" | Open its folder, or name that folder when the server starts                                                |
-| The assistant asks again for permission       | The tools have got new names after 0.8.1. Allow them once more                                             |
+| The assistant asks again for permission       | Some tools have other names since 0.9.0. Allow them once more                                              |
 | VS Code does not list the server              | Open a folder, not only a single file, then open a diagram and look again. You need VS Code 1.101 or later |

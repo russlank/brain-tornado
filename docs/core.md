@@ -65,6 +65,7 @@ const ids = ideasOf(items);
 | `plan`            | Contains this text              |
 | `"summer plan"`   | Contains these words together   |
 | `#food`           | Has exactly this tag            |
+| `#food\|#garden`  | Has one of these tags           |
 | `/20\d\d/`        | Matches this regular expression |
 | `-` before a part | Must not be there               |
 

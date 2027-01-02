@@ -168,6 +168,15 @@ test('find', async ({ page }) => {
   await page.screenshot({ path: `${IMAGES}/find-label.png`, clip });
 });
 
+test('levels', async ({ page }) => {
+  await node(page, 'Community garden').click();
+  await page.keyboard.press('Shift+C');
+  await page.keyboard.press('0');
+  const root = await boxOf(page, 'Community garden');
+  const clip = { x: root.x - 30, y: root.y - 130, width: 420, height: 300 };
+  await page.screenshot({ path: `${IMAGES}/levels.png`, clip });
+});
+
 test('tags and filter', async ({ page }) => {
   const rename = async (from: string, to: string) => {
     await node(page, from).click();

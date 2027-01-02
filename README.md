@@ -30,6 +30,7 @@ from the first loose thought to sharing the result.
   keys.
 - **Direct.** Drag a branch to move it. The preview shows exactly where it will land.
 - **Connected.** Dotted lines join ideas that belong together across branches, with or without arrows and a label.
+- **Easy to survey.** Write `#tags` in titles and notes, show only the ideas that match, and fold the tree level by level.
 - **Safe.** Every step can be undone, files are checked before they replace your work, and unsaved work
   can be recovered after a crash.
 - **At hand.** It also has a layout and gestures for phones and tablets. Install it like a program, and it starts without a
@@ -117,25 +118,25 @@ yourself.
 The **[user guide](docs/user-guide.md)** explains everything with pictures, starting with a first tree in a few
 minutes. In short:
 
-| To                 | Do this                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| Add ideas          | Tab adds a child and Enter a sibling; type the title and press Enter                        |
-| Rename             | F2 or a double-click                                                                        |
-| Move a branch      | Drag it onto, above or below another idea, or press Alt with an arrow key                   |
-| Get around         | Arrow keys; drag the background to pan, Ctrl with the wheel to zoom; click on the small map |
-| Write notes        | Shift+F2, or a click on the notes mark of an idea. Point at the mark to read them           |
-| Refer to an idea   | R, then click the other idea; A changes the arrows of the dotted line, F2 its label         |
-| Collapse or expand | Space, or a click on the circle beside an idea; E and C for one level of the whole tree     |
-| Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                                     |
-| Find               | Ctrl+F, then Enter or F3 for the next match, with Shift for the previous one                |
-| Tag ideas          | Write `#urgent` in a title or in notes. Click a tag below a title to see only its ideas     |
-| Show only a part   | Ctrl+Shift+L, then a word, a `#tag` or `/an expression/`; Escape in the field shows all     |
-| Save and open      | Ctrl+S and Ctrl+O, or drop a file into the window; Ctrl+Shift+S saves as another file       |
-| Save by itself     | Alt+A, then choose how often (Chrome and Edge)                                              |
-| Change the colors  | Alt+T: as the system, light or dark                                                         |
-| Reach the bars     | F6 goes from area to area, arrow keys from button to button                                 |
-| Leave the diagram  | Shift+Tab, or Escape and then Tab                                                           |
-| See all keys       | F1                                                                                          |
+| To                 | Do this                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| Add ideas          | Tab adds a child and Enter a sibling; type the title and press Enter                           |
+| Rename             | F2 or a double-click                                                                           |
+| Move a branch      | Drag it onto, above or below another idea, or press Alt with an arrow key                      |
+| Get around         | Arrow keys; drag the background to pan, Ctrl with the wheel to zoom; click on the small map    |
+| Write notes        | Shift+F2, or a click on the notes mark of an idea. Point at the mark to read them              |
+| Refer to an idea   | R, then click the other idea; A changes the arrows of the dotted line, F2 its label            |
+| Collapse or expand | Space for one branch, Shift+Space with all its levels; E and C for one level of the whole tree |
+| Undo and redo      | Ctrl+Z and Ctrl+Shift+Z                                                                        |
+| Find               | Ctrl+F, then Enter or F3 for the next match, with Shift for the previous one                   |
+| Tag ideas          | Write `#urgent` in a title or in notes. Click a tag below a title to see only its ideas        |
+| Show only a part   | Ctrl+Shift+L, then a word, a `#tag` or `/an expression/`; Escape in the field shows all        |
+| Save and open      | Ctrl+S and Ctrl+O, or drop a file into the window; Ctrl+Shift+S saves as another file          |
+| Save by itself     | Alt+A, then choose how often (Chrome and Edge)                                                 |
+| Change the colors  | Alt+T: as the system, light or dark                                                            |
+| Reach the bars     | F6 goes from area to area, arrow keys from button to button                                    |
+| Leave the diagram  | Shift+Tab, or Escape and then Tab                                                              |
+| See all keys       | F1                                                                                             |
 
 The icons offer the same actions; point at one to see its name and key.
 
@@ -146,6 +147,10 @@ The icons offer the same actions; point at one to see its name and key.
 | Read notes by pointing at the mark                                           | Find in titles, notes and labels                                        | Collapse a branch                                                     |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | ![A small window shows the notes of an idea.](docs/images/notes-preview.png) | ![The search field, and the idea that was found.](docs/images/find.png) | ![A circle tells that 6 ideas are hidden.](docs/images/collapsed.png) |
+
+| Tags in titles and notes                                                       | Show only the ideas with a tag                                                           |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| ![Tags are colored in titles and are labels below them.](docs/images/tags.png) | ![Only the ideas tagged #food and the ones above them are left.](docs/images/filter.png) |
 
 ### Files
 
@@ -176,7 +181,7 @@ diagrams in VS Code, beside your code and under the same version control. [Brain
 ### With an AI assistant
 
 Assistants such as Copilot and Claude Code can read and edit the same files through a small MCP server on your computer.
-Ask for a plan, and watch it grow in the diagram. [Work with an AI assistant](docs/assistants.md) shows how.
+Ask for a plan, and watch it grow in the diagram. They can also search, sort, connect and tidy up large trees. [Work with an AI assistant](docs/assistants.md) shows how.
 
 ### Install
 

@@ -470,6 +470,7 @@ nor undone, and two editors on one document can differ in them.
 ![The branch What to grow is collapsed. A circle beside it shows that 6 ideas are hidden.](images/collapsed.png)
 
 A collapsed branch is still complete in the document. The layout is just told that it has no children.
+Showing one level more or less is the same change for several branches at once.
 
 ## Files
 

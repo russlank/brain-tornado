@@ -520,8 +520,8 @@ To make a release:
    This section becomes the text of the release.
 3. Set the same version in `deploy/`: search for the old number there. `node scripts/check-release.ts v0.2.0`
    tells whether everything fits together, and the pipeline refuses a tag for which it does not.
-4. Run `npm run docs:images`, because the picture of the document details shows the version. Then run
-   `npm run check` and commit.
+4. Run `npm run docs:images`, because some pictures show the version, and `DOCS_IMAGES=1 npm run test:vscode -- images` for those
+   of VS Code. Look at what has changed. Then run `npm run check` and commit.
 5. Push the commit to both servers and wait until the checks are green.
 6. Make the tag with `git tag -a v0.2.0 -m "BrainTornado 0.2.0"`, and push it to both servers.
    **This publishes the container image on Docker Hub** when the checks have passed.

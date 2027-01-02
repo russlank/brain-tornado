@@ -104,6 +104,18 @@ tells whether there is a filter, and `view.hiddenCountOf(id)` how many ideas bel
 
 ![Only the ideas with one tag and the paler ones above them are left.](images/filter.png)
 
+## Collapsed branches
+
+`view.setCollapsed(id, true)` collapses a branch. `view.collapsedIds` has all collapsed branches, and `view.collapseOnly(ids)` collapses
+exactly these and expands the others. They are not in the file, so a host that wants to keep them can store them itself:
+
+```ts
+const collapsed = [...editor.view.collapsedIds]; // for example, when the page is left
+editor.view.collapseOnly(collapsed); // later, with the same document
+```
+
+The actions `expand-level`, `collapse-level`, `expand-all`, `collapse-all` and `toggle-all-levels` work on several levels at once.
+
 ## Map
 
 With the option `map: true`, a small map of the whole diagram appears in the corner while a part of the
@@ -157,7 +169,7 @@ do not disturb each other. On a Mac, Cmd works like Ctrl.
 | Space                  | Collapse or expand the active branch                                                                                |
 | Shift+Space            | The same with all levels of the branch                                                                              |
 | E, C                   | Show one level more or less of the whole tree                                                                       |
-| Shift+E, Shift+C       | Expand all, or collapse all but the root                                                                            |
+| Shift+E, Shift+C       | Expand all, or show only the root and its branches                                                                  |
 | Escape                 | Cancel a drag or a new reference, or clear the selection                                                            |
 
 Tab would normally leave the diagram. **To leave it with the keyboard**, press Shift+Tab, or Escape
@@ -192,7 +204,7 @@ On touch screens:
 | Hold an idea, then release              | Add it to the selection or remove it                                                                  |
 
 The diagram keeps these gestures for itself, so a page around it cannot be scrolled with a finger on the diagram. The targets
-for the circle, the notes mark and dotted lines are larger there. Nothing has to be switched on.
+for the circle, the notes mark, tags and dotted lines are larger there. Nothing has to be switched on.
 
 The option `keys` replaces all keys. Start from `DEFAULT_KEYS` to change only some:
 

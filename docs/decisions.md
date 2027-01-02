@@ -20,7 +20,6 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Sessions never wait](#sessions-never-wait)
 - [Changes travel between sessions, not commands](#changes-travel-between-sessions-not-commands)
 - [The server is an example, not a part of the product](#the-server-is-an-example-not-a-part-of-the-product)
-
 - [Tags are words in the text](#tags-are-words-in-the-text)
 - [Simple checks for regular expressions](#simple-checks-for-regular-expressions)
 
@@ -31,6 +30,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Redraw everything, touch only what differs](#redraw-everything-touch-only-what-differs)
 - [Labels give way to ideas](#labels-give-way-to-ideas)
 - [A filter belongs to the view](#a-filter-belongs-to-the-view)
+- [Folding by levels](#folding-by-levels)
 - [Text measured with a canvas](#text-measured-with-a-canvas)
 - [Style inside the SVG](#style-inside-the-svg)
 - [A map of a few shapes](#a-map-of-a-few-shapes)
@@ -255,6 +255,17 @@ it stays open, nobody wonders where the other ideas are.
 
 **Cost:** What the user does must not make an idea disappear, so the view remembers what was selected or expanded since the filter began. Steps among
 siblings are switched off while some of them are hidden.
+
+### Folding by levels
+
+**Choice:** E and C show one level more or less of the whole tree, counted from the root. Shift+Space does the same as Space, but with all
+levels of a branch. The branches of the root are never hidden this way.
+
+**Why:** In a large tree, one wants to see the main points first and then go deeper. Opening a level leaves the next one closed, so the
+picture grows step by step. Ctrl+Space and Alt+Space were not possible, because systems use them for input methods and the menu of
+the window.
+
+**Cost:** Single letters are used up as keys. Which branches were open inside a closed one is forgotten when its level is opened.
 
 ### Text measured with a canvas
 
@@ -574,7 +585,7 @@ what is not used.
 program, as short paths in `src/ui/icons.ts`.
 
 **Why:** The editor manages the diagram itself. A framework would only take care of some buttons and panels,
-and would be a large dependency for that. An icon package would be another one for some thirty small
+and would be a large dependency for that. An icon package would be another one for some forty small
 pictures.
 
 **Cost:** If the application gets many more panels, this should be decided again. The editor would not have
@@ -638,8 +649,8 @@ ideas, the answer has 429 characters instead of 5,432. Before, an answer ended a
 branches of a large tree. Deleting and disconnecting are tools of their own, so that one can allow changes and still be asked
 before something goes away.
 
-**Cost:** The names of some tools changed after 0.8.1, so permissions have to be given again. The description of the tools, which each
-conversation loads, grew from 4,463 to 5,379 characters, mostly for references. A short id can become unclear when ideas are added; it is then
+**Cost:** The names of some tools changed with 0.9.0, so permissions have to be given again. The description of the tools, which each
+conversation loads, grew from 4,463 to 5,427 characters, mostly for references. A short id can become unclear when ideas are added; it is then
 refused, and the assistant reads again.
 
 ### Few files at the top

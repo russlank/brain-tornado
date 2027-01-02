@@ -3,7 +3,7 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
-## Unreleased
+## [0.9.0] - 2027-01-02
 
 - Tags: write a word such as `#urgent` in a title or in notes. Tags stand out in titles, and those in notes appear below the title. A
   click on one shows only the ideas with it. See [Tags](docs/user-guide.md#tags).
@@ -26,6 +26,8 @@ What changed in each version, for people who use or embed BrainTornado. Versions
   [Search and tags](docs/core.md#search-and-tags).
 - `view.setFilter` shows a part of the document, and the option `onChooseTag` makes the tags below titles clickable. See
   [Tags and filter](docs/editor.md#tags-and-filter).
+- `view.collapsedIds` and `view.collapseOnly` read and set all collapsed branches at once. See
+  [Collapsed branches](docs/editor.md#collapsed-branches). New is also the option `onMessage`.
 - The option `includeCollapsed` of `exportSvg` is now `includeHidden`.
 
 ## [0.8.1] - 2027-01-02

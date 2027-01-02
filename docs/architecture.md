@@ -9,6 +9,7 @@ Read [How it works](how-it-works.md) first if you want to see the parts in actio
 - [Objects at run time](#objects-at-run-time)
 - [Who owns which state](#who-owns-which-state)
 - [Inside the core](#inside-the-core)
+- [Inside the view state](#inside-the-view-state)
 - [Inside the renderer](#inside-the-renderer)
 - [Inside the editor](#inside-the-editor)
 - [Inside the application](#inside-the-application)
@@ -354,6 +355,21 @@ sequenceDiagram
 Checking the whole tree after each edit is a safety net: if a handler has a bug, the edit fails with an
 exception instead of damaging the document. [Document engine](core.md) describes the core for its users.
 
+## Inside the view state
+
+`ViewState` answers one question for everybody: `visibleChildrenOf(id)`. The layout, the arrow keys, the map and the export ask it, and
+none of them knows whether an idea is missing because of a collapsed branch or a filter.
+
+| File            | Job                                                                         |
+| --------------- | --------------------------------------------------------------------------- |
+| `view-state.ts` | Selection, collapsed branches and camera, and events when they change       |
+| `filtered.ts`   | What a filter leaves of a document: the matches, and the ideas above them   |
+| `levels.ts`     | Which branches to collapse to see one level more or less, or a whole branch |
+| `navigation.ts` | Where an arrow key leads                                                    |
+| `camera.ts`     | Calculations for panning, zooming and fitting                               |
+
+The last three only calculate, so they are tested with a few lines.
+
 ## Inside the renderer
 
 `SvgDiagram` owns the elements. The rest is split so that the screen and the exported file share
@@ -363,7 +379,7 @@ everything that must look the same:
 flowchart LR
     Scene["scene.ts, visible-references.ts<br/>layout, lines, colors by branch"] --> Live["svg-diagram.ts<br/>node-element.ts<br/>reference-element.ts<br/>on the screen"]
     Scene --> Export["export-svg.ts<br/>as a file"]
-    Sizer["text-sizer.ts, card.ts<br/>line breaks, box sizes, places of tags"] --> Scene
+    Sizer["sizers.ts, text-sizer.ts, card.ts<br/>line breaks, box sizes, places of tags"] --> Scene
     Style["style.ts, paths.ts<br/>colors, sizes, shapes of lines"] --> Live
     Style --> Export
     Scene --> Map["overview-map.ts<br/>small map"]

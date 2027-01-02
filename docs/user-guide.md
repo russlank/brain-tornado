@@ -189,6 +189,8 @@ To fold or unfold the whole tree, starting from the root:
 | Shift+E | Everything                                                                        |
 | Shift+C | Only the root and its branches. Then open what you need with Space or the circles |
 
+![Only the root and its four branches are left. The circles tell how many ideas are hidden.](images/levels.png)
+
 Two buttons beside the one for collapsing also show a level more or less. On a phone, they are in the menu. While a filter is on, only what it
 has found is folded and unfolded.
 
@@ -295,7 +297,7 @@ Ctrl+Z takes back the last change, and Ctrl+Shift+Z or Ctrl+Y brings it back. Th
 changes the content: typing, moving, deleting, pasting and notes. At least the last change can always be
 undone, and normally the last 500.
 
-Undo does not cover zooming, selecting and collapsing. After you open another document, it starts anew.
+Undo does not cover zooming, selecting, collapsing and filtering. After you open another document, it starts anew.
 
 ## Files
 
@@ -460,6 +462,8 @@ A tablet has room for the same bars as a computer. It gets larger buttons, and t
 | Keep it where it was                  | Put a second finger on the screen before you let go                                         |
 | Select several ideas                  | Hold each of the others for a moment, then let go                                           |
 | Hide or show a branch                 | Tap the circle beside the idea                                                              |
+| Show one level more or less           | The menu, "One level more" and "One level less"                                             |
+| See only the ideas with a tag         | Tap the tag below a title. The close button of the search shows everything again            |
 | Read or edit the notes                | Tap the round mark at the corner of the idea                                                |
 | Finish a title                        | The Enter key of the keyboard on the screen, or tap somewhere else                          |
 | Move an idea one step, for example up | The menu, under "Move". It stays open, so you can do several steps                          |
@@ -486,18 +490,20 @@ F1 lists all keys. The same list with more explanation is in [Visual editor](edi
 
 ## When something is not as expected
 
-| What you see                                     | Why, and what helps                                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Keys do nothing                                  | The diagram does not have the focus. Click it, or press F6 until it has the blue frame     |
-| Tab leaves the diagram instead of adding an idea | Nothing is selected. Press an arrow key, or click an idea                                  |
-| The tree is gone from the view                   | Press 0 to see all of it                                                                   |
-| A title ends with "…"                            | It is longer than six lines. Point at it to read all of it, or put the rest in the notes   |
-| The map does not appear                          | The whole tree is visible, the window is small, or the map is switched off (Alt+M)         |
-| A file is not opened                             | The message says why, with the line if possible. The document that was open is still there |
-| Saving makes a new file each time                | The browser cannot write into files, or the page has no HTTPS. See [Files](#files)         |
-| Nothing is saved by itself                       | Save once yourself. See [Save by itself](#save-by-itself)                                  |
-| There is no way to install it                    | The page has no HTTPS, the window is private, or it is installed already                   |
-| Pasting text from another program does nothing   | Only ideas can be pasted. Save the text as a Markdown file and open that                   |
-| No question about unsaved work after a crash     | The address is another one, it has no HTTPS, or the last changes had been saved            |
+| What you see                                     | Why, and what helps                                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Keys do nothing                                  | The diagram does not have the focus. Click it, or press F6 until it has the blue frame              |
+| Tab leaves the diagram instead of adding an idea | Nothing is selected. Press an arrow key, or click an idea                                           |
+| The tree is gone from the view                   | Press 0 to see all of it                                                                            |
+| Ideas are missing                                | A number on a circle counts hidden ideas: click it. If the search is open, close it to end a filter |
+| An idea does not move up or down                 | A filter hides ideas beside it. Close the search first                                              |
+| A title ends with "…"                            | It is longer than six lines. Point at it to read all of it, or put the rest in the notes            |
+| The map does not appear                          | The whole tree is visible, the window is small, or the map is switched off (Alt+M)                  |
+| A file is not opened                             | The message says why, with the line if possible. The document that was open is still there          |
+| Saving makes a new file each time                | The browser cannot write into files, or the page has no HTTPS. See [Files](#files)                  |
+| Nothing is saved by itself                       | Save once yourself. See [Save by itself](#save-by-itself)                                           |
+| There is no way to install it                    | The page has no HTTPS, the window is private, or it is installed already                            |
+| Pasting text from another program does nothing   | Only ideas can be pasted. Save the text as a Markdown file and open that                            |
+| No question about unsaved work after a crash     | The address is another one, it has no HTTPS, or the last changes had been saved                     |
 
 More limits are listed in the [README](../README.md#limitations).

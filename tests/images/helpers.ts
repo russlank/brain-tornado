@@ -6,6 +6,10 @@ export const node = (page: Page, title: string) =>
   page.getByRole('treeitem', { name: title, exact: true });
 
 export async function boxOf(page: Page, title: string) {
+  // The editor draws in the next frame, so a key that was just pressed may not show yet.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   const box = await node(page, title).locator('.bt-box').boundingBox();
   if (!box) throw new Error(`${title} is not visible.`);
   return box;
