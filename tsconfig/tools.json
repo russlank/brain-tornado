@@ -20,6 +20,7 @@
     { "path": "./core.json" },
     { "path": "./headless.json" },
     { "path": "./examples.json" },
+    { "path": "./mcp.json" },
     { "path": "./vscode.json" },
     { "path": "./vscode-webview.json" }
   ]

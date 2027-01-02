@@ -1,8 +1,8 @@
 // Builds the extension for VS Code in dist/vscode/ and packs it as
-// dist/brain-tornado-vscode-<version>.vsix. Such a file is a ZIP archive with two descriptions in XML.
+// dist/brain-tornado-vscode-<version>.vsix, with the server for AI assistants in it and beside it. Such a file is a ZIP archive with two descriptions in XML.
 // The official tool would need some 200 more packages for that.
 // Usage: node scripts/build-vscode.ts
-import { copyFile, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { appendFile, copyFile, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build, type InlineConfig } from 'vite';
 import { zip } from './zip.ts';
@@ -27,7 +27,7 @@ await build({
   ...shared,
   build: {
     outDir: `${OUT}/webview`,
-    // The engine of VS Code 1.100, the oldest version that the manifest allows.
+    // Not newer than the engine of VS Code 1.101, the oldest version that the manifest allows.
     target: 'chrome132',
     cssTarget: 'chrome132',
     license: { fileName: 'licenses.md' },
@@ -37,6 +37,22 @@ await build({
     },
   },
 });
+await build({
+  ...shared,
+  build: {
+    outDir: OUT,
+    emptyOutDir: false,
+    target: 'node22',
+    lib: { entry: 'mcp/main.ts', formats: ['es'], fileName: () => 'mcp.mjs' },
+    license: { fileName: 'mcp-licenses.md' },
+    rolldownOptions: { external: /^node:/ },
+  },
+});
+// This file is also delivered alone, so it contains the licenses of what is bundled into it.
+const licenses = await readFile(`${OUT}/mcp-licenses.md`, 'utf8');
+await appendFile(`${OUT}/mcp.mjs`, `\n/*\n${licenses.replaceAll('*/', '* /')}*/\n`);
+await rm(`${OUT}/mcp-licenses.md`);
+await copyFile(`${OUT}/mcp.mjs`, `dist/brain-tornado-mcp-${version}.mjs`);
 await writeFile(`${OUT}/package.json`, `${JSON.stringify(manifest, null, 2)}\n`);
 await copyFile('vscode/README.md', `${OUT}/README.md`);
 await copyFile('CHANGELOG.md', `${OUT}/CHANGELOG.md`);
@@ -55,12 +71,14 @@ for (const path of paths.sort()) {
 const file = `dist/brain-tornado-vscode-${version}.vsix`;
 await writeFile(file, zip(content));
 console.log(file);
+console.log(`dist/brain-tornado-mcp-${version}.mjs`);
 
 function contentTypes(): string {
   const types = {
     json: 'application/json',
     vsixmanifest: 'text/xml',
     js: 'application/javascript',
+    mjs: 'application/javascript',
     css: 'text/css',
     md: 'text/markdown',
     txt: 'text/plain',

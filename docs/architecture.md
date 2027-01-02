@@ -13,6 +13,7 @@ Read [How it works](how-it-works.md) first if you want to see the parts in actio
 - [Inside the editor](#inside-the-editor)
 - [Inside the application](#inside-the-application)
 - [Inside the extension for VS Code](#inside-the-extension-for-vs-code)
+- [Inside the MCP server](#inside-the-mcp-server)
 - [Errors and untrusted input](#errors-and-untrusted-input)
 - [How the rules are enforced](#how-the-rules-are-enforced)
 
@@ -64,6 +65,7 @@ the core and the application use `src/geometry`.
 | Shared UI    | `src/ui/`           | Icons, buttons, notes panel and colors for hosts         | Files, page around it        |
 | Application  | `src/app/`          | Bars, search, help, files, recovery, updates             | Everything inside the editor |
 | Extension    | `vscode/`           | The editor in a tab of VS Code                           | Everything inside the editor |
+| MCP server   | `mcp/`              | Tools for AI assistants                                  | The editor, VS Code          |
 
 The last column is the useful one when you wonder where new code belongs.
 
@@ -512,6 +514,29 @@ flowchart LR
 An idea that was just added and has no title yet is not sent. So giving it up leaves no trace in the history of VS Code.
 
 The page may load only its own files. Its content security policy forbids everything else, also connections.
+
+## Inside the MCP server
+
+The program in `mcp/` lets [AI assistants](assistants.md) edit files. It needs no editor and no browser, only the entrance
+`src/headless.ts`:
+
+```mermaid
+flowchart LR
+    Assistant -->|"one line of JSON"| Server["server.ts<br/>the protocol"]
+    Server --> Tools["tools.ts<br/>six tools"]
+    Tools --> Files["document-files.ts<br/>find, read, edit"]
+    Files --> Engine["src/headless.ts<br/>session and formats"]
+    Tools --> Outline["outline.ts<br/>ideas as text"]
+```
+
+- `server.ts` knows the protocol and nothing about ideas. Since version 2026-07-28 of MCP, every request stands for itself;
+  older clients start with `initialize`. It answers both, and keeps nothing between two requests.
+- `tools.ts` is the list of tools. Each describes its fields once; the description for the assistant, the check and the types come
+  from that. To add a tool, add an entry.
+- `document-files.ts` reads the file for every request and writes it in one step. It also makes sure that nothing outside of the
+  given folders is reached.
+
+The server does not know about VS Code, and the diagram does not know about the server. They meet only in the file.
 
 ## Errors and untrusted input
 

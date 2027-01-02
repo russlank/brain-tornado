@@ -33,26 +33,26 @@ Now make a small change to see that everything works. In `src/layout/tree-layout
 `DEFAULT_SPACING` and double the distance between levels. The application shows the wider diagram at
 once. `npm test` still passes, because the unit tests do not rely on this distance. Then undo the change.
 
-| Command                 | Purpose                                                             |
-| ----------------------- | ------------------------------------------------------------------- |
-| `npm run dev`           | Development server                                                  |
-| `npm run dev:server`    | The [server edition for testing](server.md#try-it-on-your-computer) |
-| `npm test`              | Unit tests once; `npm run test:watch` repeats them on each save     |
-| `npm run format`        | Correct the formatting                                              |
-| `npm run typecheck`     | Check the types of all parts                                        |
-| `npm run lint`          | Check code rules and import boundaries                              |
-| `npm run test:browser`  | Build, then test in Chromium, Firefox and WebKit                    |
-| `npm run test:library`  | Pack the library and use it in a separate project                   |
-| `npm run check:code`    | All checks without a browser                                        |
-| `npm run check`         | All checks. Run it before you commit                                |
-| `npm run test:image`    | Build the container image and test the application in it            |
-| `npm run build`         | The application in `dist/app/`                                      |
-| `npm run build:library` | The package in `dist/library/`                                      |
-| `npm run release:build` | The files of a [release](#releases) in `dist/release/`              |
-| `npm run build:vscode`  | The [extension for VS Code](vscode.md) as a file in `dist/`         |
-| `npm run test:vscode`   | Build the extension and test it in a real VS Code                   |
-| `npm run measure`       | [Performance](performance.md) measurements                          |
-| `npm run docs:images`   | Take the pictures of the documentation again                        |
+| Command                 | Purpose                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`           | Development server                                                                    |
+| `npm run dev:server`    | The [server edition for testing](server.md#try-it-on-your-computer)                   |
+| `npm test`              | Unit tests once; `npm run test:watch` repeats them on each save                       |
+| `npm run format`        | Correct the formatting                                                                |
+| `npm run typecheck`     | Check the types of all parts                                                          |
+| `npm run lint`          | Check code rules and import boundaries                                                |
+| `npm run test:browser`  | Build, then test in Chromium, Firefox and WebKit                                      |
+| `npm run test:library`  | Pack the library and use it in a separate project                                     |
+| `npm run check:code`    | All checks without a browser                                                          |
+| `npm run check`         | All checks. Run it before you commit                                                  |
+| `npm run test:image`    | Build the container image and test the application in it                              |
+| `npm run build`         | The application in `dist/app/`                                                        |
+| `npm run build:library` | The package in `dist/library/`                                                        |
+| `npm run release:build` | The files of a [release](#releases) in `dist/release/`                                |
+| `npm run build:vscode`  | The [extension for VS Code](vscode.md) and the [MCP server](assistants.md) in `dist/` |
+| `npm run test:vscode`   | Build the extension and test it in a real VS Code                                     |
+| `npm run measure`       | [Performance](performance.md) measurements                                            |
+| `npm run docs:images`   | Take the pictures of the documentation again                                          |
 
 ## Find your way in the code
 
@@ -70,6 +70,7 @@ tests/images/     takes the pictures of the documentation
 tests/measure/    performance measurements
 tests/vscode/     tests the extension in a real VS Code
 tests/server/     tests the interface of the server example
+mcp/              the server for AI assistants
 vscode/           the extension: host/ runs beside VS Code, webview/ is the page in the tab
 examples/         programs that use only the public API, and sample documents; see its README.md
 scripts/          helpers of the npm commands and the pipelines
@@ -116,6 +117,7 @@ To see the same engine on a server, go on with the [server example](../examples/
 | Bars, search, files, recovery       | `src/app/`, `index.html`                | `tests/browser/app*.spec.ts`                    |
 | Icons, buttons, notes panel         | `src/ui/`                               | `tests/browser/app*.spec.ts`                    |
 | The extension for VS Code           | `vscode/`                               | `tests/vscode/`                                 |
+| What AI assistants can do           | `mcp/tools.ts`                          | `tests/mcp/tools.test.ts`                       |
 | The server example                  | `examples/server/`                      | `tests/server/`, `tests/browser/server.spec.ts` |
 
 ## The way of a change
@@ -367,10 +369,17 @@ the same container image as the browser tests. The first run also downloads VS C
 needs no VS Code. To try the oldest version that the extension supports:
 
 ```sh
-VSCODE_VERSION=1.100.0 npm run test:vscode
+VSCODE_VERSION=1.101.0 npm run test:vscode
 ```
 
 To try your changes yourself, run `npm run build:vscode` and [install the file](vscode.md#install).
+
+**AI assistants.** `tests/mcp/` uses the tools and the protocol without an assistant. To try the server by hand, give it a message:
+
+```sh
+echo '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_ideas","arguments":{"file":"product-launch.braintornado"}}}' \
+  | node mcp/main.ts examples/documents
+```
 
 **Accessibility.** `app-accessibility.spec.ts` checks the page with
 [axe-core](https://github.com/dequelabs/axe-core) in its main states, in light and dark colors, and
@@ -413,6 +422,7 @@ files are in `dist/test-results/`.
 | `docs/performance.md`                                                  | How fast is it?                                   |
 | `examples/README.md`, `examples/server/README.md`                      | What do the examples show, and how do I try them? |
 | `docs/vscode.md`                                                       | How do I work in VS Code?                         |
+| `docs/assistants.md`                                                   | How does an AI assistant work on my diagrams?     |
 | `vscode/README.md`                                                     | What is this extension? Shown in VS Code          |
 | `deploy/dockerhub/README.md`                                           | What is this image? Shown on Docker Hub           |
 
@@ -521,6 +531,7 @@ To make a release:
 | `brain-tornado-app-<version>.tar.gz`  | The application for a static web host |
 | `brain-tornado-<version>.tgz`         | The library for `npm install`         |
 | `brain-tornado-vscode-<version>.vsix` | The extension for VS Code             |
+| `brain-tornado-mcp-<version>.mjs`     | The server for AI assistants          |
 | `SHA256SUMS`                          | Checksums of all                      |
 
 `npm run release:build` makes the same files in `dist/release/` on your computer. The pipeline needs the

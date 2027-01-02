@@ -27,6 +27,16 @@ function part(name, allowed, packages = []) {
   };
 }
 
+/** A program outside of `src` may import only these files of it. */
+function host(name, allowed) {
+  const message = `${name} may import from src only: ${allowed.join(', ')}.`;
+  const patterns = [{ regex: `/src/(?!(?:${allowed.join('|')})\\.ts$)`, message }];
+  return {
+    files: [`${name}/**/*.ts`],
+    rules: { 'no-restricted-imports': ['error', { patterns }] },
+  };
+}
+
 export default tseslint.config(
   { ignores: ['dist', 'node_modules'] },
   {
@@ -48,21 +58,6 @@ export default tseslint.config(
   part('ui', ['core', 'editor']),
   part('app', ['core', 'editor', 'formats', 'ui']),
   part('service-worker', []),
-  {
-    // The extension is a host like the application, and uses the parts through their index too.
-    files: ['vscode/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              regex: '/src/(?!(?:core|editor|formats|ui)/index\\.ts$)',
-              message: 'vscode may import only the index of: core, editor, formats, ui.',
-            },
-          ],
-        },
-      ],
-    },
-  },
+  host('vscode', ['core/index', 'editor/index', 'formats/index', 'ui/index']),
+  host('mcp', ['headless']),
 );

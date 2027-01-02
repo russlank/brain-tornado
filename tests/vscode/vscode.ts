@@ -28,19 +28,19 @@ const SETTINGS = {
 /** VS Code with the packed extension and a folder of its own. */
 export class VsCode {
   readonly page: Page;
-  readonly #folder: string;
+  readonly folder: string;
 
   constructor(page: Page, folder: string) {
     this.page = page;
-    this.#folder = folder;
+    this.folder = folder;
   }
 
   write(name: string, text: string): Promise<void> {
-    return writeFile(join(this.#folder, name), text);
+    return writeFile(join(this.folder, name), text);
   }
 
   read(name: string): Promise<string> {
-    return readFile(join(this.#folder, name), 'utf8');
+    return readFile(join(this.folder, name), 'utf8');
   }
 
   /** Opens a file as a diagram. Right after the start, VS Code does not know its extensions yet. */

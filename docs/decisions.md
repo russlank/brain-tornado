@@ -63,6 +63,7 @@ before you change it. If you change a decision, update its entry. New words are 
 - [Common tools with exact versions](#common-tools-with-exact-versions)
 - [Relative addresses in the build](#relative-addresses-in-the-build)
 - [In VS Code, the text counts](#in-vs-code-the-text-counts)
+- [Assistants work on the file](#assistants-work-on-the-file)
 - [Few files at the top](#few-files-at-the-top)
 - [A container image that only delivers files](#a-container-image-that-only-delivers-files)
 
@@ -575,6 +576,18 @@ for a ZIP archive with two small descriptions.
 **Cost:** Each edit writes the whole document as text. The history of VS Code knows texts and not commands, so after undo the
 selection stays where it is instead of going back. The Marketplace may ask for something that the official tool knows and this
 script does not.
+
+### Assistants work on the file
+
+**Choice:** AI assistants get tools through an MCP server, a program of its own that reads and writes files. It speaks the
+protocol with some 200 lines of its own code.
+
+**Why:** A separate program works in VS Code, in Claude Code and elsewhere, and not only where the extension runs. The open diagram
+follows the file anyway. The official package for MCP brings a web server and some ninety other packages along, for
+things that a program with six tools does not need. New ideas come as a Markdown list, because assistants write lists well,
+and the reader for it was already there.
+
+**Cost:** The assistant does not see edits that are not saved yet. When the protocol changes, this code has to follow.
 
 ### Few files at the top
 

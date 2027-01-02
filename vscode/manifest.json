@@ -1,7 +1,7 @@
 {
   "name": "brain-tornado",
   "displayName": "BrainTornado",
-  "description": "Think in branches: edit .braintornado files as diagrams.",
+  "description": "Think in branches: edit .braintornado files as diagrams, also together with an AI assistant.",
   "publisher": "russlank",
   "license": "MIT",
   "icon": "icon.png",
@@ -9,8 +9,8 @@
   "repository": { "type": "git", "url": "https://github.com/russlank/brain-tornado.git" },
   "bugs": { "url": "https://github.com/russlank/brain-tornado/issues" },
   "categories": ["Visualization", "Other"],
-  "keywords": ["brainstorming", "mind map", "diagram", "ideas", "notes"],
-  "engines": { "vscode": "^1.100.0" },
+  "keywords": ["brainstorming", "mind map", "diagram", "ideas", "notes", "mcp"],
+  "engines": { "vscode": "^1.101.0" },
   "main": "./extension.js",
   "capabilities": {
     "untrustedWorkspaces": { "supported": true },
@@ -25,6 +25,7 @@
         "selector": [{ "filenamePattern": "*.braintornado" }],
         "priority": "default"
       }
-    ]
+    ],
+    "mcpServerDefinitionProviders": [{ "id": "brainTornado.ideas", "label": "BrainTornado" }]
   }
 }

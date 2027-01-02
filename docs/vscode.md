@@ -8,13 +8,14 @@ are about, in the same folder and under the same version control.
 - [Install](#install)
 - [Start a diagram](#start-a-diagram)
 - [Work with it](#work-with-it)
+- [Let an assistant help](#let-an-assistant-help)
 - [See the text behind it](#see-the-text-behind-it)
 - [What is different from the application](#what-is-different-from-the-application)
 - [When something is not as expected](#when-something-is-not-as-expected)
 
 ## Install
 
-You need VS Code 1.100 or later. The extension is one file, `brain-tornado-vscode-<version>.vsix`. To make it from the source,
+You need VS Code 1.101 or later. The extension is one file, `brain-tornado-vscode-<version>.vsix`. To make it from the source,
 run `npm ci` and `npm run build:vscode`; the file is then in `dist/`.
 
 1. In VS Code, open the Extensions view with Ctrl+Shift+X.
@@ -58,6 +59,11 @@ after a restart. When the file changes outside, for example because you switch t
 The colors follow the theme of VS Code.
 
 ![The same diagram in dark colors.](images/vscode-dark.png)
+
+## Let an assistant help
+
+Assistants in VS Code, such as Copilot in agent mode, can read and edit your diagrams too. The extension brings the tools for
+that. [Work with an AI assistant](assistants.md) shows how, also for Claude Code.
 
 ## See the text behind it
 

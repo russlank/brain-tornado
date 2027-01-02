@@ -17,7 +17,7 @@ tar --sort=name --owner=0 --group=0 --numeric-owner --mtime='1980-01-01 00:00Z' 
 rm -r "$app"
 npm pack --silent --pack-destination "$out"
 npm run build:vscode
-cp "dist/brain-tornado-vscode-$version.vsix" "$out"
+cp "dist/brain-tornado-vscode-$version.vsix" "dist/brain-tornado-mcp-$version.mjs" "$out"
 cd "$out"
-sha256sum -- *.tar.gz *.tgz *.vsix >SHA256SUMS
+sha256sum -- *.tar.gz *.tgz *.vsix *.mjs >SHA256SUMS
 cat SHA256SUMS

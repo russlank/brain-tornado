@@ -5,6 +5,7 @@
     { "path": "./tsconfig/headless.json" },
     { "path": "./tsconfig/browser.json" },
     { "path": "./tsconfig/service-worker.json" },
+    { "path": "./tsconfig/mcp.json" },
     { "path": "./tsconfig/vscode.json" },
     { "path": "./tsconfig/vscode-webview.json" },
     { "path": "./tsconfig/examples.json" },

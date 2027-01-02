@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { test, type VsCode } from './vscode.ts';
@@ -139,3 +140,54 @@ test('a damaged file can be opened as text', async ({ vscode }) => {
   await expect(vscode.page.locator('.monaco-editor .view-lines')).toContainText('"a"');
   expect(await vscode.read('broken.braintornado')).toBe('{ "a": 1');
 });
+
+test('offers the tools for AI assistants', async ({ vscode }) => {
+  const { page } = vscode;
+  // Older versions ask an extension only when it runs, or when a chat is opened.
+  await vscode.open(FILE);
+  const entries = page.locator('.quick-input-list .monaco-list-row');
+  await expect(async () => {
+    // The list does not grow while it is open.
+    await vscode.run('MCP: List Servers');
+    await entries.filter({ hasText: 'BrainTornado' }).click({ timeout: 2_000 });
+  }).toPass();
+  await entries.filter({ hasText: 'Start Server' }).click();
+  await expect(page.locator('.output-view .view-lines')).toContainText(/Discovered\s6\stools/);
+});
+
+test('shows what an assistant does, and can take it back', async ({ vscode }) => {
+  await vscode.open(FILE);
+  await idea(vscode, 'Goals').click();
+  addAsAssistant(vscode);
+  await expect(idea(vscode, 'From the assistant')).toBeVisible();
+  await expect(idea(vscode, 'Goals')).toHaveAttribute('aria-selected', 'true');
+  await expect(unsaved(vscode)).toHaveCount(0);
+  await vscode.page.keyboard.press('Control+z');
+  await expect(idea(vscode, 'From the assistant')).toHaveCount(0);
+});
+
+test('never overwrites the work of an assistant without asking', async ({ vscode }) => {
+  const { keyboard } = vscode.page;
+  await vscode.open(FILE);
+  await idea(vscode, 'Goals').click();
+  await keyboard.press('Tab');
+  await keyboard.type('Mine');
+  await keyboard.press('Enter');
+  await expect(unsaved(vscode)).toHaveCount(1);
+  addAsAssistant(vscode);
+  await keyboard.press('Control+s');
+  await expect(vscode.page.locator('.notification-toast')).toContainText('Failed to save');
+  expect(await vscode.read(FILE)).toContain('From the assistant');
+  await expect(idea(vscode, 'Mine')).toBeVisible();
+});
+
+/** Uses the packed server as an assistant would. */
+function addAsAssistant({ folder }: VsCode): void {
+  const params = {
+    name: 'add_ideas',
+    arguments: { file: FILE, parent_id: 'idea-2', ideas: '- From the assistant' },
+  };
+  const input = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params });
+  const { stdout } = spawnSync(process.execPath, ['dist/vscode/mcp.mjs', folder], { input });
+  expect(stdout.toString()).toContain('"isError":false');
+}

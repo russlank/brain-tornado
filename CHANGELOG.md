@@ -7,6 +7,8 @@ What changed in each version, for people who use or embed BrainTornado. Versions
 
 - An extension for VS Code shows `.braintornado` files as diagrams. Saving, undo and recovery are those of VS Code. See
   [BrainTornado in VS Code](docs/vscode.md).
+- AI assistants can read and edit `.braintornado` files through an MCP server. It is part of the extension, and a file of its own
+  for other programs. See [Work with an AI assistant](docs/assistants.md).
 
 ## [0.7.1] - 2027-01-02
 
