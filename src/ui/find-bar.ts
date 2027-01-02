@@ -1,5 +1,6 @@
 import { findText, type DocumentItem } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
+import type { Command } from './commands.ts';
 
 export interface FindBarElements {
   readonly bar: HTMLElement;
@@ -35,6 +36,28 @@ export class FindBar {
     editor.view.subscribe((change) => {
       if (change === 'selection') this.#showResult();
     });
+  }
+
+  get commands() {
+    return {
+      find: { label: 'Find', keys: [{ key: 'f', mod: true }], run: () => this.open() },
+      'find-next': {
+        label: 'Next match',
+        keys: [
+          { key: 'F3', repeat: true },
+          { key: 'g', mod: true, repeat: true },
+        ],
+        run: () => this.goTo(1),
+      },
+      'find-previous': {
+        label: 'Previous match',
+        keys: [
+          { key: 'F3', shift: true, repeat: true },
+          { key: 'g', mod: true, shift: true, repeat: true },
+        ],
+        run: () => this.goTo(-1),
+      },
+    } satisfies Record<string, Command>;
   }
 
   open(): void {

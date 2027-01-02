@@ -77,6 +77,85 @@ test('notes become a part of the file', async ({ vscode }) => {
   await expect(vscode.diagram().getByRole('textbox', { name: 'Notes' })).toBeFocused();
 });
 
+test('finds ideas, also in collapsed branches', async ({ vscode }) => {
+  const { keyboard } = vscode.page;
+  const diagram = vscode.diagram();
+  await vscode.open(FILE);
+  await idea(vscode, 'Audience').click();
+  await keyboard.press('Space');
+  await expect(idea(vscode, 'Small product teams')).toHaveCount(0);
+  await keyboard.press('Control+f');
+  const field = diagram.getByRole('searchbox', { name: 'Find ideas' });
+  await expect(field).toBeFocused();
+  await keyboard.type('teams');
+  // Undo is about the letters here, and not about the document.
+  await keyboard.press('Control+z');
+  await expect(unsaved(vscode)).toHaveCount(0);
+  await field.fill('product teams');
+  await keyboard.press('Enter');
+  await expect(idea(vscode, 'Small product teams')).toHaveAttribute('aria-selected', 'true');
+  await expect(diagram.locator('#find-result')).toHaveText('1 of 1');
+  await expect(diagram.locator('#path')).toHaveText(
+    'Product launch › Audience › Small product teams',
+  );
+  await keyboard.press('Escape');
+  await expect(field).toBeHidden();
+  await keyboard.press('Home');
+  await expect(diagram.locator('#path')).toHaveText('Product launch');
+  // VS Code would open a field of its own.
+  await keyboard.press('F3');
+  await expect(idea(vscode, 'Small product teams')).toHaveAttribute('aria-selected', 'true');
+  await expect(unsaved(vscode)).toHaveCount(0);
+});
+
+test('shows all keys, and leaves F1 to VS Code', async ({ vscode }) => {
+  const { keyboard } = vscode.page;
+  await vscode.open(FILE);
+  await idea(vscode, 'Goals').click();
+  await keyboard.press('?');
+  const help = vscode.diagram().getByRole('dialog', { name: 'Keys and gestures' });
+  await expect(help).toContainText('Ctrl+F');
+  await expect(help).toContainText('Undo');
+  await keyboard.press('Escape');
+  await expect(help).toBeHidden();
+  await keyboard.press('F1');
+  await expect(vscode.page.locator('.quick-input-widget input').first()).toBeFocused();
+});
+
+test('exports beside the diagram', async ({ vscode }) => {
+  const { page } = vscode;
+  const exportAs = async (name: string, file: string) => {
+    await idea(vscode, 'Goals').click();
+    await page.keyboard.press('Control+e');
+    await vscode.diagram().getByRole('button', { name, exact: true }).click();
+    const field = page.locator('.quick-input-widget input').first();
+    await expect(field).toHaveValue(join(vscode.folder, file));
+    await page.keyboard.press('Enter');
+    await expect.poll(() => vscode.read(file).catch(() => '')).toContain('Small product teams');
+  };
+  await vscode.open(FILE);
+  await exportAs('Markdown', 'launch.md');
+  expect(await vscode.read('launch.md')).toMatch(/^# Product launch\n/);
+  await exportAs('SVG as shown', 'launch.svg');
+  expect(await vscode.read('launch.svg')).toContain('<svg');
+  await expect(unsaved(vscode)).toHaveCount(0);
+});
+
+test('hides the map in all diagrams', async ({ vscode }) => {
+  const { keyboard } = vscode.page;
+  await vscode.open(FILE);
+  const button = vscode.diagram().getByRole('button', { name: 'Map' });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await idea(vscode, 'Goals').click();
+  await keyboard.press('Alt+m');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await vscode.run('View: Close Editor');
+  await vscode.open('new.braintornado');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('copies and pastes once', async ({ vscode }) => {
   const { keyboard } = vscode.page;
   await vscode.open(FILE);
@@ -100,6 +179,9 @@ test('follows the file when it changes elsewhere', async ({ vscode }) => {
   await expect(unsaved(vscode)).toHaveCount(0);
   await vscode.write(FILE, '{');
   await expect(vscode.diagram().getByRole('alert')).toContainText('not valid JSON');
+  // What was there before must not be exported.
+  await vscode.page.keyboard.press('Control+e');
+  await expect(vscode.diagram().locator('#export-menu')).toBeHidden();
   await vscode.write(FILE, SAMPLE);
   await expect(vscode.diagram().getByRole('alert')).toBeHidden();
   await expect(idea(vscode, 'Small product teams')).toBeVisible();

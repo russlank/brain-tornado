@@ -62,8 +62,8 @@ the core and the application use `src/geometry`.
 | SVG renderer | `src/renderer-svg/` | Measures and draws; tells what is under the pointer      | Commands, keys               |
 | Interaction  | `src/interaction/`  | Recognizes gestures and keys                             | What they mean               |
 | Editor       | `src/editor/`       | Connects the parts; actions; API for hosts               | Files, page around it        |
-| Shared UI    | `src/ui/`           | Icons, buttons, notes panel and colors for hosts         | Files, page around it        |
-| Application  | `src/app/`          | Bars, search, help, files, recovery, updates             | Everything inside the editor |
+| Shared UI    | `src/ui/`           | Buttons, search, help, notes and colors for hosts        | Files, page around it        |
+| Application  | `src/app/`          | Files, recovery, updates, layout for phones              | Everything inside the editor |
 | Extension    | `vscode/`           | The editor in a tab of VS Code                           | Everything inside the editor |
 | MCP server   | `mcp/`              | Tools for AI assistants                                  | The editor, VS Code          |
 
@@ -415,16 +415,19 @@ whatever it does, your application can do too.
 
 ```mermaid
 flowchart TD
-    Main[main.ts] --> Buttons[action-buttons]
-    Main --> Notes[notes-panel]
-    Main --> Commands["commands<br/>keys and buttons"]
-    Main --> Find[find-bar]
+    Main[main.ts] --> Shared
+    subgraph Shared["src/ui, also in the extension for VS Code"]
+        Buttons[action-buttons]
+        Notes[notes-panel]
+        Commands["commands<br/>keys and buttons"]
+        Find[find-bar] --> Commands
+        Export[export-menu]
+        Status[status-bar] --> Facts[document-facts]
+        Help[help-list] --> Commands
+    end
     Main --> Small["small-screen, screen-keyboard<br/>phones"]
-    Main --> Status["status-bar, details-panel"]
-    Main --> Help[help-dialog]
+    Main --> Details[details-panel] --> Facts
     Main --> Preferences["preferences<br/>colors, map, auto-save"]
-    Status --> Facts[document-facts]
-    Help --> Commands
     Main --> Files[document-files]
     Main --> Recovery[recovery]
     Main --> AutoSave["auto-save<br/>every few minutes"]
@@ -446,7 +449,7 @@ view into it, and two short bars with the most frequent actions appear. Their bu
 `data-command` attributes as all others, so nothing is programmed twice. `data-layout` tells the style sheet which layout it is.
 `screen-keyboard.ts` tells it how much of the page a keyboard on the screen covers.
 
-Left out of the picture are three small helpers: `icons`, `identity` for the version and commit, and `arrow-keys` for moving inside a bar and between
+Left out of the picture are four small helpers: `icons`, `problems` for messages about files, `identity` for the version and commit, and `arrow-keys` for moving inside a bar and between
 the areas of the window.
 
 What the application adds to the actions of the editor, such as saving and finding, is one table of
@@ -487,7 +490,7 @@ service worker; use `npm run build` and `npm run preview` to try this.
 
 ## Inside the extension for VS Code
 
-The extension in `vscode/` is a second host. It uses the same editor, file format and buttons, but leaves everything about
+The extension in `vscode/` is a second host. It uses the same editor, file format and bars, but leaves everything about
 files to VS Code. It has two halves that can only send messages to each other:
 
 ```mermaid
@@ -573,6 +576,6 @@ part('view', ['core', 'geometry']),
 part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
 part('interaction', ['core', 'geometry']),
 part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
-part('ui', ['core', 'editor']),
+part('ui', ['core', 'editor', 'formats']),
 part('app', ['core', 'editor', 'formats', 'ui']),
 ```

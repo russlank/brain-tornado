@@ -155,3 +155,186 @@ main {
   border: 1px solid var(--field-line);
   border-radius: 0.5rem;
 }
+
+/* What lies above the diagram */
+
+#find-bar {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  gap: 0.15rem;
+  align-items: center;
+  max-width: calc(100% - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  box-shadow: var(--shadow);
+}
+
+#find {
+  min-width: 0;
+  width: 13rem;
+  padding: 0.35rem 0.55rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0.4rem;
+}
+
+/* The space is reserved, so that the buttons do not move while the user types. */
+#find-result {
+  min-width: 4.5rem;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* The bar below the diagram */
+
+#status-bar {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  gap: 0.75rem;
+  min-height: 1.9rem;
+  padding: 0 0.6rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+#status-bar button[data-icon] {
+  padding: 0.25rem;
+}
+
+#status-bar .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+#status-bar > span {
+  white-space: nowrap;
+}
+
+#path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#zoom {
+  min-width: 3rem;
+  text-align: center;
+}
+
+@media (max-width: 60rem) {
+  #facts {
+    display: none;
+  }
+}
+
+/* Menus, dialogs and the help */
+
+[popover],
+dialog {
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow);
+}
+
+#export {
+  anchor-name: --export;
+}
+
+#export-menu {
+  position-anchor: --export;
+  position-area: bottom span-right;
+  margin: 0.35rem 0;
+  padding: 0.35rem;
+}
+
+#export-menu button {
+  display: block;
+  width: 100%;
+  text-align: start;
+  border-color: transparent;
+}
+
+dialog {
+  max-width: 26rem;
+  padding: 1.1rem 1.25rem;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+dialog p {
+  margin-top: 0;
+}
+
+#help {
+  box-sizing: border-box;
+  width: min(60rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+}
+
+#help-content {
+  max-height: calc(100dvh - 13rem);
+  padding: 0.25rem;
+  margin-top: 0.8rem;
+  overflow: auto;
+}
+
+/* Inside the part that scrolls: columns in a box of limited height would grow sideways. */
+#help-list {
+  columns: 17rem;
+  column-gap: 2rem;
+}
+
+#help section {
+  margin-bottom: 1.2rem;
+  break-inside: avoid;
+}
+
+#help h3 {
+  padding-bottom: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--accent);
+  border-bottom: 1px solid var(--line);
+}
+
+#help dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+}
+
+#help dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: end;
+  margin: 0;
+}
+
+kbd {
+  padding: 0.1rem 0.4rem;
+  font: inherit;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 0.35rem;
+}

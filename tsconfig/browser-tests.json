@@ -14,7 +14,8 @@
     "../tests/editor",
     "../tests/images",
     "../tests/interaction",
-    "../tests/measure"
+    "../tests/measure",
+    "../tests/ui"
   ],
   "references": [{ "path": "./core.json" }, { "path": "./browser.json" }]
 }

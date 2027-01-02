@@ -11,6 +11,8 @@ import {
 import type { ToHost, ToWebview } from '../messages.ts';
 import page from '../webview/index.html?raw';
 import { DocumentText } from './document-text.ts';
+import { exportFile } from './export-file.ts';
+import { isMapShown, MAP_SETTING, showMap } from './settings.ts';
 
 /**
  * Shows the text of a file as a diagram. VS Code owns that text and with it saving, undo, recovery
@@ -26,13 +28,13 @@ export class DiagramProvider implements CustomTextEditorProvider {
 
   resolveCustomTextEditor(document: TextDocument, { webview, onDidDispose }: WebviewPanel): void {
     const text = new DocumentText(document);
-    const show = () => {
-      const message: ToWebview = { type: 'text', text: text.show(), name: nameOf(document.uri) };
-      void webview.postMessage(message);
-    };
+    const send = (message: ToWebview) => void webview.postMessage(message);
+    const show = () => send({ type: 'text', text: text.show(), name: nameOf(document.uri) });
+    const sendMap = () => send({ type: 'map', isShown: isMapShown() });
     const receive = async (message: ToHost) => {
       switch (message.type) {
         case 'ready':
+          sendMap();
           return show();
         case 'edit':
           // Refused for example in a read-only file. The diagram then goes back to what counts.
@@ -46,6 +48,13 @@ export class DiagramProvider implements CustomTextEditorProvider {
           return;
         case 'open-as-text':
           await commands.executeCommand('vscode.openWith', document.uri, 'default');
+          return;
+        case 'export':
+          // Not awaited, because edits must not wait for the answer of the user.
+          void exportFile(document.uri, message).catch(reportError);
+          return;
+        case 'show-map':
+          await showMap(message.isShown);
       }
     };
     // One after the other, so that saving never comes before the edit that it is for.
@@ -56,6 +65,9 @@ export class DiagramProvider implements CustomTextEditorProvider {
       }),
       workspace.onDidChangeTextDocument((event) => {
         if (event.document === document && !text.isShown) show();
+      }),
+      workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration(MAP_SETTING)) sendMap();
       }),
     ];
     onDidDispose(() => {

@@ -34,6 +34,16 @@
         "shortTitle": "BrainTornado Diagram"
       }
     ],
+    "configuration": {
+      "title": "BrainTornado",
+      "properties": {
+        "brainTornado.showMap": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a small map in the corner while a part of the diagram is out of view."
+        }
+      }
+    },
     "menus": {
       "file/newFile": [{ "command": "brainTornado.newDiagram", "group": "file" }]
     },

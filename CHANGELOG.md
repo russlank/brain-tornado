@@ -3,6 +3,11 @@
 What changed in each version, for people who use or embed BrainTornado. Versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0.0, a new second number can change the API.
 
+## Unreleased
+
+- The extension for VS Code can now find with Ctrl+F, export as Markdown or SVG with Ctrl+E, and show all keys with `?`. A
+  line at the bottom shows the path to the selected idea. Alt+M hides the small map, for all diagrams.
+
 ## [0.8.0] - 2027-01-02
 
 - An extension for VS Code shows `.braintornado` files as diagrams, and **New File…** there offers a new one. Saving, undo and recovery are those of VS Code. See

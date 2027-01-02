@@ -8,10 +8,10 @@ import type { Editor } from '../editor/index.ts';
 import {
   jsonCodec,
   markdownCodec,
-  type Diagnostic,
   type DocumentCodec,
   type EncodeResult,
 } from '../formats/index.ts';
+import { describeProblems } from '../ui/index.ts';
 import type { DocumentPlace } from './document-place.ts';
 import { chooseFile, downloadText, fileNameOf, readText, type FileFormat } from './file-access.ts';
 import {
@@ -29,8 +29,6 @@ const DOCUMENT_FILE: FileFormat = {
   mimeType: 'application/vnd.braintornado+json',
   extension: '.braintornado',
 };
-const MARKDOWN_FILE: FileFormat = { mimeType: 'text/markdown', extension: '.md' };
-const SVG_FILE: FileFormat = { mimeType: 'image/svg+xml', extension: '.svg' };
 
 const CODECS: ReadonlyMap<string, DocumentCodec> = new Map([
   ['braintornado', jsonCodec],
@@ -54,14 +52,12 @@ const OPENED_FILES: FileType = {
   },
 };
 
-const MAX_SHOWN_PROBLEMS = 5;
-
 /** One idea to start from. */
 export function createEmptyDocument(): DocumentData {
   return createDocument('New idea');
 }
 
-/** Creating, opening, saving and exporting the document. Unsaved work is never replaced unasked. */
+/** Creating, opening and saving the document. Unsaved work is never replaced unasked. */
 export class DocumentFiles {
   readonly #editor: Editor;
   readonly #session: DocumentSession;
@@ -168,10 +164,10 @@ export class DocumentFiles {
 
     const result = codec.decode(text, { fallbackTitle: title });
     if (!result.ok) {
-      this.#showMessage(describe(`${file.name} was not opened.`, result.diagnostics));
+      this.#showMessage(describeProblems(`${file.name} was not opened.`, result.diagnostics));
       return;
     }
-    const success = describe(`${file.name} was opened with changes.`, result.diagnostics);
+    const success = describeProblems(`${file.name} was opened with changes.`, result.diagnostics);
     // Only the native format keeps everything, so nothing else is replaced by saving.
     const link = handle && codec === jsonCodec ? new LinkedFile(handle, text) : undefined;
     await this.#replaceDocument(result.document.toData(), request, success, link);
@@ -232,14 +228,14 @@ export class DocumentFiles {
     let place = knownPlace;
     if (encoded.ok && !place) {
       const choice = await chooseFileToSave(
-        fileNameOf(this.#title) + DOCUMENT_FILE.extension,
+        fileNameOf(this.title) + DOCUMENT_FILE.extension,
         SAVED_FILES,
       );
       if (choice === 'canceled') return false;
       if (choice !== 'unavailable') place = new LinkedFile(choice);
     }
     if (!encoded.ok || !place) {
-      if (!this.#download(encoded, DOCUMENT_FILE)) return false;
+      if (!this.#download(encoded)) return false;
       pending.confirm();
       this.#onSaveEnd();
       return true;
@@ -273,33 +269,14 @@ export class DocumentFiles {
     return true;
   }
 
-  exportMarkdown(): void {
-    if (!this.#commitText()) return;
-    this.#download(markdownCodec.encode(this.#session.document), MARKDOWN_FILE);
-  }
-
-  exportSvg(options: { readonly includeCollapsed: boolean }): void {
-    if (!this.#commitText()) return;
-    const { text, hiddenCount } = this.#editor.exportSvg(options);
-    downloadText(text, this.#title, SVG_FILE);
-    if (hiddenCount > 0) {
-      this.#showMessage(`${hiddenCount} ideas in collapsed branches are not in the exported file.`);
-    }
-  }
-
-  get #title(): string {
+  get title(): string {
     const { document } = this.#session;
     return document.get(document.rootId)?.title ?? '';
   }
 
-  #download(result: EncodeResult, format: FileFormat): boolean {
-    if (result.ok) downloadText(result.text, this.#title, format);
-    this.#showMessage(
-      describe(
-        result.ok ? 'The exported file is incomplete.' : 'Nothing was saved.',
-        result.diagnostics,
-      ),
-    );
+  #download(result: EncodeResult): boolean {
+    if (result.ok) downloadText(result.text, this.title, DOCUMENT_FILE);
+    this.#showMessage(describeProblems('Nothing was saved.', result.diagnostics));
     return result.ok;
   }
 
@@ -329,15 +306,4 @@ export class DocumentFiles {
     this.#showMessage(result.ok ? message : result.error.message);
     this.#editor.focus();
   }
-}
-
-/** Empty when there is nothing to tell. */
-function describe(summary: string, diagnostics: readonly Diagnostic[]): string {
-  if (diagnostics.length === 0) return '';
-  const lines = diagnostics
-    .slice(0, MAX_SHOWN_PROBLEMS)
-    .map(({ message, line }) => (line === undefined ? message : `Line ${line}: ${message}`));
-  const more = diagnostics.length - lines.length;
-  if (more > 0) lines.push(`${more} more problems.`);
-  return [summary, ...lines].join('\n');
 }

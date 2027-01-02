@@ -53,11 +53,20 @@ The diagram has the same keys as the application:
 | Move a branch      | Drag it, or press Alt with an arrow key                              |
 | Write notes        | Shift+F2                                                             |
 | Refer to an idea   | R, then click the other idea                                         |
+| Find               | Ctrl+F, then Enter or F3 for the next match                          |
+| Export             | Ctrl+E, then Markdown or SVG; VS Code asks where to save             |
 | Collapse or expand | Space                                                                |
 | Undo and redo      | The keys of VS Code: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z              |
+| See all keys       | ?, or the last button at the top                                     |
 | Save               | Ctrl+S, which also saves a title or notes that you are just typing   |
 
 The [user guide](user-guide.md#add-and-change-ideas) explains them with pictures.
+
+The line at the bottom shows where the selected idea is in the tree and how far the diagram is zoomed. In a wide tab, it also
+counts the ideas.
+
+Alt+M hides the small map in the corner, or shows it again. This counts for all diagrams; it is the setting
+**Brain Tornado: Show Map** of VS Code.
 
 Everything about files works as you know it from VS Code: the dot for unsaved changes, automatic saving, and your unsaved work
 after a restart. When the file changes outside, for example because you switch to another branch in Git, the diagram follows.
@@ -77,14 +86,12 @@ both side by side; each follows the other.
 
 ## What is different from the application
 
-These are not in the extension yet:
+Some things are left to VS Code, or are not in the extension:
 
-- finding, with Ctrl+F
-- saving as Markdown or as a picture
-- the help with all keys
-- the buttons and gestures for phones
-
-For these, open the same file in the application.
+- F1 opens the commands of VS Code, and F6 goes through the parts of its window. In the application, they open the help and go
+  through the parts of the page.
+- The list with details about the document is missing. VS Code shows most of it itself.
+- The large buttons for phones are missing.
 
 ## When something is not as expected
 

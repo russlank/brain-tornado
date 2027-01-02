@@ -18,7 +18,9 @@
 
 body {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* Otherwise a long path in the status bar would make the page wider. */
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
   padding: 0;
   margin: 0;
@@ -29,6 +31,11 @@ header {
   padding: 0.2rem 0.4rem;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
+}
+
+/* Its button is near the right edge. */
+#export-menu {
+  position-area: bottom span-left;
 }
 
 /* Lies over everything, because the diagram does not show what is in the file. */

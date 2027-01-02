@@ -4,20 +4,26 @@ import {
   addIcons,
   attachArrowKeys,
   connectActionButtons,
+  connectCommands,
+  describeCommand,
+  ExportMenu,
+  fillHelp,
+  FindBar,
   goToArea,
+  keysOf,
   NotesPanel,
   setIcon,
+  StatusBar,
   type Area,
+  type Command,
 } from '../ui/index.ts';
 // After the style of the parts above, because it changes some of it for small screens.
 import './app.css';
-import { connectCommands, describeCommand, keysOf, type Command } from './commands.ts';
 import { AutoSave } from './auto-save.ts';
 import { DetailsPanel } from './details-panel.ts';
 import { createEmptyDocument, DocumentFiles } from './document-files.ts';
 import { attachFileDrop } from './file-drop.ts';
-import { FindBar } from './find-bar.ts';
-import { fillHelp } from './help-dialog.ts';
+import { downloadText } from './file-access.ts';
 import { showIdentity } from './identity.ts';
 import { readPreferences, storePreferences, THEMES, type Preferences } from './preferences.ts';
 import { QuestionDialog } from './question-dialog.ts';
@@ -25,7 +31,6 @@ import { RecoveryStore } from './recovery-store.ts';
 import { Recovery } from './recovery.ts';
 import { followScreenKeyboard } from './screen-keyboard.ts';
 import { SmallScreen } from './small-screen.ts';
-import { StatusBar } from './status-bar.ts';
 import { Updates } from './updates.ts';
 
 /** What an installed application is started with; not all browsers have it. */
@@ -118,9 +123,13 @@ attachFileDrop(element('#drop-hint', HTMLElement), {
 (window as LaunchingWindow).launchQueue?.setConsumer(({ files: [handle] }) => {
   if (handle) void files.openHandle(handle);
 });
-onExportClick('#export-markdown', () => files.exportMarkdown());
-onExportClick('#export-svg', () => files.exportSvg({ includeCollapsed: false }));
-onExportClick('#export-svg-all', () => files.exportSvg({ includeCollapsed: true }));
+const exportMenu = element('#export-menu', HTMLElement);
+new ExportMenu(exportMenu, editor, {
+  commitText,
+  onExport: (file) => downloadText(file.text, files.title, file),
+  onMessage: showMessage,
+});
+exportMenu.addEventListener('click', () => smallScreen.closeMenu());
 
 onClick('#dismiss', () => {
   showMessage('');
@@ -167,7 +176,6 @@ onClick('#sample', () => {
 
 const topBar = element('#top-bar', HTMLElement);
 const editBar = element('#edit-bar', HTMLElement);
-const exportMenu = element('#export-menu', HTMLElement);
 for (const bar of [topBar, toolbar, viewBar, editBar, exportMenu]) attachArrowKeys(bar);
 const AREAS: readonly Area[] = [
   { element: element('#workspace', HTMLElement), focus: () => editor.focus() },
@@ -207,23 +215,7 @@ const COMMANDS = {
     keys: [{ key: 'e', mod: true }],
     run: () => element('#export', HTMLButtonElement).click(),
   },
-  find: { label: 'Find', keys: [{ key: 'f', mod: true }], run: () => findBar.open() },
-  'find-next': {
-    label: 'Next match',
-    keys: [
-      { key: 'F3', repeat: true },
-      { key: 'g', mod: true, repeat: true },
-    ],
-    run: () => findBar.goTo(1),
-  },
-  'find-previous': {
-    label: 'Previous match',
-    keys: [
-      { key: 'F3', shift: true, repeat: true },
-      { key: 'g', mod: true, shift: true, repeat: true },
-    ],
-    run: () => findBar.goTo(-1),
-  },
+  ...findBar.commands,
   // In the diagram, the action of the editor with the same keys comes first and only opens them.
   notes: {
     label: 'Show or hide notes',
@@ -355,14 +347,6 @@ function showPreferences(): void {
 /** A toolbar has one button that the Tab key reaches. */
 function focusStopOf(bar: HTMLElement): void {
   bar.querySelector<HTMLElement>('button[tabindex="0"]')?.focus();
-}
-
-function onExportClick(selector: string, action: () => void): void {
-  onClick(selector, () => {
-    exportMenu.hidePopover();
-    smallScreen.closeMenu();
-    action();
-  });
 }
 
 function onClick(selector: string, action: () => void): void {

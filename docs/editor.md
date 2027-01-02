@@ -57,7 +57,7 @@ The names are in `src/editor/actions.ts`. The application's toolbar works exactl
 
 `editor.show({ nodeId })` selects an idea and brings it into view, also when its branch is collapsed.
 `editor.show({ fromId, toId })` does the same with a reference. These are the matches of `findText` from the core, so the
-two make a search, as in `src/app/find-bar.ts`:
+two make a search, as in `src/ui/find-bar.ts`:
 
 ```ts
 const [first] = findText(session.document, 'water');

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { count, factsOf } from '../../src/app/document-facts.ts';
+import { count, factsOf } from '../../src/ui/document-facts.ts';
 import { createSession } from '../../src/core/index.ts';
 
 test('counts ideas, levels and notes, also after a change', () => {

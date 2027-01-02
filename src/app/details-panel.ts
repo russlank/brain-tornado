@@ -1,7 +1,7 @@
 import type { DocumentEvent } from '../core/index.ts';
 import type { Editor } from '../editor/index.ts';
 import { jsonCodec } from '../formats/index.ts';
-import { count, factsOf } from './document-facts.ts';
+import { count, factsOf } from '../ui/index.ts';
 import { IDENTITY } from './identity.ts';
 
 type Fact = [name: string, value: string];

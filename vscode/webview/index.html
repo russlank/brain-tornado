@@ -89,26 +89,58 @@
             aria-label="Collapse"
           ></button>
         </div>
-        <div class="end" role="group" aria-label="View">
+        <div class="end" role="group" aria-label="Window">
           <button
             type="button"
-            data-action="zoom-out"
-            data-icon="zoom-out"
-            aria-label="Zoom out"
+            id="export"
+            data-icon="export"
+            aria-label="Export"
+            popovertarget="export-menu"
           ></button>
+          <button type="button" data-command="find" data-icon="find" aria-label="Find"></button>
           <button
             type="button"
-            data-action="zoom-in"
-            data-icon="zoom-in"
-            aria-label="Zoom in"
+            id="toggle-notes"
+            data-command="notes"
+            data-icon="notes"
+            aria-label="Notes"
           ></button>
-          <button type="button" data-action="fit-to-view" data-icon="fit" aria-label="Fit"></button>
-          <button type="button" id="toggle-notes" data-icon="notes" aria-label="Notes"></button>
+          <button type="button" data-command="help" data-icon="help" aria-label="Help"></button>
         </div>
+      </div>
+      <div id="export-menu" popover role="group" aria-label="Export as">
+        <button type="button" id="export-markdown" autofocus>Markdown</button>
+        <button type="button" id="export-svg">SVG as shown</button>
+        <button type="button" id="export-svg-all">SVG with collapsed branches</button>
       </div>
     </header>
     <main>
-      <div id="stage"><div id="workspace"></div></div>
+      <div id="stage">
+        <div id="workspace"></div>
+        <div id="find-bar" role="search" hidden>
+          <input
+            type="search"
+            id="find"
+            aria-label="Find ideas"
+            placeholder="Find ideas"
+            autocomplete="off"
+          />
+          <span id="find-result" aria-live="polite"></span>
+          <button
+            type="button"
+            data-command="find-previous"
+            data-icon="previous"
+            aria-label="Previous match"
+          ></button>
+          <button
+            type="button"
+            data-command="find-next"
+            data-icon="next"
+            aria-label="Next match"
+          ></button>
+          <button type="button" id="find-close" data-icon="close" aria-label="Close"></button>
+        </div>
+      </div>
       <aside id="notes-panel" aria-label="Notes" hidden>
         <div class="panel-title">
           <h2>Notes</h2>
@@ -122,6 +154,45 @@
         <textarea id="notes" aria-label="Notes"></textarea>
       </aside>
     </main>
+    <footer id="status-bar">
+      <span id="path"></span>
+      <span id="facts"></span>
+      <div id="view-bar" role="toolbar" aria-label="View">
+        <button
+          type="button"
+          data-action="zoom-out"
+          data-icon="zoom-out"
+          aria-label="Zoom out"
+        ></button>
+        <span id="zoom"></span>
+        <button
+          type="button"
+          data-action="zoom-in"
+          data-icon="zoom-in"
+          aria-label="Zoom in"
+        ></button>
+        <button type="button" data-action="fit-to-view" data-icon="fit" aria-label="Fit"></button>
+        <button
+          type="button"
+          id="toggle-map"
+          data-command="map"
+          data-icon="map"
+          aria-label="Map"
+          aria-pressed="true"
+        ></button>
+      </div>
+    </footer>
+    <dialog id="help" aria-labelledby="help-title">
+      <form method="dialog">
+        <div class="panel-title">
+          <h2 id="help-title">Keys and gestures</h2>
+          <button value="close" data-icon="close" aria-label="Close help" autofocus></button>
+        </div>
+        <div id="help-content" tabindex="0" role="region" aria-label="All shortcuts">
+          <div id="help-list"></div>
+        </div>
+      </form>
+    </dialog>
     <section id="problem" role="alert" hidden>
       <h1>This file cannot be shown as a diagram</h1>
       <p id="reason"></p>

@@ -7,6 +7,7 @@ your code.
 
 - **Fast with the keyboard.** Tab adds a child, Enter a sibling, F2 renames, Alt with an arrow key moves.
 - **Notes and references.** Shift+F2 opens the notes of an idea. R connects it with another one.
+- **Find and export.** Ctrl+F searches titles and notes, Ctrl+E saves as Markdown or SVG, and `?` shows all keys.
 - **At home in VS Code.** Saving, undo, recovery, themes and Git work as with any other file.
 - **Ready for AI assistants.** Copilot and others can read and edit the diagrams with you, through a built-in MCP server.
 - **Private.** The extension makes no connections. Only an assistant that you use gets to see what it reads.
@@ -17,4 +18,4 @@ To start, choose **File**, **New File…** and then **BrainTornado Diagram**.
 
 [How to use it](../docs/vscode.md) shows the keys and the limits, and
 [Work with an AI assistant](../docs/assistants.md) what you can ask for. The same files open in
-the [BrainTornado application](https://brain.digixoil.se/), which can also find, and save as Markdown or as a picture.
+the [BrainTornado application](https://brain.digixoil.se/), which also runs on phones.

@@ -55,7 +55,7 @@ export default tseslint.config(
   part('renderer-svg', ['core', 'geometry', 'layout', 'view']),
   part('interaction', ['core', 'geometry']),
   part('editor', ['core', 'geometry', 'interaction', 'layout', 'renderer-svg', 'view']),
-  part('ui', ['core', 'editor']),
+  part('ui', ['core', 'editor', 'formats']),
   part('app', ['core', 'editor', 'formats', 'ui']),
   part('service-worker', []),
   host('vscode', ['core/index', 'editor/index', 'formats/index', 'ui/index']),

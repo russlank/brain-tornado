@@ -60,7 +60,7 @@ once. `npm test` still passes, because the unit tests do not rely on this distan
 src/index.ts      public API of the package; src/headless.ts is the part without the editor
 src/<part>/       the parts, each with an index.ts as its only entrance
 src/app/          the application, a host like any other; index.html is its page
-src/ui/           icons, buttons and notes for the application and the extension
+src/ui/           what the application and the extension share: bars, search, help, notes
 src/service-worker/  keeps the files of the application on the device
 tests/<part>/     unit tests (*.test.ts), run by Vitest in Node.js
 tests/browser/    browser tests (*.spec.ts), run by Playwright
@@ -114,8 +114,8 @@ To see the same engine on a server, go on with the [server example](../examples/
 | A file format                       | `src/formats/`                          | `tests/formats/`                                |
 | The small map                       | `src/renderer-svg/overview-map.ts`      | `tests/browser/overview.spec.ts`                |
 | Keys of the application             | the commands in `src/app/main.ts`       | `tests/browser/app-interface.spec.ts`           |
-| Bars, search, files, recovery       | `src/app/`, `index.html`                | `tests/browser/app*.spec.ts`                    |
-| Icons, buttons, notes panel         | `src/ui/`                               | `tests/browser/app*.spec.ts`                    |
+| Files, recovery, settings           | `src/app/`, `index.html`                | `tests/browser/app*.spec.ts`                    |
+| Buttons, search, help, notes        | `src/ui/`, both pages with `index.html` | `tests/browser/app*.spec.ts`, `tests/vscode/`   |
 | The extension for VS Code           | `vscode/`                               | `tests/vscode/`                                 |
 | What AI assistants can do           | `mcp/tools.ts`                          | `tests/mcp/tools.test.ts`                       |
 | The server example                  | `examples/server/`                      | `tests/server/`, `tests/browser/server.spec.ts` |
@@ -176,7 +176,7 @@ Give it a key in `src/editor/default-keys.ts`, and a button in `index.html` if i
 ></button>
 ```
 
-The help lists every action in a group. `npm run typecheck` asks you for it in `src/app/help-dialog.ts`:
+The help lists every action in a group. `npm run typecheck` asks you for it in `src/ui/help-list.ts`:
 
 ```ts
 'sort-children': 'Move',
